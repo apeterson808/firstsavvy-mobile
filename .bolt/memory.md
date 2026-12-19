@@ -29,8 +29,10 @@
 - Figma canvas was not directly readable in-workspace; implemented from bundled visual references — screenshot may be needed to fine-tune spacing/visuals.
 - Fixed pre-existing type errors outside dashboard to keep project green: child-screen scroll ref typing and missing local Deno declarations in a Supabase function (type-only fixes).
 - Deployed the pending child-data Supabase function; registered it as a protected function (signed-in access only).
-- Auth model: parent sign-in via email/password plus Google OAuth configured in the shared web-app Supabase project; Google sign-in button/flow must be added to this app's login screen (not yet implemented). Child login uses username/PIN and stays separate. PINs/credentials are never stored in memory.
-- Google login setup reuses the web app's existing Supabase provider configuration rather than creating a new auth system.
+- Auth model: parent sign-in via email/password plus Google OAuth; child login uses username/PIN and stays separate. PINs/credentials are never stored in memory.
+- **Verified (turn):** Google OAuth provider is fully configured and active on the shared Supabase project — real Google sign-ins exist (12 accounts, most recent Nov 16, team fusionsyncsolutions.com emails). No Supabase-side setup needed.
+- **Verified:** this app currently has zero Google sign-in code; login screen only has parent email/password and kid username/PIN forms. Adding Google login is a purely app-side change.
+- Preferred next step: add a "Continue with Google" button for parents on the login screen, reusing the existing provider config.
 
 ## Open questions & assumptions
 
@@ -38,4 +40,4 @@
 - Unknown: whether remaining screens get their own frames or inherit dashboard components/styles.
 - Unknown: whether child-facing designs differ significantly in navigation structure.
 - Awaiting: frame links for accounts, transactions, rewards, kids, and child view.
-- Open: exact details of the web app's Google sign-in implementation (redirect URLs, deep-link handling) needed to wire it into mobile.
+- Open: exact details of the web app's Google sign-in return/redirect handling (redirect URLs, deep-link flow) needed to wire it into mobile — user asked to confirm before building; awaiting go-ahead to implement the login button.
