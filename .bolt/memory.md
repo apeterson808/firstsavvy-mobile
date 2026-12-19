@@ -15,20 +15,24 @@
 ## Visual design & UX direction
 
 - Expo (React Native); mobile layout is the priority, desktop only where it fits larger screens.
-- Design references come from user-provided screenshots (Figma canvas couldn't be parsed; screens from the companion web app also aren't visible from this project — screenshots are the reliable source).
-- **Dashboard design direction (from screenshot):** light, airy style replacing the prior dark navy dashboard.
+- Screenshots are the reliable design source (Figma canvas unparseable; companion web app screens not visible from this project).
+- **Dashboard design direction:** light, airy style replacing the prior dark navy dashboard.
   - Soft light blue-gray background; white rounded cards with subtle shadows and light borders.
   - Accents: bright sky-blue, teal, coral, pale blue.
   - Smaller text, compact spacing, rounded buttons, circular icons, narrow mobile proportions.
   - Section order: net worth card (line chart + time-range controls), spending/income summaries, recent activity, budget progress, goals & planning, household/family, calendar.
 - **Bottom navigation:** white bar, compact height, distinct selected/unselected states; wired to existing screens (accounts, transactions, family members, rewards, dashboard).
 - Mobile match first; desktop adaptation only after mobile matches.
-- **Profiles page:** user wants a page from the companion web app's Profiles screen used as a design reference; awaiting a screenshot or link since it can't be accessed from this project.
+- **Profiles canvas design (from screenshot):** node-based family canvas, not a list view.
+  - White header with Savvy logo and "Profiles" title; grid/web view controls and Household Settings.
+  - Large dotted-background canvas; central household card for parents; connected child profile cards with photo, name, role label, and star balance; pale blue connection lines; "Add Profile" node; zoom controls.
+  - Mobile adaptation: scrollable/pannable canvas, keep household-to-child connections visible, keep add-profile easily reachable.
+- Open decision: whether the Profiles canvas replaces the current Contacts/Kids bottom-nav screen or is a separate destination.
 
 ## Decisions, constraints & rationale
 
 - Keep existing backend/auth/database and app logic; visual restyle must preserve all data wiring (balances, transactions, family members, stars, pending tasks, navigation, sign-out, Google sign-in).
-- Agreed approach: replicate reference designs closely first, then refine. User reviews in preview each iteration; reconnect visible data and verify navigation when applying designs. Use empty/setup messaging for cards lacking saved data.
+- Agreed approach: replicate reference designs closely first, then refine; user reviews in preview each iteration; reconnect visible data and verify navigation when applying designs. Use empty/setup messaging for cards lacking saved data.
 - Fixed pre-existing type errors (child-screen scroll ref typing; missing local Deno declarations in a Supabase function) — type-only fixes.
 - Deployed child-data Supabase function; registered as protected (signed-in access only).
 - Auth model: parent sign-in via email/password plus Google OAuth; child login via username/PIN, kept separate. No credentials/PINs stored in memory.
@@ -40,6 +44,7 @@
 
 - Assumed: dashboard design is the shared visual system for remaining screens; unknown whether other screens get their own designs or inherit dashboard components.
 - Unknown: whether child-facing designs differ significantly in navigation structure.
-- Awaiting: screenshot/link for the web app's Profiles page, plus designs for accounts, transactions, rewards, kids, and child view.
+- Awaiting user decision: Profiles canvas as replacement for Contacts/Kids tab vs. separate screen (blocking build).
+- Awaiting designs/screenshots for accounts, transactions, rewards, kids, and child view.
 - Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix (Plan → Build) and verify mobile flow.
 - Open: which refinements to make after the initial close copy is approved.
