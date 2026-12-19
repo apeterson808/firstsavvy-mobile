@@ -20,7 +20,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleUserRound,
   Flag,
   Landmark,
   Monitor,
@@ -132,7 +131,7 @@ function getBudgetIcon(name: string): typeof CarFront {
 }
 
 function NetWorthChart({ values, width }: NetWorthChartProps) {
-  const height = 250;
+  const height = 185;
   const min = Math.min(...values, 0);
   const max = Math.max(...values, 0);
   const spread = max - min || 1;
@@ -177,7 +176,7 @@ function NetWorthChart({ values, width }: NetWorthChartProps) {
 }
 
 function SpendingChart({ values, width }: SpendingChartProps) {
-  const height = 245;
+  const height = 180;
   const max = Math.max(...values, 1);
   const stepWidth = width / Math.max(values.length - 1, 1);
   const points: string[] = [];
@@ -216,7 +215,7 @@ function SpendingChart({ values, width }: SpendingChartProps) {
 }
 
 function IncomeBars({ values, width }: IncomeBarsProps) {
-  const height = 260;
+  const height = 190;
   const max = Math.max(...values.flatMap((item) => [item.income, item.spending]), 1);
   const groupWidth = width / Math.max(values.length, 1);
   const barWidth = Math.max(4, groupWidth * 0.18);
@@ -513,18 +512,17 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View style={styles.logoMark}>
-            <Text style={styles.logoLetter}>S</Text>
-            <View style={styles.logoOrbit} />
+          <View>
+            <Text style={styles.brandTop}>FIRST</Text>
+            <Text style={styles.brandBottom}>SAVVY</Text>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.notificationButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
-              <Bell size={25} color={COLORS.text} strokeWidth={1.8} />
+            <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
+              <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
               {Object.values(pendingByChild).some((count) => count > 0) && <View style={styles.notificationDot} />}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.profileButton} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-              <CircleUserRound size={24} color={COLORS.text} strokeWidth={1.8} />
-              <Text style={styles.profileButtonText}>Profile</Text>
+            <TouchableOpacity style={styles.headerAvatar} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
+              <Text style={styles.headerAvatarText}>{initials(displayName)}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -667,7 +665,7 @@ export default function DashboardScreen() {
                 return (
                   <View key={budget.id} style={[styles.budgetCard, isBlue && styles.budgetCardBlue]}>
                     <View style={styles.budgetTitleRow}>
-                      <Icon size={28} color={isBlue ? COLORS.white : COLORS.blue} strokeWidth={1.8} />
+                      <Icon size={20} color={isBlue ? COLORS.white : COLORS.blue} strokeWidth={1.8} />
                       <View style={styles.budgetTitleCopy}>
                         <Text style={[styles.budgetName, isBlue && styles.budgetTextBlue]} numberOfLines={1}>{budget.name}</Text>
                         <Text style={[styles.budgetAccount, isBlue && styles.budgetTextBlue]} numberOfLines={1}>{budget.accountName}</Text>
@@ -699,7 +697,7 @@ export default function DashboardScreen() {
           </View>
           <View style={styles.goalProgressTrack}><View style={styles.goalProgressFill} /></View>
           <View style={styles.goalRow}>
-            <View style={styles.goalIcon}><Target size={25} color={COLORS.blue} strokeWidth={1.8} /></View>
+            <View style={styles.goalIcon}><Target size={18} color={COLORS.blue} strokeWidth={1.8} /></View>
             <View style={styles.goalCopy}><Text style={styles.goalName}>Text Place Holder</Text><View style={styles.goalLine}><View style={styles.goalLineFill} /></View></View>
             <Text style={styles.goalRight}>$0 / $21</Text>
           </View>
@@ -724,7 +722,7 @@ export default function DashboardScreen() {
               );
             })}
             <TouchableOpacity style={styles.householdMember} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-              <View style={styles.addFamilyCircle}><Plus size={25} color={COLORS.muted} strokeWidth={1.4} /></View>
+              <View style={styles.addFamilyCircle}><Plus size={20} color={COLORS.muted} strokeWidth={1.4} /></View>
               <Text style={styles.addFamilyText}>Add</Text>
             </TouchableOpacity>
           </View>
@@ -733,9 +731,9 @@ export default function DashboardScreen() {
         <View style={styles.calendarCard}>
           <SectionHeader title="Calendar" action="View all →" onPress={() => undefined} />
           <View style={styles.calendarDateRow}>
-            <ChevronLeft size={20} color={COLORS.text} />
+            <ChevronLeft size={16} color={COLORS.text} />
             <View><Text style={styles.todayLabel}>TODAY</Text><Text style={styles.calendarDate}>Thursday, November 5</Text></View>
-            <ChevronRight size={20} color={COLORS.text} />
+            <ChevronRight size={16} color={COLORS.text} />
           </View>
           <CalendarAction icon={<Utensils size={18} color={COLORS.text} />} label="Plan a meal" empty="No meals" />
           <CalendarAction icon={<CalendarDays size={18} color={COLORS.text} />} label="Create an event" empty="No events" />
@@ -780,130 +778,129 @@ function CalendarAction({ icon, label, empty }: CalendarActionProps) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 22, paddingTop: 22, paddingBottom: 42 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36 },
   contentWide: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   emptyCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background, padding: 32 },
   emptyTitle: { marginTop: 14, fontFamily: 'Nunito-Bold', fontSize: 21, color: COLORS.text },
   emptyText: { marginTop: 8, fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 21, textAlign: 'center', color: COLORS.muted },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 34 },
-  logoMark: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue, overflow: 'hidden' },
-  logoLetter: { fontFamily: 'Nunito-ExtraBold', fontSize: 48, lineHeight: 52, color: COLORS.white },
-  logoOrbit: { position: 'absolute', width: 57, height: 57, borderRadius: 29, borderWidth: 1.5, borderColor: COLORS.white, opacity: 0.7 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  notificationButton: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: '#edf0f2', shadowColor: '#617080', shadowOpacity: 0.15, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
-  notificationDot: { position: 'absolute', top: 23, right: 21, width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.blue },
-  profileButton: { height: 70, paddingHorizontal: 22, borderRadius: 35, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: COLORS.white, borderWidth: 1, borderColor: '#edf0f2', shadowColor: '#617080', shadowOpacity: 0.15, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
-  profileButtonText: { fontFamily: 'Nunito-SemiBold', fontSize: 20, color: COLORS.text },
-  modeTabs: { flexDirection: 'row', gap: 9, marginBottom: 38 },
-  modeTab: { paddingHorizontal: 22, paddingVertical: 13, borderRadius: 26, backgroundColor: COLORS.blueDark },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
+  brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerIconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  notificationDot: { position: 'absolute', top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
+  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
+  modeTabs: { flexDirection: 'row', gap: 6, marginBottom: 14 },
+  modeTab: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 15, backgroundColor: COLORS.blueDark },
   modeTabActive: { backgroundColor: COLORS.blue },
-  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 19, color: COLORS.white },
+  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.white },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold' },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   insightCard: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 22, borderRadius: 38, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2 },
-  insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 26 },
-  insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 31, lineHeight: 38, color: COLORS.text },
-  insightChange: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 16, color: COLORS.text },
-  viewDetails: { fontFamily: 'Nunito-SemiBold', fontSize: 17, color: COLORS.text },
-  arrowText: { fontSize: 20 },
-  rangePillRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 5, marginBottom: 18, borderRadius: 28, backgroundColor: '#eef0f2' },
-  rangePill: { minWidth: 42, paddingHorizontal: 7, paddingVertical: 9, alignItems: 'center', borderRadius: 22 },
+  insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },
+  insightChange: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
+  viewDetails: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
+  arrowText: { fontSize: 15 },
+  rangePillRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4, marginBottom: 12, borderRadius: 18, backgroundColor: '#eef0f2' },
+  rangePill: { minWidth: 34, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'center', borderRadius: 14 },
   rangePillActive: { backgroundColor: COLORS.white, shadowColor: '#85909c', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  rangePillText: { fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.text },
+  rangePillText: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.text },
   rangePillTextActive: { fontFamily: 'Nunito-SemiBold' },
   chartRow: { flexDirection: 'row', alignItems: 'stretch', marginTop: 2 },
-  chartYAxis: { width: 42, height: 250, justifyContent: 'space-between', paddingVertical: 2 },
-  chartAxisLabel: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
+  chartYAxis: { width: 34, height: 185, justifyContent: 'space-between', paddingVertical: 2 },
+  chartAxisLabel: { fontFamily: 'Nunito-Regular', fontSize: 10, color: COLORS.muted },
   chartEmpty: { minHeight: 220, alignItems: 'center', justifyContent: 'center' },
   chartEmptyText: { fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.lightMuted },
-  filterRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
-  filterButton: { minHeight: 48, flex: 1, paddingHorizontal: 10, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
-  filterButtonText: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text, textAlign: 'center' },
-  spendingSummary: { minHeight: 140, padding: 18, marginBottom: 18, borderRadius: 32, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#f4f5f6', shadowColor: '#a7afb9', shadowOpacity: 0.12, shadowRadius: 11, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  filterRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
+  filterButton: { minHeight: 38, flex: 1, paddingHorizontal: 8, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  filterButtonText: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text, textAlign: 'center' },
+  spendingSummary: { minHeight: 100, padding: 14, marginBottom: 12, borderRadius: 20, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#f4f5f6', shadowColor: '#a7afb9', shadowOpacity: 0.12, shadowRadius: 11, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   spendingSummaryDate: { flex: 1, justifyContent: 'space-between' },
-  summaryColumn: { width: 65, alignItems: 'flex-end', justifyContent: 'space-between' },
-  summaryMain: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.text },
-  summaryHeader: { fontFamily: 'Nunito-SemiBold', fontSize: 15, color: COLORS.text },
-  summaryBlue: { fontFamily: 'Nunito-Regular', fontSize: 17, color: '#3f72e5' },
-  summarySecondary: { fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.lightMuted },
-  summaryOver: { fontFamily: 'Nunito-Regular', fontSize: 16, color: COLORS.red },
-  summaryRed: { fontFamily: 'Nunito-Regular', fontSize: 16, color: COLORS.red },
-  legendRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18, marginBottom: 8 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 15, height: 15, borderRadius: 8 },
-  legendText: { fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.muted },
-  blueSection: { padding: 23, marginTop: 18, marginHorizontal: -22, borderTopLeftRadius: 54, borderTopRightRadius: 54, backgroundColor: COLORS.paleBlue },
-  section: { marginTop: 38 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  sectionTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 25, color: COLORS.text },
+  summaryColumn: { width: 56, alignItems: 'flex-end', justifyContent: 'space-between' },
+  summaryMain: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
+  summaryHeader: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text },
+  summaryBlue: { fontFamily: 'Nunito-Regular', fontSize: 13, color: '#3f72e5' },
+  summarySecondary: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.lightMuted },
+  summaryOver: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.red },
+  summaryRed: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.red },
+  legendRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginBottom: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendText: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
+  blueSection: { padding: 16, marginTop: 20, marginHorizontal: -16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: COLORS.paleBlue },
+  section: { marginTop: 24 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  sectionTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: COLORS.text },
   sectionTitleLight: { color: COLORS.text },
-  sectionAction: { fontFamily: 'Nunito-Regular', fontSize: 17, color: COLORS.text },
+  sectionAction: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.text },
   sectionActionLight: { color: COLORS.blueDark },
-  transactionCard: { padding: 16, marginBottom: 10, borderRadius: 24, backgroundColor: '#f7f9fb', borderWidth: 1, borderColor: COLORS.border },
+  transactionCard: { padding: 12, marginBottom: 8, borderRadius: 16, backgroundColor: '#f7f9fb', borderWidth: 1, borderColor: COLORS.border },
   transactionTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   transactionCopy: { flex: 1 },
-  transactionName: { fontFamily: 'Nunito-SemiBold', fontSize: 19, color: COLORS.text },
-  transactionMeta: { marginTop: 3, fontFamily: 'Nunito-Regular', fontSize: 16, color: COLORS.muted },
-  transactionAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 18 },
-  transactionBottom: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14 },
-  categorySelect: { height: 42, flex: 1, paddingHorizontal: 17, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f3f6f9' },
-  categoryText: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  transactionName: { fontFamily: 'Nunito-SemiBold', fontSize: 15, color: COLORS.text },
+  transactionMeta: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
+  transactionAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 14 },
+  transactionBottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  categorySelect: { height: 34, flex: 1, paddingHorizontal: 12, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f3f6f9' },
+  categoryText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text },
   categoryPlaceholder: { color: COLORS.muted },
-  transactionArrow: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  transactionArrowText: { fontFamily: 'Nunito-SemiBold', fontSize: 22, color: COLORS.text },
+  transactionArrow: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  transactionArrowText: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.text },
   sectionEmptyText: { paddingVertical: 26, fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.muted, textAlign: 'center' },
   budgetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  budgetCard: { width: '48.5%', minHeight: 190, padding: 17, borderRadius: 28, justifyContent: 'space-between', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.blueDark },
+  budgetCard: { width: '48.5%', minHeight: 140, padding: 12, borderRadius: 18, justifyContent: 'space-between', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.blueDark },
   budgetCardBlue: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
   budgetTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   budgetTitleCopy: { flex: 1 },
-  budgetName: { fontFamily: 'Nunito-SemiBold', fontSize: 17, color: COLORS.text },
-  budgetAccount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted },
+  budgetName: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  budgetAccount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
   budgetTextBlue: { color: COLORS.white },
   budgetAmountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  budgetAmount: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.text },
-  miniChart: { width: 30, height: 34, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: 'rgba(255,255,255,0.16)' },
-  miniChartFill: { width: 25, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
+  budgetAmount: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
+  miniChart: { width: 24, height: 28, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: 'rgba(255,255,255,0.16)' },
+  miniChartFill: { width: 20, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
   budgetProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   budgetProgressTrack: { height: 6, flex: 1, borderRadius: 3, backgroundColor: '#d7dde3', overflow: 'hidden' },
   budgetProgressTrackBlue: { backgroundColor: 'rgba(255,255,255,0.3)' },
   budgetProgressFill: { height: 6, borderRadius: 3 },
   budgetPercent: { width: 30, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'right' },
   goalSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 15 },
-  goalTitle: { fontFamily: 'Nunito-SemiBold', fontSize: 17, color: COLORS.text },
-  goalAmount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 17, color: COLORS.muted },
+  goalTitle: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  goalAmount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted },
   goalPercent: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 16, backgroundColor: '#e3f3ed', borderWidth: 1, borderColor: COLORS.green },
-  goalPercentText: { fontFamily: 'Nunito-SemiBold', fontSize: 15, color: COLORS.green },
+  goalPercentText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.green },
   goalProgressTrack: { height: 5, marginHorizontal: 16, marginTop: 9, borderRadius: 3, backgroundColor: '#d5dbe1', overflow: 'hidden' },
   goalProgressFill: { width: '40%', height: 5, borderRadius: 3, backgroundColor: '#8c98a6' },
-  goalRow: { minHeight: 76, marginTop: 14, padding: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#f5f7f9', borderWidth: 1, borderColor: COLORS.border },
-  goalIcon: { width: 43, height: 43, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4ebf1' },
+  goalRow: { minHeight: 58, marginTop: 12, padding: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#f5f7f9', borderWidth: 1, borderColor: COLORS.border },
+  goalIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4ebf1' },
   goalCopy: { flex: 1 },
-  goalName: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.text },
+  goalName: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
   goalLine: { height: 5, marginTop: 9, borderRadius: 3, backgroundColor: '#d5dbe1', overflow: 'hidden' },
   goalLineFill: { width: '0%', height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
-  goalRight: { fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.muted },
-  householdSection: { padding: 24, marginTop: 38, marginHorizontal: -22, borderTopLeftRadius: 54, borderTopRightRadius: 54, backgroundColor: COLORS.paleBlue },
-  householdDivider: { height: 1, marginHorizontal: 2, marginBottom: 28, backgroundColor: '#b8d0df' },
-  householdMembers: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
-  householdMember: { width: 75, alignItems: 'center' },
+  goalRight: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
+  householdSection: { padding: 16, marginTop: 24, marginHorizontal: -16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: COLORS.paleBlue },
+  householdDivider: { height: 1, marginHorizontal: 2, marginBottom: 16, backgroundColor: '#b8d0df' },
+  householdMembers: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  householdMember: { width: 60, alignItems: 'center' },
   householdAvatarWrap: { position: 'relative' },
-  householdAvatar: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  householdInitials: { fontFamily: 'Nunito-SemiBold', fontSize: 20, color: COLORS.white },
-  householdName: { maxWidth: 78, marginTop: 9, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text, textAlign: 'center' },
-  starsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 },
-  starsText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: '#c39100' },
+  householdAvatar: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  householdInitials: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.white },
+  householdName: { maxWidth: 62, marginTop: 6, fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text, textAlign: 'center' },
+  starsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
+  starsText: { fontFamily: 'Nunito-SemiBold', fontSize: 11, color: '#c39100' },
   pendingBadge: { position: 'absolute', right: -3, top: -3, minWidth: 19, height: 19, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 9, color: COLORS.white },
-  addFamilyCircle: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#8395a4' },
-  addFamilyText: { marginTop: 9, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted },
-  calendarCard: { padding: 25, marginTop: -1, borderRadius: 34, backgroundColor: COLORS.white, shadowColor: '#687684', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  calendarDateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 17, marginBottom: 20 },
-  todayLabel: { fontFamily: 'Nunito-Regular', fontSize: 17, color: COLORS.blue, textAlign: 'center' },
-  calendarDate: { marginTop: 1, fontFamily: 'Nunito-SemiBold', fontSize: 17, color: COLORS.text },
-  calendarActionWrap: { marginBottom: 13 },
-  calendarAction: { height: 47, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, backgroundColor: '#f0f4f8', borderWidth: 1, borderColor: COLORS.border },
-  calendarActionText: { fontFamily: 'Nunito-SemiBold', fontSize: 17, color: COLORS.text },
-  calendarEmpty: { marginTop: 5, fontFamily: 'Nunito-Regular', fontSize: 15, fontStyle: 'italic', color: COLORS.muted },
+  addFamilyCircle: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#8395a4' },
+  addFamilyText: { marginTop: 6, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
+  calendarCard: { padding: 16, marginTop: 16, borderRadius: 20, backgroundColor: COLORS.white, shadowColor: '#687684', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  calendarDateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 12 },
+  todayLabel: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.blue, textAlign: 'center' },
+  calendarDate: { marginTop: 1, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  calendarActionWrap: { marginBottom: 10 },
+  calendarAction: { height: 38, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#f0f4f8', borderWidth: 1, borderColor: COLORS.border },
+  calendarActionText: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  calendarEmpty: { marginTop: 4, fontFamily: 'Nunito-Regular', fontSize: 12, fontStyle: 'italic', color: COLORS.muted },
 });
