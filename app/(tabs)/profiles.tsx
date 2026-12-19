@@ -374,7 +374,7 @@ export default function ProfilesScreen() {
           activeChildId={null}
           loading={loading}
           onOpenProfile={() => {
-            if (activeProfile) void handleSwitchProfile(activeProfile);
+            router.push('/');
           }}
           onOpenChild={handleOpenChild}
           onOpenMember={() => router.push('/(tabs)/kids')}

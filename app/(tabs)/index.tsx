@@ -26,6 +26,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
 
 interface Account {
   id: string;
@@ -105,6 +106,8 @@ function accountIcon(type: string) {
 
 export default function DashboardScreen() {
   const { profile, user, signOut } = useAuth();
+  const { activeProfile } = useProfile();
+  const workingProfile = activeProfile ?? profile;
   const { width } = useWindowDimensions();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -118,10 +121,10 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     void load();
-  }, [profile?.id, user?.id]);
+  }, [workingProfile?.id, user?.id]);
 
   async function load(): Promise<void> {
-    if (!profile || !user) {
+    if (!workingProfile || !user) {
       setLoading(false);
       return;
     }
@@ -131,7 +134,7 @@ export default function DashboardScreen() {
       supabase
         .from('user_chart_of_accounts')
         .select('id, display_name, account_type, current_balance, color, icon')
-        .eq('profile_id', profile.id)
+        .eq('profile_id', workingProfile.id)
         .eq('is_active', true)
         .order('current_balance', { ascending: false })
         .limit(5),
@@ -144,7 +147,7 @@ export default function DashboardScreen() {
       supabase
         .from('child_profiles')
         .select('id, display_name, child_name, stars_balance, avatar_url, family_role')
-        .eq('parent_profile_id', profile.id)
+        .eq('parent_profile_id', workingProfile.id)
         .eq('is_active', true),
     ]);
 
@@ -205,8 +208,8 @@ export default function DashboardScreen() {
     [transactions]
   );
 
-  const name = profile?.display_name?.split(' ')[0] ?? 'there';
-  const displayName = profile?.display_name ?? 'Your dashboard';
+  const name = workingProfile?.display_name?.split(' ')[0] ?? 'there';
+  const displayName = workingProfile?.display_name ?? 'Your dashboard';
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
 
   if (loading) {
