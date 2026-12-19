@@ -26,13 +26,14 @@
 - Fixed pre-existing type errors (child-screen scroll ref typing; missing local Deno declarations in a Supabase function) — type-only fixes.
 - Deployed child-data Supabase function; registered as protected (signed-in access only).
 - Auth model: parent sign-in via email/password plus Google OAuth; child login via username/PIN, kept separate. No credentials/PINs stored in memory.
-- **Verified:** Google OAuth provider fully configured on the shared Supabase project; real Google sign-ins exist there. No Supabase-side setup needed.
-- **Implemented:** "Continue with Google" button added to parent login screen (parent tab only; kid login untouched). White button with official Google logo below Sign In, with "or" divider. Opens Google sign-in; session pickup routes to dashboard via existing session-based routing; errors surface in the existing red error area.
-- Known limitation: live Google handshake untested in preview — if Google reports an unauthorized address, the preview origin must be added to the Google OAuth client's Authorized JavaScript origins (same credentials as the web app).
+- Verified: Google OAuth provider fully configured on the shared Supabase project; real Google sign-ins exist there. No Supabase-side setup needed.
+- Implemented: "Continue with Google" button on parent login screen only (kid login untouched); white button with official Google logo below Sign In with "or" divider; session pickup routes to dashboard via existing session-based routing; errors surface in the existing red error area.
+- **Google sign-in limitation (confirmed via user report + screenshot):** OAuth cannot complete inside the Bolt embedded preview — Google blocks auth pages in embedded frames ("Supabase refused to connect"). First troubleshooting step: test on the published site in a separate browser tab. Documented at https://support.bolt.new/bolt-cloud/database/authentication#google-authentication.
+- Pending fix (plan mode, not yet applied): correct web sign-in redirect so Google returns to the app's real public login address instead of loading inside the preview frame; keep cancel/error messaging and session-based dashboard routing; then verify mobile return path and both success/cancel flows.
 
 ## Open questions & assumptions
 
 - Assumed: dashboard design is the shared visual system for remaining screens; unknown whether remaining screens get their own frames or inherit dashboard components.
 - Unknown: whether child-facing designs differ significantly in navigation structure.
 - Awaiting: frame links for accounts, transactions, rewards, kids, and child view.
-- Open: confirm live Google sign-in works end-to-end in preview (origin authorization) once user tests it.
+- Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix (requires switching from Plan to Build mode) and verify mobile flow with an existing Google account.
