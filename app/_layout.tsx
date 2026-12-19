@@ -3,6 +3,7 @@ import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { ProfileProvider } from '@/context/ProfileContext';
 import {
   useFonts,
   Inter_400Regular,
@@ -67,8 +68,10 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <RootNavigator />
-      <StatusBar style="auto" />
+      <ProfileProvider>
+        <RootNavigator />
+        <StatusBar style="auto" />
+      </ProfileProvider>
     </AuthProvider>
   );
 }

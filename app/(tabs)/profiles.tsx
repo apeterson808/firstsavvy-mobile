@@ -1,0 +1,658 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Modal,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import {
+  Network,
+  LayoutGrid,
+  Settings,
+  Plus,
+  Star,
+  CheckSquare,
+  User,
+  Mail,
+  Check,
+  X,
+  ChevronRight,
+  Home,
+} from 'lucide-react-native';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
+import { useProfile, type WorkspaceProfile } from '@/context/ProfileContext';
+import FamilyCanvas, {
+  type CanvasMember,
+  type CanvasChild,
+  type CanvasInvitation,
+} from '@/components/profiles/FamilyCanvas';
+import { Avatar } from '@/components/profiles/CanvasNodes';
+
+const ROLE_LABELS: Record<string, string> = {
+  spouse_partner: 'Spouse / Partner',
+  sibling: 'Sibling',
+  child_of_member: 'Adult Child',
+  parent_of_member: 'Parent',
+  caregiver_managed: 'Managed Care',
+  other: 'Household Member',
+};
+
+interface HouseholdInvitation {
+  id: string;
+  relationship_type: string | null;
+  inviter_profile: { display_name: string | null; household_name: string | null } | null;
+}
+
+export default function ProfilesScreen() {
+  const { user } = useAuth();
+  const { profiles, activeProfile, refreshProfiles, switchProfile } = useProfile();
+
+  const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const [selfName, setSelfName] = useState('');
+  const [selfAvatarUrl, setSelfAvatarUrl] = useState<string | null>(null);
+  const [householdName, setHouseholdName] = useState('');
+  const [members, setMembers] = useState<CanvasMember[]>([]);
+  const [children, setChildren] = useState<CanvasChild[]>([]);
+  const [invitations, setInvitations] = useState<CanvasInvitation[]>([]);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [hasProfile, setHasProfile] = useState(false);
+
+  const loadData = useCallback(async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [{ data: settings }, invRes] = await Promise.all([
+        supabase.from('user_settings').select('display_name, avatar_url').eq('id', user.id).maybeSingle(),
+        supabase
+          .from('household_invitations')
+          .select(
+            'id, relationship_type, inviter_profile:profiles!household_invitations_inviter_profile_id_fkey(display_name, household_name)'
+          )
+          .eq('invitee_user_id', user.id)
+          .eq('status', 'pending'),
+      ]);
+      setSelfName(settings?.display_name?.trim() || 'Me');
+      setSelfAvatarUrl(settings?.avatar_url || null);
+
+      const invs = (invRes.data ?? []) as unknown as HouseholdInvitation[];
+      setInvitations(
+        invs.map((i) => ({
+          id: i.id,
+          name:
+            i.inviter_profile?.display_name ||
+            i.inviter_profile?.household_name ||
+            'Pending Invitation',
+          roleLabel: ROLE_LABELS[i.relationship_type ?? ''] ?? 'Invitation',
+        }))
+      );
+
+      // Working profile: owner or co-owner membership on a non-deleted personal/household profile
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('profile_id, role, profile:profiles(id, display_name, profile_type, household_name, is_deleted)')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true });
+
+      const rows = (memberships ?? []) as {
+        profile_id: string;
+        role: string;
+        profile: { id: string; display_name: string | null; profile_type: string; household_name: string | null; is_deleted: boolean | null }[] | null;
+      }[];
+      const valid = rows
+        .map((m) => ({ row: m, p: Array.isArray(m.profile) ? m.profile[0] : m.profile }))
+        .filter((m) => m.p && !m.p.is_deleted && ['personal', 'household'].includes(m.p.profile_type));
+      const working = valid.find((m) => m.row.role === 'owner') ?? valid.find((m) => m.row.role === 'co_owner');
+
+      if (!working || !working.p) {
+        setHasProfile(false);
+        setMembers([]);
+        setChildren([]);
+        setHouseholdName('');
+        return;
+      }
+      setHasProfile(true);
+      const profileId = working.p.id;
+      setHouseholdName(working.p.household_name || '');
+
+      // Household members: linked contacts + synthesized co-owners
+      const [{ data: linkedContacts }, { data: coOwnerRows }] = await Promise.all([
+        supabase
+          .from('contacts')
+          .select('id, name, family_role, avatar_url, linked_user_id')
+          .eq('profile_id', profileId)
+          .not('family_role', 'is', null)
+          .order('name', { ascending: true }),
+        supabase
+          .from('profile_memberships')
+          .select('user_id, role')
+          .eq('profile_id', profileId)
+          .neq('role', 'owner')
+          .neq('user_id', user.id),
+      ]);
+
+      const canvasMembers: CanvasMember[] = [];
+      const seenUserIds = new Set<string>();
+      for (const c of linkedContacts ?? []) {
+        if (c.family_role === 'child') continue;
+        if (c.linked_user_id === user.id) continue;
+        if (c.linked_user_id) seenUserIds.add(c.linked_user_id);
+        canvasMembers.push({
+          id: c.id,
+          name: c.name,
+          roleLabel: ROLE_LABELS[c.family_role] ?? 'Household Member',
+          avatarUrl: null,
+        });
+      }
+      const coOwnerUserIds = (coOwnerRows ?? []).map((m) => m.user_id);
+      for (const uid of coOwnerUserIds) {
+        if (seenUserIds.has(uid)) continue;
+        const { data: s } = await supabase
+          .from('user_settings')
+          .select('display_name, avatar_url')
+          .eq('id', uid)
+          .maybeSingle();
+        canvasMembers.push({
+          id: `membership-${uid}`,
+          name: s?.display_name?.trim() || 'Household Member',
+          roleLabel: 'Spouse / Partner',
+          avatarUrl: s?.avatar_url || null,
+        });
+      }
+      setMembers(canvasMembers);
+
+      // Children under this household (and linked owners' profiles)
+      const { data: kids } = await supabase
+        .from('child_profiles')
+        .select('id, child_name, first_name, display_name, avatar_url, stars_balance')
+        .eq('parent_profile_id', profileId)
+        .eq('is_active', true)
+        .order('created_at', { ascending: true });
+
+      let kidList = kids ?? [];
+      if (kidList.length > 0) {
+        const { data: pendingRows } = await supabase
+          .from('task_completions')
+          .select('child_profile_id, status')
+          .in(
+            'child_profile_id',
+            kidList.map((k) => k.id)
+          )
+          .eq('status', 'pending');
+        const counts: Record<string, number> = {};
+        for (const r of pendingRows ?? []) {
+          counts[r.child_profile_id] = (counts[r.child_profile_id] ?? 0) + 1;
+        }
+        setChildren(
+          kidList.map((k) => ({
+            id: k.id,
+            name: k.display_name || k.first_name || k.child_name,
+            avatarUrl: k.avatar_url,
+            stars: k.stars_balance,
+            pending: counts[k.id] ?? 0,
+          }))
+        );
+        setPendingCount(Object.values(counts).reduce((a, b) => a + b, 0));
+      } else {
+        setChildren([]);
+        setPendingCount(0);
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleAcceptInvitation = async (inv: CanvasInvitation) => {
+    setRespondingId(inv.id);
+    try {
+      const { error } = await supabase.rpc('accept_household_invitation', { p_invitation_id: inv.id });
+      if (error) throw error;
+      await loadData();
+      await refreshProfiles();
+    } catch {
+      // leave the invitation visible; errors surface on retry
+    } finally {
+      setRespondingId(null);
+    }
+  };
+
+  const handleDeclineInvitation = async (inv: CanvasInvitation) => {
+    setRespondingId(inv.id);
+    try {
+      await supabase.rpc('decline_household_invitation', { p_invitation_id: inv.id });
+      setInvitations((prev) => prev.filter((i) => i.id !== inv.id));
+      await refreshProfiles();
+    } finally {
+      setRespondingId(null);
+    }
+  };
+
+  const handleOpenChild = (child: CanvasChild) => {
+    router.push({ pathname: '/(tabs)/kids/[id]', params: { id: child.id, kind: 'child' } });
+  };
+
+  const handleSwitchProfile = async (profile: WorkspaceProfile) => {
+    setSwitcherOpen(false);
+    await switchProfile(profile);
+    loadData();
+  };
+
+  const activeProfileId = activeProfile?.id ?? null;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerBrand}>
+          <View>
+            <Text style={styles.brandTop}>FIRST</Text>
+            <Text style={styles.brandBottom}>SAVVY</Text>
+          </View>
+          <View style={styles.headerDivider} />
+          <Text style={styles.headerTitle}>Profiles</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <View style={styles.viewToggle}>
+            <TouchableOpacity
+              style={[styles.toggleBtn, viewMode === 'web' && styles.toggleBtnActive]}
+              onPress={() => setViewMode('web')}
+            >
+              <Network size={15} color={viewMode === 'web' ? '#0f172a' : '#64748b'} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.toggleBtn, viewMode === 'grid' && styles.toggleBtnActive]}
+              onPress={() => setViewMode('grid')}
+            >
+              <LayoutGrid size={15} color={viewMode === 'grid' ? '#0f172a' : '#64748b'} />
+            </TouchableOpacity>
+          </View>
+          {hasProfile && (members.length > 0 || children.length > 0) && (
+            <TouchableOpacity style={styles.settingsBtn} onPress={() => setSwitcherOpen(true)}>
+              <Settings size={16} color="#475569" />
+            </TouchableOpacity>
+          )}
+          {profiles.length > 1 && (
+            <TouchableOpacity style={styles.switcherBtn} onPress={() => setSwitcherOpen(true)}>
+              <Text style={styles.switcherBtnText} numberOfLines={1}>
+                {activeProfile?.display_name || 'Switch'}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {pendingCount > 0 && (
+        <View style={styles.pendingBanner}>
+          <CheckSquare size={14} color="#0369a1" />
+          <Text style={styles.pendingBannerText}>
+            {pendingCount} task completion{pendingCount > 1 ? 's' : ''} awaiting approval
+          </Text>
+        </View>
+      )}
+
+      {viewMode === 'web' ? (
+        <FamilyCanvas
+          selfProfile={hasProfile ? { id: activeProfileId ?? '', name: selfName, avatarUrl: selfAvatarUrl } : null}
+          householdName={householdName}
+          members={members}
+          children={children}
+          invitations={invitations}
+          activeProfileId={activeProfileId}
+          activeChildId={null}
+          loading={loading}
+          onOpenProfile={() => {
+            if (activeProfile) void handleSwitchProfile(activeProfile);
+          }}
+          onOpenChild={handleOpenChild}
+          onOpenMember={() => router.push('/(tabs)/kids')}
+          onAddProfile={() => router.push('/(tabs)/kids')}
+          onAcceptInvitation={handleAcceptInvitation}
+        />
+      ) : (
+        <ScrollView
+          style={styles.gridScroll}
+          contentContainerStyle={styles.gridContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                loadData();
+              }}
+              tintColor="#0ea5e9"
+            />
+          }
+        >
+          {loading ? (
+            <ActivityIndicator style={{ marginTop: 60 }} size="large" color="#0ea5e9" />
+          ) : !hasProfile ? (
+            <View style={styles.emptyState}>
+              <Home size={40} color="#0ea5e9" />
+              <Text style={styles.emptyTitle}>No profile yet</Text>
+              <Text style={styles.emptyText}>
+                Create your first financial profile from the web app, then it will appear here.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.sectionLabel}>MY PROFILE</Text>
+              {profiles.map((p) => (
+                <TouchableOpacity
+                  key={p.id}
+                  style={[styles.gridCard, activeProfileId === p.id && styles.gridCardActive]}
+                  onPress={() => void handleSwitchProfile(p)}
+                >
+                  <Avatar uri={selfAvatarUrl} name={p.display_name || selfName} size={48} ringColor={activeProfileId === p.id ? '#7dd3fc' : undefined} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.gridName}>{p.display_name || selfName}</Text>
+                    <Text style={styles.gridSub}>
+                      {p.profile_type}
+                      {p.role === 'co_owner' ? ' · Co-owner' : ''}
+                    </Text>
+                  </View>
+                  {activeProfileId === p.id && <View style={styles.activeBadge} />}
+                  <ChevronRight size={16} color="#94a3b8" />
+                </TouchableOpacity>
+              ))}
+
+              {children.length > 0 && (
+                <>
+                  <Text style={styles.sectionLabel}>CHILDREN</Text>
+                  {children.map((c) => (
+                    <TouchableOpacity
+                      key={c.id}
+                      style={styles.gridCard}
+                      onPress={() => handleOpenChild(c)}
+                    >
+                      <Avatar uri={c.avatarUrl} name={c.name} size={48} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gridName}>{c.name}</Text>
+                        <Text style={styles.gridSub}>Child</Text>
+                      </View>
+                      {!!c.stars && c.stars > 0 && (
+                        <View style={styles.starPill}>
+                          <Star size={11} color="#f59e0b" fill="#f59e0b" />
+                          <Text style={styles.starPillText}>{c.stars}</Text>
+                        </View>
+                      )}
+                      {!!c.pending && c.pending > 0 && (
+                        <View style={styles.pendingBadgeSmall}>
+                          <Text style={styles.pendingBadgeText}>{c.pending}</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </>
+              )}
+
+              {members.length > 0 && (
+                <>
+                  <Text style={styles.sectionLabel}>HOUSEHOLD</Text>
+                  {members.map((m) => (
+                    <View key={m.id} style={styles.gridCard}>
+                      <Avatar uri={m.avatarUrl} name={m.name} size={48} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gridName}>{m.name}</Text>
+                        <Text style={styles.gridSub}>{m.roleLabel}</Text>
+                      </View>
+                    </View>
+                  ))}
+                </>
+              )}
+            </>
+          )}
+        </ScrollView>
+      )}
+
+      {/* Pending invitation banners overlay the canvas in web view */}
+      {viewMode === 'web' && invitations.length > 0 && (
+        <View style={styles.invitationStack} pointerEvents="box-none">
+          {invitations.map((inv) => (
+            <View key={inv.id} style={styles.invitationCard}>
+              <View style={styles.invitationIcon}>
+                <Mail size={20} color="#0ea5e9" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.invitationText}>{inv.name} invited you to their household</Text>
+                <Text style={styles.invitationSub}>{inv.roleLabel}</Text>
+                <View style={styles.invitationActions}>
+                  <TouchableOpacity
+                    style={[styles.invBtn, styles.invBtnAccept]}
+                    disabled={respondingId === inv.id}
+                    onPress={() => void handleAcceptInvitation(inv)}
+                  >
+                    {respondingId === inv.id ? (
+                      <ActivityIndicator size="small" color="#ffffff" />
+                    ) : (
+                      <>
+                        <Check size={13} color="#ffffff" />
+                        <Text style={styles.invBtnAcceptText}>Accept</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.invBtn, styles.invBtnDecline]}
+                    disabled={respondingId === inv.id}
+                    onPress={() => void handleDeclineInvitation(inv)}
+                  >
+                    <X size={13} color="#64748b" />
+                    <Text style={styles.invBtnDeclineText}>Decline</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* Profile switcher modal */}
+      <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setSwitcherOpen(false)}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>Profiles</Text>
+            {profiles.map((p) => (
+              <TouchableOpacity
+                key={p.id}
+                style={[styles.modalRow, activeProfileId === p.id && styles.modalRowActive]}
+                onPress={() => void handleSwitchProfile(p)}
+              >
+                <User size={16} color="#0ea5e9" />
+                <Text style={styles.modalRowText}>{p.display_name || selfName}</Text>
+                <Text style={styles.modalRowSub}>{p.profile_type}</Text>
+                {activeProfileId === p.id && <View style={styles.activeDotSmall} />}
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity style={styles.modalCancel} onPress={() => setSwitcherOpen(false)}>
+              <Text style={styles.modalCancelText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#f8fafc' },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandTop: { fontFamily: 'Inter-Light', fontSize: 8, color: '#94a3b8', letterSpacing: 1 },
+  brandBottom: { fontFamily: 'Inter-Bold', fontSize: 16, color: '#0f172a', letterSpacing: -0.3, lineHeight: 18 },
+  headerDivider: { width: 1, height: 20, backgroundColor: '#e2e8f0' },
+  headerTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#334155' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  viewToggle: {
+    flexDirection: 'row',
+    backgroundColor: '#f1f5f9',
+    borderRadius: 9,
+    padding: 2,
+    gap: 2,
+  },
+  toggleBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7 },
+  toggleBtnActive: { backgroundColor: '#ffffff', shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
+  settingsBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  switcherBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#0ea5e9',
+    maxWidth: 120,
+  },
+  switcherBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#ffffff' },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#e0f2fe',
+    marginHorizontal: 16,
+    marginTop: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  pendingBannerText: { fontFamily: 'Inter-Medium', fontSize: 12, color: '#0369a1' },
+  gridScroll: { flex: 1 },
+  gridContent: { padding: 16, paddingBottom: 40 },
+  sectionLabel: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 10,
+    color: '#94a3b8',
+    letterSpacing: 1.2,
+    marginBottom: 8,
+    marginTop: 8,
+  },
+  gridCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    padding: 14,
+    marginBottom: 10,
+  },
+  gridCardActive: { borderColor: '#0ea5e9', borderWidth: 1.5 },
+  gridName: { fontFamily: 'Nunito-Bold', fontSize: 15, color: '#0f172a' },
+  gridSub: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#94a3b8', textTransform: 'capitalize', marginTop: 2 },
+  activeBadge: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#0ea5e9', marginRight: 6 },
+  starPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#fffbeb', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
+  starPillText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#b45309' },
+  pendingBadgeSmall: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#ef4444',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 10, color: '#ffffff' },
+  invitationStack: { position: 'absolute', left: 16, right: 16, bottom: 20 },
+  invitationCard: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#7dd3fc',
+    padding: 14,
+    marginBottom: 8,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  invitationIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#e0f2fe',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  invitationText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#0f172a', lineHeight: 18 },
+  invitationSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#94a3b8', marginTop: 1 },
+  invitationActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  invBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  invBtnAccept: { backgroundColor: '#0ea5e9' },
+  invBtnAcceptText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#ffffff' },
+  invBtnDecline: { backgroundColor: '#f1f5f9' },
+  invBtnDeclineText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#64748b' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 32,
+  },
+  modalTitle: { fontFamily: 'Nunito-Bold', fontSize: 18, color: '#0f172a', marginBottom: 12 },
+  modalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+  modalRowActive: { backgroundColor: '#f0f9ff' },
+  modalRowText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#0f172a', flex: 1 },
+  modalRowSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#94a3b8', textTransform: 'capitalize' },
+  activeDotSmall: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#0ea5e9' },
+  modalCancel: { marginTop: 8, alignItems: 'center', paddingVertical: 12 },
+  modalCancelText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#64748b' },
+  emptyState: { alignItems: 'center', paddingVertical: 60, paddingHorizontal: 32, gap: 8 },
+  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#0f172a' },
+  emptyText: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 14,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 21,
+  },
+});

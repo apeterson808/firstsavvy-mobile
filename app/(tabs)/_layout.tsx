@@ -1,6 +1,12 @@
 import { Tabs } from 'expo-router';
-import { View, StyleSheet } from 'react-native';
-import { LayoutDashboard, CreditCard, ArrowLeftRight, Users, ChartPie as PieChart } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+import {
+  LayoutDashboard,
+  CreditCard,
+  ArrowLeftRight,
+  Network,
+  ChartPie as PieChart,
+} from 'lucide-react-native';
 
 export default function TabsLayout() {
   return (
@@ -8,8 +14,8 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: '#60a5fa',
-        tabBarInactiveTintColor: '#475569',
+        tabBarActiveTintColor: '#0ea5e9',
+        tabBarInactiveTintColor: '#64748b',
         tabBarLabelStyle: styles.tabLabel,
       }}
     >
@@ -35,11 +41,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="kids"
+        name="profiles"
         options={{
-          title: 'Contacts',
-          tabBarIcon: ({ color, size }) => <Users color={color} size={size - 2} />,
-          href: '/kids',
+          title: 'Profiles',
+          tabBarIcon: ({ color, size }) => <Network color={color} size={size - 2} />,
         }}
       />
       <Tabs.Screen
@@ -49,21 +54,29 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <PieChart color={color} size={size - 2} />,
         }}
       />
+      <Tabs.Screen
+        name="kids"
+        options={{
+          title: 'Contacts',
+          tabBarIcon: ({ color, size }) => <Network color={color} size={size - 2} />,
+          href: '/kids',
+        }}
+      />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#0f172a',
-    borderTopColor: '#1e293b',
+    backgroundColor: '#ffffff',
+    borderTopColor: '#e2e8f0',
     borderTopWidth: 1,
-    height: 80,
-    paddingBottom: 16,
+    height: 78,
+    paddingBottom: 14,
     paddingTop: 8,
   },
   tabLabel: {
     fontFamily: 'Inter-Medium',
-    fontSize: 11,
+    fontSize: 10,
   },
 });
