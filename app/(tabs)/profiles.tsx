@@ -133,7 +133,7 @@ export default function ProfilesScreen() {
       const [{ data: linkedContacts }, { data: coOwnerRows }] = await Promise.all([
         supabase
           .from('contacts')
-          .select('id, name, family_role, avatar_url, linked_user_id')
+          .select('id, name, family_role, linked_user_id')
           .eq('profile_id', profileId)
           .not('family_role', 'is', null)
           .order('name', { ascending: true }),
