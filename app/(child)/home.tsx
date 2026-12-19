@@ -368,7 +368,7 @@ export default function ChildHomeScreen() {
   const [redeeming, setRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const prevStarsRef = useRef<number | null>(null);
-  const pagerRef = useRef<ScrollView>(null);
+  const pagerRef = useRef<React.ElementRef<typeof ScrollView>>(null);
 
   const resolvedChildId = childId ?? activeChild?.id;
 

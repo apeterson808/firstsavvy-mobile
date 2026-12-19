@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  RefreshControl,
   ActivityIndicator,
   Image,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { TrendingUp, TrendingDown, ChevronRight, Star } from 'lucide-react-native';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Bell,
+  ChevronRight,
+  CreditCard,
+  LogOut,
+  Star,
+  Users,
+  WalletCards,
+} from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 
@@ -41,23 +53,81 @@ interface ChildProfile {
   family_role: string | null;
 }
 
+const COLORS = {
+  background: '#0d1628',
+  surface: '#17253b',
+  surfaceRaised: '#1d2d46',
+  surfaceMuted: '#223550',
+  border: '#2a3d5c',
+  primary: '#4b7ff2',
+  primarySoft: '#93b5ff',
+  text: '#f5f7fb',
+  textMuted: '#9aaac1',
+  textSubtle: '#687c9b',
+  success: '#62d6c0',
+  warning: '#f3c75b',
+  danger: '#ff6e73',
+};
+
+function currency(value: number, digits = 2): string {
+  return `$${Math.abs(value).toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}`;
+}
+
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(' ')
+    .map(part => part.charAt(0))
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function accountTypeLabel(type: string): string {
+  const labels: Record<string, string> = {
+    checking: 'Checking',
+    savings: 'Savings',
+    credit_card: 'Credit card',
+    loan: 'Loan',
+    investment: 'Investment',
+    cash: 'Cash',
+  };
+  return labels[type] ?? type;
+}
+
+function accountIcon(type: string) {
+  if (type === 'credit_card' || type === 'loan') return CreditCard;
+  return WalletCards;
+}
+
 export default function DashboardScreen() {
   const { profile, user, signOut } = useAuth();
+  const { width } = useWindowDimensions();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [pendingByChild, setPendingByChild] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { load(); }, [profile]);
+  const isWide = width >= 900;
 
-  async function load() {
-    if (!profile) {
+  useEffect(() => {
+    void load();
+  }, [profile?.id, user?.id]);
+
+  async function load(): Promise<void> {
+    if (!profile || !user) {
       setLoading(false);
       return;
     }
-    const [acctRes, txRes, childRes] = await Promise.all([
+
+    setError(null);
+    const [accountResult, transactionResult, childResult] = await Promise.all([
       supabase
         .from('user_chart_of_accounts')
         .select('id, display_name, account_type, current_balance, color, icon')
@@ -68,7 +138,7 @@ export default function DashboardScreen() {
       supabase
         .from('transactions')
         .select('id, description, amount, type, date')
-        .eq('user_id', user!.id)
+        .eq('user_id', user.id)
         .order('date', { ascending: false })
         .limit(5),
       supabase
@@ -77,46 +147,72 @@ export default function DashboardScreen() {
         .eq('parent_profile_id', profile.id)
         .eq('is_active', true),
     ]);
-    const kids = childRes.data ?? [];
-    setAccounts(acctRes.data ?? []);
-    setTransactions(txRes.data ?? []);
-    setChildren(kids);
 
-    if (kids.length > 0) {
-      const childIds = kids.map(k => k.id);
-      const { data: pendingData } = await supabase
+    const firstError = accountResult.error ?? transactionResult.error ?? childResult.error;
+    if (firstError) {
+      setError('We could not load your latest dashboard information. Pull to refresh and try again.');
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
+    const loadedChildren = childResult.data ?? [];
+    setAccounts(accountResult.data ?? []);
+    setTransactions(transactionResult.data ?? []);
+    setChildren(loadedChildren);
+
+    if (loadedChildren.length > 0) {
+      const { data: pendingData, error: pendingError } = await supabase
         .from('task_completions')
         .select('child_profile_id')
-        .in('child_profile_id', childIds)
+        .in('child_profile_id', loadedChildren.map(child => child.id))
         .eq('status', 'pending');
+
+      if (pendingError) {
+        setError('Some family activity could not be loaded. Pull to refresh and try again.');
+      }
+
       const counts: Record<string, number> = {};
       for (const row of pendingData ?? []) {
         counts[row.child_profile_id] = (counts[row.child_profile_id] ?? 0) + 1;
       }
       setPendingByChild(counts);
+    } else {
+      setPendingByChild({});
     }
+
     setLoading(false);
     setRefreshing(false);
   }
 
-  const totalBalance = accounts.reduce((sum, a) => {
-    if (a.account_type === 'credit_card' || a.account_type === 'loan') return sum - (a.current_balance ?? 0);
-    return sum + (a.current_balance ?? 0);
-  }, 0);
+  const totalBalance = useMemo(
+    () => accounts.reduce((sum, account) => {
+      if (account.account_type === 'credit_card' || account.account_type === 'loan') {
+        return sum - (account.current_balance ?? 0);
+      }
+      return sum + (account.current_balance ?? 0);
+    }, 0),
+    [accounts]
+  );
 
-  const greeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  };
+  const incomeTotal = useMemo(
+    () => transactions.filter(transaction => transaction.type === 'income').reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0),
+    [transactions]
+  );
+
+  const spendingTotal = useMemo(
+    () => transactions.filter(transaction => transaction.type !== 'income').reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0),
+    [transactions]
+  );
 
   const name = profile?.display_name?.split(' ')[0] ?? 'there';
+  const displayName = profile?.display_name ?? 'Your dashboard';
+  const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
 
   if (loading) {
     return (
       <View style={styles.loadingCenter}>
-        <ActivityIndicator color="#60a5fa" size="large" />
+        <ActivityIndicator color={COLORS.primarySoft} size="large" />
       </View>
     );
   }
@@ -125,206 +221,284 @@ export default function DashboardScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
+        contentContainerStyle={[styles.content, isWide && styles.contentWide]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              void load();
+            }}
+            tintColor={COLORS.primarySoft}
+          />
+        }
+        showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>{greeting()},</Text>
-            <Text style={styles.name}>{name}</Text>
+          <View style={styles.brandMark}>
+            <Text style={styles.brandOverline}>FIRST</Text>
+            <Text style={styles.brandName}>SAVVY</Text>
           </View>
-          <TouchableOpacity onPress={signOut} style={styles.signOutBtn}>
-            <Text style={styles.signOutText}>Sign Out</Text>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.iconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
+              <Bell size={18} color={COLORS.textMuted} strokeWidth={1.8} />
+              {Object.values(pendingByChild).some(count => count > 0) && <View style={styles.notificationDot} />}
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.profileButton} onPress={() => void signOut()} activeOpacity={0.8}>
+              <Text style={styles.profileInitial}>{initials(displayName).charAt(0) || 'S'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.welcomeRow}>
+          <View>
+            <Text style={styles.welcomeLabel}>{greeting},</Text>
+            <Text style={styles.welcomeName}>{name}</Text>
+          </View>
+          <TouchableOpacity style={styles.signOutButton} onPress={() => void signOut()} activeOpacity={0.8}>
+            <LogOut size={14} color={COLORS.textMuted} strokeWidth={1.8} />
+            <Text style={styles.signOutText}>Sign out</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Net Worth Card */}
-        <View style={styles.netWorthCard}>
-          <Text style={styles.netWorthLabel}>Net Worth</Text>
-          <Text style={styles.netWorthValue}>
-            {totalBalance < 0 ? '-' : ''}${Math.abs(totalBalance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </Text>
-          <Text style={styles.netWorthSub}>{accounts.length} accounts connected</Text>
+        {error && (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <LinearGradient colors={['#31568b', '#203b64']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.balanceCard}>
+          <View style={styles.balanceCardTop}>
+            <View>
+              <Text style={styles.balanceLabel}>Total net worth</Text>
+              <Text style={styles.balanceValue}>{totalBalance < 0 ? '-' : ''}{currency(totalBalance)}</Text>
+            </View>
+            <View style={styles.balanceIcon}>
+              <WalletCards size={22} color="#dce8ff" strokeWidth={1.7} />
+            </View>
+          </View>
+          <View style={styles.balanceFooter}>
+            <Text style={styles.balanceCaption}>{accounts.length} active {accounts.length === 1 ? 'account' : 'accounts'}</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
+              <Text style={styles.balanceLink}>View accounts <ChevronRight size={13} color="#dce8ff" /></Text>
+            </TouchableOpacity>
+          </View>
+        </LinearGradient>
+
+        <View style={[styles.statRow, isWide && styles.statRowWide]}>
+          <View style={styles.statCard}>
+            <View style={[styles.statIcon, { backgroundColor: '#163e3a' }]}>
+              <ArrowDownLeft size={17} color={COLORS.success} strokeWidth={2} />
+            </View>
+            <Text style={styles.statLabel}>Recent income</Text>
+            <Text style={styles.statValue}>{currency(incomeTotal)}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <View style={[styles.statIcon, { backgroundColor: '#42252e' }]}>
+              <ArrowUpRight size={17} color={COLORS.danger} strokeWidth={2} />
+            </View>
+            <Text style={styles.statLabel}>Recent spending</Text>
+            <Text style={styles.statValue}>{currency(spendingTotal)}</Text>
+          </View>
         </View>
 
-        {/* Accounts */}
-        {accounts.length > 0 && (
-          <View style={styles.section}>
+        <View style={[styles.sectionGrid, isWide && styles.sectionGridWide]}>
+          <View style={[styles.sectionCard, isWide && styles.sectionCardWide]}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Accounts</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')}>
-                <Text style={styles.seeAll}>See all <ChevronRight size={12} color="#60a5fa" /></Text>
-              </TouchableOpacity>
-            </View>
-            {accounts.slice(0, 3).map(account => (
-              <View key={account.id} style={styles.accountRow}>
-                <View style={[styles.accountDot, { backgroundColor: account.color ?? '#2563eb' }]} />
-                <Text style={styles.accountName} numberOfLines={1}>{account.display_name}</Text>
-                <Text style={[styles.accountBalance, account.current_balance < 0 && styles.negative]}>
-                  ${Math.abs(account.current_balance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </Text>
+              <View>
+                <Text style={styles.sectionTitle}>Accounts</Text>
+                <Text style={styles.sectionSubtitle}>Your connected accounts</Text>
               </View>
-            ))}
-          </View>
-        )}
-
-        {/* Recent Transactions */}
-        {transactions.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Recent Transactions</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/transactions')}>
-                <Text style={styles.seeAll}>See all</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
+                <Text style={styles.sectionAction}>Manage</Text>
               </TouchableOpacity>
             </View>
-            {transactions.map(tx => (
-              <View key={tx.id} style={styles.txRow}>
-                <View style={[styles.txIcon, { backgroundColor: tx.type === 'income' ? '#052e16' : '#450a0a' }]}>
-                  {tx.type === 'income'
-                    ? <TrendingUp size={16} color="#4ade80" />
-                    : <TrendingDown size={16} color="#f87171" />}
-                </View>
-                <View style={styles.txInfo}>
-                  <Text style={styles.txDesc} numberOfLines={1}>{tx.description}</Text>
-                  <Text style={styles.txDate}>{new Date(tx.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
-                </View>
-                <Text style={[styles.txAmount, tx.type === 'income' ? styles.positive : styles.negative]}>
-                  {tx.type === 'income' ? '+' : '-'}${Math.abs(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Kids */}
-        {children.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Family</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/kids')}>
-                <Text style={styles.seeAll}>Manage</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.kidsRow}>
-              {children.map(child => (
-                <TouchableOpacity
-                  key={child.id}
-                  style={styles.kidCard}
-                  onPress={() => router.push(`/(tabs)/kids/${child.id}`)}
-                >
-                  <View style={styles.kidAvatarWrap}>
-                    {child.avatar_url ? (
-                      <Image source={{ uri: child.avatar_url }} style={styles.kidAvatarImg} />
-                    ) : (
-                      <View style={styles.kidAvatar}>
-                        <Text style={styles.kidInitial}>
-                          {(child.display_name ?? child.child_name).charAt(0).toUpperCase()}
-                        </Text>
-                      </View>
-                    )}
-                    {(pendingByChild[child.id] ?? 0) > 0 && (
-                      <View style={styles.pendingBadge}>
-                        <Text style={styles.pendingBadgeText}>
-                          {pendingByChild[child.id]}
-                        </Text>
-                      </View>
-                    )}
+            {accounts.length > 0 ? accounts.slice(0, 3).map(account => {
+              const AccountIcon = accountIcon(account.account_type);
+              const accountColor = account.color ?? COLORS.primary;
+              return (
+                <TouchableOpacity key={account.id} style={styles.accountRow} onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
+                  <View style={[styles.accountIcon, { backgroundColor: `${accountColor}22` }]}>
+                    <AccountIcon size={17} color={accountColor} strokeWidth={1.9} />
                   </View>
-                  <Text style={styles.kidName} numberOfLines={1}>
-                    {child.display_name ?? child.child_name}
+                  <View style={styles.accountInfo}>
+                    <Text style={styles.accountName} numberOfLines={1}>{account.display_name}</Text>
+                    <Text style={styles.accountType}>{accountTypeLabel(account.account_type)}</Text>
+                  </View>
+                  <Text style={[styles.accountBalance, account.current_balance < 0 && styles.negative]}>
+                    {account.current_balance < 0 ? '-' : ''}{currency(account.current_balance)}
                   </Text>
-                  {child.family_role !== 'spouse_partner' && (
-                    <View style={styles.kidStars}>
-                      <Star size={12} color="#fbbf24" fill="#fbbf24" />
-                      <Text style={styles.kidStarCount}>{child.stars_balance ?? 0}</Text>
-                    </View>
-                  )}
                 </TouchableOpacity>
-              ))}
-            </View>
+              );
+            }) : (
+              <View style={styles.emptyBlock}>
+                <CreditCard size={22} color={COLORS.textSubtle} />
+                <Text style={styles.emptyText}>No accounts connected yet.</Text>
+              </View>
+            )}
           </View>
-        )}
 
-        {accounts.length === 0 && transactions.length === 0 && (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>Welcome to Savvy!</Text>
-            <Text style={styles.emptyText}>
-              Head to the web app to set up your accounts and start tracking your finances.
-            </Text>
+          <View style={[styles.sectionCard, isWide && styles.sectionCardWide]}>
+            <View style={styles.sectionHeader}>
+              <View>
+                <Text style={styles.sectionTitle}>Recent activity</Text>
+                <Text style={styles.sectionSubtitle}>Your latest transactions</Text>
+              </View>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/transactions')} activeOpacity={0.8}>
+                <Text style={styles.sectionAction}>See all</Text>
+              </TouchableOpacity>
+            </View>
+            {transactions.length > 0 ? transactions.slice(0, 4).map(transaction => {
+              const isIncome = transaction.type === 'income';
+              return (
+                <TouchableOpacity key={transaction.id} style={styles.transactionRow} onPress={() => router.push('/(tabs)/transactions')} activeOpacity={0.8}>
+                  <View style={[styles.transactionIcon, { backgroundColor: isIncome ? '#163e3a' : '#42252e' }]}>
+                    {isIncome
+                      ? <ArrowDownLeft size={16} color={COLORS.success} strokeWidth={2} />
+                      : <ArrowUpRight size={16} color={COLORS.danger} strokeWidth={2} />}
+                  </View>
+                  <View style={styles.transactionInfo}>
+                    <Text style={styles.transactionDescription} numberOfLines={1}>{transaction.description}</Text>
+                    <Text style={styles.transactionDate}>{new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
+                  </View>
+                  <Text style={[styles.transactionAmount, isIncome ? styles.positive : styles.negative]}>
+                    {isIncome ? '+' : '-'}{currency(transaction.amount)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            }) : (
+              <View style={styles.emptyBlock}>
+                <Text style={styles.emptyText}>No recent activity to show.</Text>
+              </View>
+            )}
           </View>
-        )}
+        </View>
+
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <View>
+              <Text style={styles.sectionTitle}>Family</Text>
+              <Text style={styles.sectionSubtitle}>Keep an eye on everyone’s progress</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
+              <Text style={styles.sectionAction}>Manage</Text>
+            </TouchableOpacity>
+          </View>
+          {children.length > 0 ? (
+            <View style={styles.familyRow}>
+              {children.map(child => {
+                const childName = child.display_name ?? child.child_name;
+                const pendingCount = pendingByChild[child.id] ?? 0;
+                return (
+                  <TouchableOpacity key={child.id} style={styles.familyMember} onPress={() => router.push(`/(tabs)/kids/${child.id}`)} activeOpacity={0.8}>
+                    <View style={styles.familyAvatarWrap}>
+                      {child.avatar_url ? (
+                        <Image source={{ uri: child.avatar_url }} style={styles.familyAvatarImage} />
+                      ) : (
+                        <View style={styles.familyAvatar}>
+                          <Text style={styles.familyAvatarText}>{childName.charAt(0).toUpperCase()}</Text>
+                        </View>
+                      )}
+                      {pendingCount > 0 && (
+                        <View style={styles.pendingBadge}>
+                          <Text style={styles.pendingBadgeText}>{pendingCount}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.familyName} numberOfLines={1}>{childName}</Text>
+                    {child.family_role !== 'spouse_partner' && (
+                      <View style={styles.starsRow}>
+                        <Star size={11} color={COLORS.warning} fill={COLORS.warning} strokeWidth={1.5} />
+                        <Text style={styles.starsText}>{child.stars_balance ?? 0}</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : (
+            <TouchableOpacity style={styles.emptyFamily} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
+              <Users size={20} color={COLORS.textSubtle} />
+              <Text style={styles.emptyText}>Add family members to start tracking progress.</Text>
+              <ChevronRight size={16} color={COLORS.textSubtle} />
+            </TouchableOpacity>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0f172a' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { padding: 20, paddingBottom: 40 },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 },
-  greeting: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b' },
-  name: { fontFamily: 'Nunito-ExtraBold', fontSize: 26, color: '#f1f5f9' },
-  signOutBtn: { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: '#1e293b', borderRadius: 8 },
-  signOutText: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#94a3b8' },
-  netWorthCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: 20,
-    padding: 24,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  netWorthLabel: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#64748b', marginBottom: 8 },
-  netWorthValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 38, color: '#f1f5f9' },
-  netWorthSub: { fontFamily: 'Inter-Regular', fontSize: 13, color: '#475569', marginTop: 6 },
-  section: {
-    backgroundColor: '#1e293b',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#f1f5f9' },
-  seeAll: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#60a5fa' },
-  accountRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#0f172a' },
-  accountDot: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
-  accountName: { flex: 1, fontFamily: 'Inter-Regular', fontSize: 14, color: '#cbd5e1' },
-  accountBalance: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#f1f5f9' },
-  negative: { color: '#f87171' },
-  positive: { color: '#4ade80' },
-  txRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#0f172a' },
-  txIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  txInfo: { flex: 1 },
-  txDesc: { fontFamily: 'Inter-Medium', fontSize: 14, color: '#cbd5e1' },
-  txDate: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#475569', marginTop: 2 },
-  txAmount: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
-  kidsRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
-  kidCard: { alignItems: 'center', width: 80 },
-  kidAvatarWrap: { position: 'relative', marginBottom: 6 },
-  kidAvatar: {
-    width: 56, height: 56, borderRadius: 28,
-    backgroundColor: '#2563eb', justifyContent: 'center', alignItems: 'center',
-  },
-  kidAvatarImg: {
-    width: 56, height: 56, borderRadius: 28,
-  },
-  pendingBadge: {
-    position: 'absolute', top: -2, right: -2,
-    minWidth: 18, height: 18, borderRadius: 9,
-    backgroundColor: '#ef4444', borderWidth: 2, borderColor: '#1e293b',
-    justifyContent: 'center', alignItems: 'center', paddingHorizontal: 3,
-  },
-  pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 10, color: '#fff' },
-  kidInitial: { fontFamily: 'Nunito-Bold', fontSize: 22, color: '#fff' },
-  kidName: { fontFamily: 'Inter-Medium', fontSize: 12, color: '#cbd5e1', textAlign: 'center' },
-  kidStars: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
-  kidStarCount: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#fbbf24' },
-  emptyState: { alignItems: 'center', padding: 40 },
-  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#f1f5f9', marginBottom: 8 },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', textAlign: 'center', lineHeight: 22 },
+  content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 40 },
+  contentWide: { width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 36 },
+  loadingCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.background },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 },
+  brandMark: { gap: 0 },
+  brandOverline: { fontFamily: 'Inter-Bold', fontSize: 8, letterSpacing: 2.2, color: COLORS.primarySoft },
+  brandName: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, lineHeight: 23, letterSpacing: 0.5, color: COLORS.text },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surface },
+  notificationDot: { position: 'absolute', top: 8, right: 9, width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.warning },
+  profileButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.text, alignItems: 'center', justifyContent: 'center' },
+  profileInitial: { fontFamily: 'Inter-Bold', fontSize: 14, color: COLORS.background },
+  welcomeRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 18 },
+  welcomeLabel: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.textMuted, marginBottom: 3 },
+  welcomeName: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, lineHeight: 32, color: COLORS.text },
+  signOutButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 3 },
+  signOutText: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.textMuted },
+  errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#42252e', borderWidth: 1, borderColor: '#71404b' },
+  errorText: { fontFamily: 'Inter-Medium', fontSize: 12, lineHeight: 18, color: '#ffc4c7' },
+  balanceCard: { borderRadius: 22, padding: 20, marginBottom: 14, minHeight: 166, justifyContent: 'space-between', shadowColor: '#061020', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  balanceCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  balanceLabel: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#c3d5f6', marginBottom: 10 },
+  balanceValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 36, lineHeight: 42, color: '#ffffff', letterSpacing: -0.5 },
+  balanceIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)' },
+  balanceFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  balanceCaption: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#b6c9eb' },
+  balanceLink: { flexDirection: 'row', alignItems: 'center', fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#ffffff' },
+  statRow: { flexDirection: 'row', gap: 12, marginBottom: 18 },
+  statRowWide: { maxWidth: 600 },
+  statCard: { flex: 1, minHeight: 102, padding: 14, borderRadius: 16, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
+  statIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 10, marginBottom: 10 },
+  statLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.textMuted, marginBottom: 4 },
+  statValue: { fontFamily: 'Nunito-Bold', fontSize: 18, color: COLORS.text },
+  sectionGrid: { gap: 14 },
+  sectionGridWide: { flexDirection: 'row', alignItems: 'stretch' },
+  sectionCard: { padding: 16, borderRadius: 18, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, marginBottom: 14 },
+  sectionCardWide: { flex: 1, marginBottom: 14 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 },
+  sectionTitle: { fontFamily: 'Nunito-Bold', fontSize: 17, color: COLORS.text },
+  sectionSubtitle: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.textSubtle, marginTop: 3 },
+  sectionAction: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.primarySoft, paddingTop: 3 },
+  accountRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#233550' },
+  accountIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, marginRight: 11 },
+  accountInfo: { flex: 1, marginRight: 8 },
+  accountName: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.text },
+  accountType: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.textSubtle, marginTop: 2 },
+  accountBalance: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.text },
+  transactionRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#233550' },
+  transactionIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10, marginRight: 11 },
+  transactionInfo: { flex: 1, marginRight: 8 },
+  transactionDescription: { fontFamily: 'Inter-Medium', fontSize: 13, color: COLORS.text },
+  transactionDate: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.textSubtle, marginTop: 2 },
+  transactionAmount: { fontFamily: 'Inter-SemiBold', fontSize: 13 },
+  positive: { color: COLORS.success },
+  negative: { color: COLORS.danger },
+  familyRow: { flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: 18 },
+  familyMember: { width: 70, alignItems: 'center' },
+  familyAvatarWrap: { position: 'relative', marginBottom: 7 },
+  familyAvatar: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 25, backgroundColor: COLORS.primary },
+  familyAvatarImage: { width: 50, height: 50, borderRadius: 25 },
+  familyAvatarText: { fontFamily: 'Nunito-Bold', fontSize: 19, color: '#ffffff' },
+  familyName: { maxWidth: 70, fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.text, textAlign: 'center' },
+  starsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 },
+  starsText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.warning },
+  pendingBadge: { position: 'absolute', right: -4, top: -4, minWidth: 18, height: 18, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: COLORS.danger, borderWidth: 2, borderColor: COLORS.surface },
+  pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 9, color: '#ffffff' },
+  emptyBlock: { minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.textSubtle, textAlign: 'center' },
+  emptyFamily: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
 });
