@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import type { ReactNode } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import {
   PERSON_NODE_W,
   PERSON_NODE_H,
@@ -24,7 +24,7 @@ const H_GAP = 32;
 const V_GAP = 88;
 const ADD_NODE_GAP = 40;
 const CANVAS_PAD = 120;
-const MIN_SCALE = 0.5;
+const MIN_SCALE = 0.25;
 const MAX_SCALE = 2.5;
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
@@ -430,9 +430,9 @@ export default function FamilyCanvas({
     const availableWidth = Math.max(1, viewport.width - 28);
     const availableHeight = Math.max(1, viewport.height - 28);
     const nextScale = Math.min(1, Math.max(MIN_SCALE, Math.min(availableWidth / canvas.width, availableHeight / canvas.height)));
-    scale.value = withTiming(nextScale);
-    panX.value = withTiming((viewport.width - canvas.width * nextScale) / 2);
-    panY.value = withTiming((viewport.height - canvas.height * nextScale) / 2);
+    scale.value = nextScale;
+    panX.value = (viewport.width - canvas.width * nextScale) / 2;
+    panY.value = (viewport.height - canvas.height * nextScale) / 2;
   }, [canvas, panX, panY, scale, viewport.height, viewport.width]);
 
   useEffect(() => {
@@ -484,10 +484,11 @@ export default function FamilyCanvas({
 
   const animatedMapStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: panX.value }, { translateY: panY.value }, { scale: scale.value }],
+    transformOrigin: '0 0',
   }));
 
   const zoomBy = (factor: number) => {
-    scale.value = withTiming(Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale.value * factor)));
+    scale.value = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale.value * factor));
   };
 
   if (loading) {
@@ -519,13 +520,14 @@ export default function FamilyCanvas({
     >
       <GestureDetector gesture={canvasGesture}>
         <Animated.View style={[styles.map, { width: canvas.width, height: canvas.height }, animatedMapStyle]}>
-          <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width={canvas.width} height={canvas.height} style={StyleSheet.absoluteFill} pointerEvents="none">
             {lines.map((line) => (
               <Path
                 key={line.id}
                 d={line.d}
-                stroke={line.dashed ? '#cbd5e1' : '#bae6fd'}
-                strokeWidth={2}
+                stroke={line.dashed ? '#94a3b8' : '#7dd3fc'}
+                strokeWidth={2.5}
+                opacity={0.95}
                 strokeDasharray={line.dashed ? '5,4' : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -590,7 +592,7 @@ const styles = StyleSheet.create({
   edgeLabelText: { fontFamily: 'Inter-SemiBold', fontSize: 10, color: '#ea580c' },
   canvasHint: { position: 'absolute', top: 14, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.86)' },
   canvasHintText: { fontFamily: 'Inter-Medium', fontSize: 11, color: '#64748b' },
-  zoomControls: { position: 'absolute', right: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#e2e8f0', shadowColor: '#0f172a', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  zoomControls: { position: 'absolute', right: 16, bottom: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#e2e8f0', shadowColor: '#0f172a', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   zoomButton: { minWidth: 34, height: 32, paddingHorizontal: 6, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   zoomButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 22, color: '#334155', lineHeight: 24 },
   zoomValue: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#64748b' },
