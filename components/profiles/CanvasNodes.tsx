@@ -1,12 +1,14 @@
 import { Image, Text, View, StyleSheet, TouchableOpacity } from 'react-native';
-import { Plus, Star, Lock } from 'lucide-react-native';
+import { Plus, Star, Lock, Briefcase } from 'lucide-react-native';
 
 export const PERSON_NODE_W = 112;
-export const PERSON_NODE_H = 128;
-export const COUPLE_NODE_W = 244;
-export const COUPLE_NODE_H = 128;
-export const ADD_NODE_W = 76;
-export const ADD_NODE_H = 76;
+export const PERSON_NODE_H = 110;
+export const COUPLE_NODE_W = 248;
+export const COUPLE_NODE_H = 110;
+export const ADD_NODE_W = 80;
+export const ADD_NODE_H = 68;
+export const BUSINESS_NODE_W = 160;
+export const BUSINESS_NODE_H = 110;
 
 const AVATAR_COLORS = ['#0ea5e9', '#14b8a6', '#f97316', '#6366f1', '#10b981'];
 
@@ -98,7 +100,7 @@ export function PersonNode({
         </View>
       )}
       {data.active && <View style={styles.activeDot} />}
-      <Avatar uri={data.avatarUrl} name={data.name} size={54} ringColor={data.active ? '#7dd3fc' : undefined} />
+      <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? '#7dd3fc' : undefined} />
       <Text style={styles.nodeName} numberOfLines={1}>
         {data.name}
       </Text>
@@ -158,9 +160,9 @@ export function CoupleNode({
     >
       {active && <View style={styles.activeDot} />}
       <View style={styles.coupleAvatars}>
-        <Avatar uri={selfAvatarUrl} name={selfName} size={58} ringColor="#ffffff" />
-        <View style={{ marginLeft: -14 }}>
-          <Avatar uri={spouseAvatarUrl} name={spouseName} size={58} ringColor="#ffffff" />
+        <Avatar uri={selfAvatarUrl} name={selfName} size={52} ringColor="#ffffff" />
+        <View style={{ marginLeft: -12 }}>
+          <Avatar uri={spouseAvatarUrl} name={spouseName} size={52} ringColor="#ffffff" />
         </View>
       </View>
       <Text style={styles.nodeName} numberOfLines={1}>
@@ -171,11 +173,49 @@ export function CoupleNode({
   );
 }
 
+export function BusinessNode({
+  name,
+  entityLabel,
+  canManage,
+  onPress,
+}: {
+  name: string;
+  entityLabel: string;
+  canManage: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={onPress}
+      style={[
+        styles.node,
+        {
+          width: BUSINESS_NODE_W,
+          height: BUSINESS_NODE_H,
+          borderColor: '#fed7aa',
+          opacity: canManage ? 1 : 0.55,
+        },
+      ]}
+    >
+      <View style={styles.bizIcon}>
+        <Briefcase size={20} color="#ea580c" />
+      </View>
+      <Text style={styles.nodeName} numberOfLines={1}>
+        {name}
+      </Text>
+      <Text style={styles.nodeRole} numberOfLines={1}>
+        {entityLabel || 'Business'}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 export function AddNode({ onPress }: { onPress: () => void }) {
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.addNode}>
       <View style={styles.addNodeCircle}>
-        <Plus size={26} color="#94a3b8" />
+        <Plus size={24} color="#94a3b8" />
       </View>
       <Text style={styles.addNodeText}>Add Profile</Text>
     </TouchableOpacity>
@@ -185,20 +225,28 @@ export function AddNode({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   node: {
     backgroundColor: '#ffffff',
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 8,
-    gap: 4,
+    gap: 3,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 10,
     elevation: 3,
   },
-  coupleNode: { paddingVertical: 12 },
+  coupleNode: { paddingVertical: 10 },
   coupleAvatars: { flexDirection: 'row', alignItems: 'center' },
   avatar: { justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
   avatarText: { fontFamily: 'Nunito-Bold', color: '#ffffff' },
+  bizIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#fff7ed',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   nodeName: {
     fontFamily: 'Nunito-Bold',
     fontSize: 13,
@@ -245,11 +293,11 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: '#0ea5e9',
   },
-  addNode: { alignItems: 'center', justifyContent: 'center', gap: 6 },
+  addNode: { alignItems: 'center', justifyContent: 'center', gap: 5 },
   addNodeCircle: {
     width: ADD_NODE_W,
     height: ADD_NODE_H,
-    borderRadius: ADD_NODE_W / 2,
+    borderRadius: 22,
     backgroundColor: '#ffffff',
     borderWidth: 2,
     borderStyle: 'dashed',

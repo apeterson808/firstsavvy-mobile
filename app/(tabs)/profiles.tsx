@@ -32,6 +32,7 @@ import FamilyCanvas, {
   type CanvasMember,
   type CanvasChild,
   type CanvasInvitation,
+  type CanvasBusiness,
 } from '@/components/profiles/FamilyCanvas';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 
@@ -65,6 +66,7 @@ export default function ProfilesScreen() {
   const [members, setMembers] = useState<CanvasMember[]>([]);
   const [children, setChildren] = useState<CanvasChild[]>([]);
   const [invitations, setInvitations] = useState<CanvasInvitation[]>([]);
+  const [businesses, setBusinesses] = useState<CanvasBusiness[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [hasProfile, setHasProfile] = useState(false);
@@ -122,6 +124,7 @@ export default function ProfilesScreen() {
         setHasProfile(false);
         setMembers([]);
         setChildren([]);
+        setBusinesses([]);
         setHouseholdName('');
         return;
       }
@@ -151,11 +154,13 @@ export default function ProfilesScreen() {
         if (c.family_role === 'child') continue;
         if (c.linked_user_id === user.id) continue;
         if (c.linked_user_id) seenUserIds.add(c.linked_user_id);
+        const isSpouse = (c.family_role ?? '') === 'spouse_partner';
         canvasMembers.push({
           id: c.id,
           name: c.name,
           roleLabel: ROLE_LABELS[c.family_role] ?? 'Household Member',
           avatarUrl: null,
+          isSpouse,
         });
       }
       const coOwnerUserIds = (coOwnerRows ?? []).map((m) => m.user_id);
@@ -171,6 +176,7 @@ export default function ProfilesScreen() {
           name: s?.display_name?.trim() || 'Household Member',
           roleLabel: 'Spouse / Partner',
           avatarUrl: s?.avatar_url || null,
+          isSpouse: true,
         });
       }
       setMembers(canvasMembers);
@@ -211,6 +217,53 @@ export default function ProfilesScreen() {
         setChildren([]);
         setPendingCount(0);
       }
+
+      // Businesses owned by this household (via memberships on business profiles)
+      const { data: bizMemberships } = await supabase
+        .from('profile_memberships')
+        .select(
+          'profile_id, role, can_manage, profile:profiles(id, display_name, profile_type, is_deleted)'
+        )
+        .eq('user_id', user.id)
+        .eq('visible', true);
+
+      const bizRows = (bizMemberships ?? []) as {
+        profile_id: string;
+        role: string;
+        can_manage: boolean | null;
+        profile: { id: string; display_name: string | null; profile_type: string; is_deleted: boolean | null }[] | null;
+      }[];
+      const bizList = bizRows
+        .map((m) => ({ m, p: Array.isArray(m.profile) ? m.profile[0] : m.profile }))
+        .filter((b) => b.p && !b.p.is_deleted && b.p.profile_type === 'business')
+        .sort((a, b) => (a.p!.display_name ?? '').localeCompare(b.p!.display_name ?? ''));
+
+      const canvasBiz: CanvasBusiness[] = [];
+      for (const b of bizList) {
+        const bizId = b.p!.id;
+        let pct: number | null = null;
+        try {
+          const { data: ownerships } = await supabase
+            .from('business_ownerships')
+            .select('ownership_percentage, owner_type, household_profile_id')
+            .eq('business_profile_id', bizId);
+          const profileOwners = (ownerships ?? []).filter(
+            (o) => o.owner_type === 'profile' && o.household_profile_id === profileId
+          );
+          const sum = profileOwners.reduce((acc, o) => acc + Number(o.ownership_percentage ?? 0), 0);
+          pct = sum > 0 ? sum : null;
+        } catch {
+          pct = null;
+        }
+        canvasBiz.push({
+          id: bizId,
+          name: b.p!.display_name ?? 'Business',
+          entityLabel: 'Business',
+          ownershipPct: pct,
+          canManage: b.m.role === 'owner' || !!b.m.can_manage,
+        });
+      }
+      setBusinesses(canvasBiz);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -316,6 +369,7 @@ export default function ProfilesScreen() {
           members={members}
           children={children}
           invitations={invitations}
+          businesses={businesses}
           activeProfileId={activeProfileId}
           activeChildId={null}
           loading={loading}
