@@ -6,6 +6,7 @@
 - Two user roles: parent (admin/dashboard) and child (limited view).
 - Live database (Supabase) in use; accounts, login, approval flows, and reset logic are functional.
 - Expo mobile app is a companion to an existing web app built in a separate Bolt project; both share the same Supabase backend, but project files and screens are separate.
+- User's goal: give this project full context of what was already built (web app source), rather than recreate behavior from screenshots; awaiting the source files/screenshots.
 
 ## Brand personality & voice
 
@@ -15,7 +16,7 @@
 ## Visual design & UX direction
 
 - Expo (React Native); mobile layout is the priority, desktop only where it fits larger screens.
-- Screenshots are the reliable design source (Figma canvas unparseable; companion web app screens not visible from this project).
+- Screenshots are the reliable design source until source files are shared (Figma canvas unparseable; companion web app screens not visible from this project).
 - **Dashboard design direction:** light, airy style replacing the prior dark navy dashboard.
   - Soft light blue-gray background; white rounded cards with subtle shadows and light borders.
   - Accents: bright sky-blue, teal, coral, pale blue.
@@ -40,12 +41,14 @@
 - **Google sign-in limitation:** OAuth cannot complete inside the Bolt embedded preview ("Supabase refused to connect"); test on the published site in a separate tab.
 - Pending fix (plan mode, not applied): correct web sign-in redirect so Google returns to the app's real public login address instead of the preview frame; then verify mobile return path and success/cancel flows.
 - **Credentials handling (established with user):** never accept login info (emails, passwords, PINs, recovery codes, keys) via chat, even if offered. To review private/companion-app content, prefer screenshots, recordings, sanitized source export, Bolt project sharing, or a temporary fake-data account.
+- **Sharing web app context (agreed with user):** attach/copy web app source files (secrets excluded) into this project; reuse existing Supabase profiles/memberships/invitations behavior instead of building a second system; keep Contacts separate from financial profiles; keep the two Bolt projects separate (web stays source of truth for Profiles/workspace experience; mobile receives matching screens). Profiles/workspace screens (profile switching, invitations, co-owner access, navigation, login routing) prioritized if full source is too large.
 
 ## Open questions & assumptions
 
 - Assumed: dashboard design is the shared visual system for remaining screens; unknown whether other screens get their own designs or inherit dashboard components.
 - Unknown: whether child-facing designs differ significantly in navigation structure.
 - Awaiting user decision: Profiles canvas as replacement for Contacts/Kids tab vs. separate screen (blocking build).
-- Awaiting designs/screenshots for accounts, transactions, rewards, kids, and child view; also for Profiles invitation/co-owner/settings and empty states.
+- Awaiting designs/screenshots or source for accounts, transactions, rewards, kids, and child view; also for Profiles invitation/co-owner/settings and empty states.
+- Awaiting user to provide web app source files (secrets excluded) so the Profiles/workspace behavior can be ported accurately.
 - Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix (Plan → Build) and verify mobile flow.
 - Open: which refinements to make after the initial close copy is approved.
