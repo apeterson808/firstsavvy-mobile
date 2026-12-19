@@ -19,6 +19,7 @@ import {
   BusinessNode,
 } from './CanvasNodes';
 import { chooseSides, routeEdge, type Rect } from './autoRoute';
+import { COLORS } from '@/lib/theme';
 
 const H_GAP = 32;
 const V_GAP = 88;
@@ -494,7 +495,7 @@ export default function FamilyCanvas({
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0ea5e9" />
+        <ActivityIndicator size="large" color={COLORS.blue} />
       </View>
     );
   }
@@ -525,7 +526,7 @@ export default function FamilyCanvas({
               <Path
                 key={line.id}
                 d={line.d}
-                stroke={line.dashed ? '#94a3b8' : '#7dd3fc'}
+                stroke={line.dashed ? COLORS.lightMuted : COLORS.blue}
                 strokeWidth={2.5}
                 opacity={0.95}
                 strokeDasharray={line.dashed ? '5,4' : undefined}
@@ -581,19 +582,19 @@ export default function FamilyCanvas({
 }
 
 const styles = StyleSheet.create({
-  viewport: { flex: 1, overflow: 'hidden', backgroundColor: '#f1f5f9' },
+  viewport: { flex: 1, overflow: 'hidden', backgroundColor: COLORS.background },
   map: { position: 'absolute', left: 0, top: 0 },
-  center: { flex: 1, backgroundColor: '#f1f5f9', justifyContent: 'center', alignItems: 'center', gap: 8, padding: 32 },
-  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#0f172a' },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', textAlign: 'center', lineHeight: 21 },
-  emptyBtn: { marginTop: 12, backgroundColor: '#0ea5e9', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 14 },
-  emptyBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#ffffff' },
+  center: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', gap: 8, padding: 32 },
+  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center', lineHeight: 21 },
+  emptyBtn: { marginTop: 12, backgroundColor: COLORS.blue, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 14 },
+  emptyBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.white },
   edgeLabel: { position: 'absolute', backgroundColor: '#ffffff', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: '#fed7aa' },
   edgeLabelText: { fontFamily: 'Inter-SemiBold', fontSize: 10, color: '#ea580c' },
   canvasHint: { position: 'absolute', top: 14, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.86)' },
-  canvasHintText: { fontFamily: 'Inter-Medium', fontSize: 11, color: '#64748b' },
-  zoomControls: { position: 'absolute', right: 16, bottom: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#e2e8f0', shadowColor: '#0f172a', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  canvasHintText: { fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.muted },
+  zoomControls: { position: 'absolute', right: 16, bottom: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: COLORS.border, shadowColor: COLORS.text, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   zoomButton: { minWidth: 34, height: 32, paddingHorizontal: 6, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  zoomButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 22, color: '#334155', lineHeight: 24 },
-  zoomValue: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#64748b' },
+  zoomButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 22, color: COLORS.blueDark, lineHeight: 24 },
+  zoomValue: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.muted },
 });

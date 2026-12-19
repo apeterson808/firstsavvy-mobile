@@ -1,5 +1,6 @@
 import { Image, Text, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Plus, Star, Lock, Briefcase } from 'lucide-react-native';
+import { COLORS } from '@/lib/theme';
 
 export const PERSON_NODE_W = 148;
 export const PERSON_NODE_H = 146;
@@ -10,7 +11,7 @@ export const ADD_NODE_H = 68;
 export const BUSINESS_NODE_W = 176;
 export const BUSINESS_NODE_H = 140;
 
-const AVATAR_COLORS = ['#0ea5e9', '#14b8a6', '#f97316', '#6366f1', '#10b981'];
+const AVATAR_COLORS = [COLORS.blue, '#14b8a6', '#f97316', '#6366f1', '#10b981'];
 
 export function avatarColor(name: string): string {
   let hash = 0;
@@ -90,8 +91,8 @@ export function PersonNode({
         {
           width,
           height,
-          borderColor: data.active ? '#0ea5e9' : '#e2e8f0',
-          shadowColor: data.active ? '#0ea5e9' : '#0f172a',
+          borderColor: data.active ? COLORS.blue : COLORS.border,
+          shadowColor: data.active ? COLORS.blue : COLORS.text,
           shadowOpacity: data.active ? 0.25 : 0.06,
         },
       ]}
@@ -102,7 +103,7 @@ export function PersonNode({
         </View>
       )}
       {data.active && <View style={styles.activeDot} />}
-      <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? '#7dd3fc' : undefined} />
+      <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? COLORS.blue : undefined} />
       <Text style={styles.nodeName} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.78}>
         {data.name}
       </Text>
@@ -121,7 +122,7 @@ export function PersonNode({
             <Text style={styles.pendingPillText}>{data.pending} pending</Text>
           </View>
         )}
-        {data.locked && <Lock size={11} color="#94a3b8" />}
+        {data.locked && <Lock size={11} color={COLORS.lightMuted} />}
       </View>
     </TouchableOpacity>
   );
@@ -154,17 +155,17 @@ export function CoupleNode({
         {
           width: COUPLE_NODE_W,
           height: COUPLE_NODE_H,
-          borderColor: active ? '#0ea5e9' : '#e2e8f0',
-          shadowColor: active ? '#0ea5e9' : '#0f172a',
+          borderColor: active ? COLORS.blue : COLORS.border,
+          shadowColor: active ? COLORS.blue : COLORS.text,
           shadowOpacity: active ? 0.25 : 0.06,
         },
       ]}
     >
       {active && <View style={styles.activeDot} />}
       <View style={styles.coupleAvatars}>
-        <Avatar uri={selfAvatarUrl} name={selfName} size={52} ringColor="#ffffff" />
+        <Avatar uri={selfAvatarUrl} name={selfName} size={52} ringColor={COLORS.white} />
         <View style={{ marginLeft: -12 }}>
-          <Avatar uri={spouseAvatarUrl} name={spouseName} size={52} ringColor="#ffffff" />
+          <Avatar uri={spouseAvatarUrl} name={spouseName} size={52} ringColor={COLORS.white} />
         </View>
       </View>
       <Text style={styles.nodeName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.78}>
@@ -217,7 +218,7 @@ export function AddNode({ onPress }: { onPress: () => void }) {
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.addNode}>
       <View style={styles.addNodeCircle}>
-        <Plus size={24} color="#94a3b8" />
+        <Plus size={24} color={COLORS.lightMuted} />
       </View>
       <Text style={styles.addNodeText}>Add Profile</Text>
     </TouchableOpacity>
@@ -226,7 +227,7 @@ export function AddNode({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   node: {
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.white,
     borderRadius: 16,
     borderWidth: 1.5,
     alignItems: 'center',
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   coupleNode: { paddingVertical: 12 },
   coupleAvatars: { flexDirection: 'row', alignItems: 'center' },
   avatar: { justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
-  avatarText: { fontFamily: 'Nunito-Bold', color: '#ffffff' },
+  avatarText: { fontFamily: 'Nunito-Bold', color: COLORS.white },
   bizIcon: {
     width: 34,
     height: 34,
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito-Bold',
     fontSize: 13,
     lineHeight: 16,
-    color: '#0f172a',
+    color: COLORS.text,
     textAlign: 'center',
   },
   nodeRole: {
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     fontSize: 10,
     lineHeight: 13,
-    color: '#94a3b8',
+    color: COLORS.lightMuted,
     textAlign: 'center',
     textTransform: 'capitalize',
   },
@@ -278,8 +279,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   starText: { fontFamily: 'Inter-SemiBold', fontSize: 10, color: '#b45309' },
-  pendingPill: { backgroundColor: '#f1f5f9', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10 },
-  pendingPillText: { fontFamily: 'Inter-Medium', fontSize: 9, color: '#64748b' },
+  pendingPill: { backgroundColor: COLORS.input, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10 },
+  pendingPillText: { fontFamily: 'Inter-Medium', fontSize: 9, color: COLORS.muted },
   pendingBadge: {
     position: 'absolute',
     top: 8,
@@ -287,11 +288,11 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#ef4444',
+    backgroundColor: COLORS.red,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  pendingText: { fontFamily: 'Inter-Bold', fontSize: 10, color: '#ffffff' },
+  pendingText: { fontFamily: 'Inter-Bold', fontSize: 10, color: COLORS.white },
   activeDot: {
     position: 'absolute',
     top: 8,
@@ -299,19 +300,19 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#0ea5e9',
+    backgroundColor: COLORS.blue,
   },
   addNode: { alignItems: 'center', justifyContent: 'center', gap: 5 },
   addNodeCircle: {
     width: ADD_NODE_W,
     height: ADD_NODE_H,
     borderRadius: 22,
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.white,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: '#cbd5e1',
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  addNodeText: { fontFamily: 'Inter-Medium', fontSize: 11, color: '#64748b' },
+  addNodeText: { fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.muted },
 });

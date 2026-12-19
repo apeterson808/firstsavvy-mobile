@@ -134,6 +134,7 @@ import type { FC } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -279,7 +280,7 @@ function ResetDropdown({ value, onChange }: { value: ResetMode; onChange: (v: Re
         activeOpacity={0.8}
       >
         <Text style={rdStyles.btnText}>{label}</Text>
-        <ChevronDown size={15} color="#64748b" strokeWidth={2} />
+        <ChevronDown size={15} color={COLORS.muted} strokeWidth={2} />
       </TouchableOpacity>
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={rdStyles.overlay} onPress={() => setOpen(false)}>
@@ -292,7 +293,7 @@ function ResetDropdown({ value, onChange }: { value: ResetMode; onChange: (v: Re
                 activeOpacity={0.75}
               >
                 <Text style={[rdStyles.menuItemText, value === opt.value && rdStyles.menuItemTextActive]}>{opt.label}</Text>
-                {value === opt.value && <Check size={15} color="#60a5fa" strokeWidth={2.5} />}
+                {value === opt.value && <Check size={15} color={COLORS.accent} strokeWidth={2.5} />}
               </TouchableOpacity>
             ))}
           </View>
@@ -305,24 +306,24 @@ function ResetDropdown({ value, onChange }: { value: ResetMode; onChange: (v: Re
 const rdStyles = StyleSheet.create({
   btn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: '#0f1e33', borderWidth: 1.5, borderColor: '#1e3a5f',
+    backgroundColor: COLORS.input, borderWidth: 1.5, borderColor: COLORS.blueSoft,
     borderRadius: 12, paddingHorizontal: 12, height: 44,
   },
-  btnText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#e2e8f0' },
+  btnText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', paddingHorizontal: 40 },
   menu: {
-    backgroundColor: '#0f172a', borderRadius: 16,
-    borderWidth: 1.5, borderColor: '#1e3a5f',
+    backgroundColor: COLORS.background, borderRadius: 16,
+    borderWidth: 1.5, borderColor: COLORS.blueSoft,
     overflow: 'hidden',
   },
   menuItem: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 20, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: '#1e293b',
+    borderBottomWidth: 1, borderBottomColor: COLORS.white,
   },
-  menuItemActive: { backgroundColor: '#0f1e33' },
-  menuItemText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#94a3b8' },
-  menuItemTextActive: { color: '#e2e8f0' },
+  menuItemActive: { backgroundColor: COLORS.input },
+  menuItemText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.muted },
+  menuItemTextActive: { color: COLORS.text },
 });
 
 interface IconColorPickerProps {
@@ -340,7 +341,7 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
   const [search, setSearch] = useState('');
   const [pendingIcon, setPendingIcon] = useState<string | null>(null);
 
-  const activeColor = color ?? '#60a5fa';
+  const activeColor = color ?? COLORS.blue;
   const PreviewIcon = icon ? (ICON_MAP[icon] ?? Star) : Star;
 
   function openPicker() {
@@ -374,7 +375,7 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
       {!compact && <Text style={icpStyles.label}>{label}</Text>}
       {compact ? (
         <TouchableOpacity style={[icpStyles.previewIcon, icpStyles.compactBtn, { backgroundColor: activeColor }]} onPress={openPicker} activeOpacity={0.75}>
-          <PreviewIcon size={30} color="#ffffff" strokeWidth={1.8} />
+          <PreviewIcon size={30} color={COLORS.white} strokeWidth={1.8} />
         </TouchableOpacity>
       ) : (
       <TouchableOpacity style={icpStyles.previewBtn} onPress={openPicker} activeOpacity={0.75}>
@@ -398,7 +399,7 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
                 {step === 'icon' ? 'Choose an Icon' : 'Choose a Color'}
               </Text>
               <TouchableOpacity onPress={() => setOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <CircleX size={20} color="#64748b" />
+                <CircleX size={20} color={COLORS.muted} />
               </TouchableOpacity>
             </View>
 
@@ -407,7 +408,7 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
                 <TextInput
                   style={icpStyles.searchInput}
                   placeholder="Search icons…"
-                  placeholderTextColor="#334155"
+                  placeholderTextColor={COLORS.lightMuted}
                   value={search}
                   onChangeText={setSearch}
                   autoCorrect={false}
@@ -422,7 +423,7 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
                         onPress={() => selectIcon(key)}
                         activeOpacity={0.7}
                       >
-                        <Icon size={20} color={sel ? activeColor : '#64748b'} strokeWidth={1.8} />
+                        <Icon size={20} color={sel ? activeColor : COLORS.muted} strokeWidth={1.8} />
                       </TouchableOpacity>
                     );
                   })}
@@ -433,8 +434,8 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
             {step === 'color' && (
               <View style={icpStyles.colorStepWrap}>
                 <View style={icpStyles.colorPreviewRow}>
-                  <View style={[icpStyles.colorPreviewIcon, { backgroundColor: (color ?? '#60a5fa') + '22' }]}>
-                    <DisplayIcon size={28} color={color ?? '#60a5fa'} strokeWidth={1.8} />
+                  <View style={[icpStyles.colorPreviewIcon, { backgroundColor: (color ?? COLORS.blue) + '22' }]}>
+                    <DisplayIcon size={28} color={color ?? COLORS.blue} strokeWidth={1.8} />
                   </View>
                   <Text style={icpStyles.colorPreviewHint}>Pick a color</Text>
                   <TouchableOpacity onPress={() => setStep('icon')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -451,7 +452,7 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
                         onPress={() => selectColor(c)}
                         activeOpacity={0.75}
                       >
-                        {sel && <Check size={16} color="#fff" strokeWidth={3} />}
+                        {sel && <Check size={16} color={COLORS.white} strokeWidth={3} />}
                       </TouchableOpacity>
                     );
                   })}
@@ -466,45 +467,45 @@ function IconColorPicker({ icon, color, onChangeIcon, onChangeColor, label = 'Ic
 }
 
 const icpStyles = StyleSheet.create({
-  label: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#64748b', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 8 },
+  label: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.muted, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 8 },
   previewBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#0f1e33', borderWidth: 1.5, borderColor: '#1e3a5f',
+    backgroundColor: COLORS.input, borderWidth: 1.5, borderColor: COLORS.blueSoft,
     borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16,
   },
   previewIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   compactBtn: { width: 64, height: 64, borderRadius: 18 },
   previewText: { flex: 1 },
-  previewTitle: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#e2e8f0' },
-  previewSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#475569', marginTop: 2 },
+  previewTitle: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text },
+  previewSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted, marginTop: 2 },
   colorDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   panel: {
-    backgroundColor: '#0f172a', borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    backgroundColor: COLORS.background, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 20, paddingTop: 20, paddingBottom: 36, height: 420,
   },
   panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  panelTitle: { fontFamily: 'Inter-Bold', fontSize: 18, color: '#e2e8f0' },
+  panelTitle: { fontFamily: 'Inter-Bold', fontSize: 18, color: COLORS.text },
   searchInput: {
-    backgroundColor: '#1e293b', borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border,
     borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
-    fontFamily: 'Inter-Regular', fontSize: 13, color: '#e2e8f0', marginBottom: 10,
+    fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.text, marginBottom: 10,
   },
   iconScroll: { flex: 1 },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
   iconCell: {
     width: 52, height: 52, borderRadius: 12,
-    backgroundColor: '#1e293b', borderWidth: 1.5, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border,
     justifyContent: 'center', alignItems: 'center',
   },
   colorStepWrap: { paddingTop: 4 },
   colorPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
   colorPreviewIcon: { width: 48, height: 48, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
-  colorPreviewHint: { fontFamily: 'Inter-Regular', fontSize: 13, color: '#64748b', flex: 1 },
-  backLink: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#3b82f6' },
+  colorPreviewHint: { fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.muted, flex: 1 },
+  backLink: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.accent },
   colorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   colorCell: { width: 48, height: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
-  colorCellSelected: { borderWidth: 3, borderColor: '#fff' },
+  colorCellSelected: { borderWidth: 3, borderColor: COLORS.white },
 });
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
@@ -526,7 +527,7 @@ const ICON_MAP: Record<string, FC<LucideProps>> = {
 };
 
 function TaskIcon({ name, color }: { name: string | null; color: string | null }) {
-  const bg = color ?? '#334155';
+  const bg = color ?? COLORS.border;
   const Icon = name ? (ICON_MAP[name] ?? Star) : Star;
   return (
     <View style={[styles.taskIconWrap, { backgroundColor: bg + '25' }]}>
@@ -569,7 +570,7 @@ function InfoRow({
         <Text style={styles.infoLabel}>{label}</Text>
         <Text style={[styles.infoValue, onPress && styles.infoValueLink]} numberOfLines={3}>{value}</Text>
       </View>
-      {onPress && <ExternalLink size={14} color="#60a5fa" />}
+      {onPress && <ExternalLink size={14} color={COLORS.accent} />}
     </View>
   );
   return onPress ? (
@@ -578,12 +579,12 @@ function InfoRow({
 }
 
 function ContactDetail({ contact }: { contact: Contact }) {
-  const avatarColor = contact.color ?? '#334155';
+  const avatarColor = contact.color ?? COLORS.border;
   const hasDetails = contact.email || contact.phone || contact.address || contact.company_name || contact.website;
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <LinearGradient colors={['#1e293b', '#0f172a']} style={styles.profileCard}>
+      <LinearGradient colors={[COLORS.white, COLORS.background]} style={styles.profileCard}>
         <View style={[styles.avatarCircle, { backgroundColor: avatarColor }]}>
           <Text style={styles.avatarFallbackText}>{initials(contact.name)}</Text>
         </View>
@@ -609,7 +610,7 @@ function ContactDetail({ contact }: { contact: Contact }) {
               activeOpacity={0.7}
             >
               <View style={styles.quickActionIcon}>
-                <Mail size={20} color="#60a5fa" />
+                <Mail size={20} color={COLORS.accent} />
               </View>
               <Text style={styles.quickActionLabel}>Email</Text>
             </TouchableOpacity>
@@ -621,7 +622,7 @@ function ContactDetail({ contact }: { contact: Contact }) {
               activeOpacity={0.7}
             >
               <View style={styles.quickActionIcon}>
-                <Phone size={20} color="#34d399" />
+                <Phone size={20} color={COLORS.green} />
               </View>
               <Text style={styles.quickActionLabel}>Call</Text>
             </TouchableOpacity>
@@ -634,7 +635,7 @@ function ContactDetail({ contact }: { contact: Contact }) {
           <Text style={styles.cardSectionTitle}>Contact Info</Text>
           {contact.email && (
             <InfoRow
-              icon={<Mail size={15} color="#60a5fa" />}
+              icon={<Mail size={15} color={COLORS.accent} />}
               label="Email"
               value={contact.email}
               onPress={() => Linking.openURL(`mailto:${contact.email}`)}
@@ -642,7 +643,7 @@ function ContactDetail({ contact }: { contact: Contact }) {
           )}
           {contact.phone && (
             <InfoRow
-              icon={<Phone size={15} color="#34d399" />}
+              icon={<Phone size={15} color={COLORS.green} />}
               label="Phone"
               value={contact.phone}
               onPress={() => Linking.openURL(`tel:${contact.phone}`)}
@@ -679,7 +680,7 @@ function ContactDetail({ contact }: { contact: Contact }) {
       {contact.tags && contact.tags.length > 0 && (
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <Tag size={14} color="#64748b" />
+            <Tag size={14} color={COLORS.muted} />
             <Text style={styles.cardSectionTitle}>Tags</Text>
           </View>
           <View style={styles.tagsWrap}>
@@ -695,7 +696,7 @@ function ContactDetail({ contact }: { contact: Contact }) {
       {contact.notes && (
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <FileText size={14} color="#64748b" />
+            <FileText size={14} color={COLORS.muted} />
             <Text style={styles.cardSectionTitle}>Notes</Text>
           </View>
           <Text style={styles.notesText}>{contact.notes}</Text>
@@ -809,9 +810,9 @@ const EDIT_ICONS: { key: string; Icon: FC<LucideProps> }[] = [
 ];
 
 const EDIT_COLORS = [
-  '#f59e0b', '#ef4444', '#10b981', '#3b82f6',
+  COLORS.yellow, '#ef4444', '#10b981', COLORS.accent,
   '#06b6d4', '#8b5cf6', '#ec4899', '#f97316',
-  '#84cc16', '#64748b',
+  '#84cc16', COLORS.muted,
 ];
 
 const TABS = ['Tasks', 'Rewards', 'Activity'] as const;
@@ -1198,7 +1199,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
   }
 
   if (loading) {
-    return <View style={styles.loadingCenter}><ActivityIndicator color="#60a5fa" size="large" /></View>;
+    return <View style={styles.loadingCenter}><ActivityIndicator color={COLORS.accent} size="large" /></View>;
   }
 
   if (loadError) {
@@ -1232,13 +1233,13 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
         <Pressable style={styles.menuOverlay} onPress={closeMenu}>
           <View style={styles.menuPopover}>
             <TouchableOpacity style={styles.menuItem} onPress={handleMenuEdit}>
-              <Pencil size={15} color="#60a5fa" />
+              <Pencil size={15} color={COLORS.accent} />
               <Text style={styles.menuItemText}>Edit</Text>
             </TouchableOpacity>
             <View style={styles.menuDivider} />
             <TouchableOpacity style={styles.menuItem} onPress={handleMenuDelete}>
-              <Trash2 size={15} color="#f87171" />
-              <Text style={[styles.menuItemText, { color: '#f87171' }]}>Delete</Text>
+              <Trash2 size={15} color={COLORS.red} />
+              <Text style={[styles.menuItemText, { color: COLORS.red }]}>Delete</Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -1250,10 +1251,10 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
             <View style={styles.sheetHandle} />
 
             {awardModal?.task ? (
-              <View style={[styles.awardSheetIcon, { backgroundColor: (awardModal.task.color ?? '#f59e0b') + '20', borderColor: (awardModal.task.color ?? '#f59e0b') + '40' }]}>
+              <View style={[styles.awardSheetIcon, { backgroundColor: (awardModal.task.color ?? COLORS.yellow) + '20', borderColor: (awardModal.task.color ?? COLORS.yellow) + '40' }]}>
                 {(() => {
                   const IconComp = awardModal.task.icon ? (ICON_MAP[awardModal.task.icon] ?? Star) : Star;
-                  return <IconComp size={36} color={awardModal.task.color ?? '#f59e0b'} strokeWidth={1.5} />;
+                  return <IconComp size={36} color={awardModal.task.color ?? COLORS.yellow} strokeWidth={1.5} />;
                 })()}
               </View>
             ) : (
@@ -1391,14 +1392,14 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
             </View>
 
             <TouchableOpacity
-              style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: '#2563eb' }, (!editTitle.trim() || editSaving) && { opacity: 0.5 }]}
+              style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: COLORS.blue }, (!editTitle.trim() || editSaving) && { opacity: 0.5 }]}
               onPress={saveEdit}
               disabled={!editTitle.trim() || editSaving}
               activeOpacity={0.85}
             >
               {editSaving
-                ? <ActivityIndicator color="#fff" size={18} />
-                : <><Check size={18} color="#fff" strokeWidth={2.5} /><Text style={[styles.awardConfirmText, { color: '#fff' }]}>Save Changes</Text></>
+                ? <ActivityIndicator color={COLORS.white} size={18} />
+                : <><Check size={18} color={COLORS.white} strokeWidth={2.5} /><Text style={[styles.awardConfirmText, { color: COLORS.white }]}>Save Changes</Text></>
               }
             </TouchableOpacity>
 
@@ -1474,14 +1475,14 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
             </View>
 
             <TouchableOpacity
-              style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: '#2563eb' }, (!createTitle.trim() || createSaving) && { opacity: 0.5 }]}
+              style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: COLORS.blue }, (!createTitle.trim() || createSaving) && { opacity: 0.5 }]}
               onPress={saveCreate}
               disabled={!createTitle.trim() || createSaving}
               activeOpacity={0.85}
             >
               {createSaving
-                ? <ActivityIndicator color="#fff" size={18} />
-                : <><Plus size={18} color="#fff" strokeWidth={2.5} /><Text style={[styles.awardConfirmText, { color: '#fff' }]}>Add Task</Text></>
+                ? <ActivityIndicator color={COLORS.white} size={18} />
+                : <><Plus size={18} color={COLORS.white} strokeWidth={2.5} /><Text style={[styles.awardConfirmText, { color: COLORS.white }]}>Add Task</Text></>
               }
             </TouchableOpacity>
 
@@ -1512,7 +1513,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
             <TextInput
               style={styles.editInput}
               placeholder="e.g. Pizza night, Movie time…"
-              placeholderTextColor="#334155"
+              placeholderTextColor={COLORS.lightMuted}
               value={createRewardTitle}
               onChangeText={setCreateRewardTitle}
               maxLength={60}
@@ -1522,7 +1523,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
             <TextInput
               style={[styles.editInput, { minHeight: 60, textAlignVertical: 'top' }]}
               placeholder="Short description…"
-              placeholderTextColor="#334155"
+              placeholderTextColor={COLORS.lightMuted}
               value={createRewardDescription}
               onChangeText={setCreateRewardDescription}
               multiline
@@ -1550,7 +1551,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
             </View>
 
             <TouchableOpacity
-              style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: '#f59e0b' }, (!createRewardTitle.trim() || createRewardSaving) && { opacity: 0.5 }]}
+              style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: COLORS.yellow }, (!createRewardTitle.trim() || createRewardSaving) && { opacity: 0.5 }]}
               onPress={saveCreateReward}
               disabled={!createRewardTitle.trim() || createRewardSaving}
               activeOpacity={0.85}
@@ -1648,14 +1649,14 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
               ) : null}
 
               <TouchableOpacity
-                style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: '#2563eb' }, editProfileSaving && { opacity: 0.5 }]}
+                style={[styles.awardConfirmBtn, { marginTop: 24, backgroundColor: COLORS.blue }, editProfileSaving && { opacity: 0.5 }]}
                 onPress={saveEditProfile}
                 disabled={editProfileSaving}
                 activeOpacity={0.85}
               >
                 {editProfileSaving
-                  ? <ActivityIndicator color="#fff" size={18} />
-                  : <><Check size={18} color="#fff" strokeWidth={2.5} /><Text style={[styles.awardConfirmText, { color: '#fff' }]}>Save Changes</Text></>
+                  ? <ActivityIndicator color={COLORS.white} size={18} />
+                  : <><Check size={18} color={COLORS.white} strokeWidth={2.5} /><Text style={[styles.awardConfirmText, { color: COLORS.white }]}>Save Changes</Text></>
                 }
               </TouchableOpacity>
 
@@ -1672,7 +1673,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
       >
-        <LinearGradient colors={['#1e3a5f', '#0f172a']} style={styles.profileCard}>
+        <LinearGradient colors={[COLORS.blueSoft, COLORS.background]} style={styles.profileCard}>
           <TouchableOpacity onPress={openEditProfile} activeOpacity={0.8} style={styles.editProfileBtn}>
             <Pencil size={14} color="#94a3b8" />
           </TouchableOpacity>
@@ -1724,12 +1725,12 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
               <View>
                 <View style={styles.taskToolbar}>
                   <TouchableOpacity style={[styles.addTaskBtn, { flex: 1, marginHorizontal: 0, marginBottom: 0 }]} onPress={openCreateSheet} activeOpacity={0.7}>
-                    <Plus size={15} color="#60a5fa" />
+                    <Plus size={15} color={COLORS.accent} />
                     <Text style={styles.addTaskBtnText}>Add Task</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.addTaskBtn, styles.bonusBtn]} onPress={() => openAwardModal(null)} activeOpacity={0.7}>
                     <Sparkles size={15} color="#f59e0b" />
-                    <Text style={[styles.addTaskBtnText, { color: '#f59e0b' }]}>Bonus Stars</Text>
+                    <Text style={[styles.addTaskBtnText, { color: COLORS.yellow }]}>Bonus Stars</Text>
                   </TouchableOpacity>
                 </View>
                 {tasks.length === 0 && <Text style={styles.emptyMsg}>No tasks assigned yet.</Text>}
@@ -1759,7 +1760,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
                             <Text style={styles.rejectBtnText}>Reject</Text>
                           </TouchableOpacity>
                           <TouchableOpacity style={[styles.compactBtn, styles.approveBtn]} onPress={() => approveCompletion(completion!.id)} disabled={actionLoading === completion!.id}>
-                            {actionLoading === completion!.id ? <ActivityIndicator size={12} color="#fff" /> : <CircleCheck size={13} color="#fff" />}
+                            {actionLoading === completion!.id ? <ActivityIndicator size={12} color={COLORS.white} /> : <CircleCheck size={13} color={COLORS.white} />}
                             <Text style={styles.approveBtnText}>Approve</Text>
                           </TouchableOpacity>
                         </>
@@ -1821,7 +1822,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
               <View>
                 <TouchableOpacity style={styles.addTaskBtn} onPress={openCreateRewardSheet} activeOpacity={0.7}>
                   <Plus size={15} color="#f59e0b" />
-                  <Text style={[styles.addTaskBtnText, { color: '#f59e0b' }]}>Add Reward</Text>
+                  <Text style={[styles.addTaskBtnText, { color: COLORS.yellow }]}>Add Reward</Text>
                 </TouchableOpacity>
                 {rewards.length === 0 && <Text style={styles.emptyMsg}>No rewards assigned yet.</Text>}
                 {rewards.map((reward, idx) => {
@@ -1883,7 +1884,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
                                   onPress={() => approveRedemption(redemptionId, reward)}
                                   disabled={approvingBusy || rejectingBusy}
                                 >
-                                  {approvingBusy ? <ActivityIndicator size={13} color="#fff" /> : <CircleCheck size={13} color="#fff" />}
+                                  {approvingBusy ? <ActivityIndicator size={13} color={COLORS.white} /> : <CircleCheck size={13} color={COLORS.white} />}
                                   <Text style={styles.redemptionApproveText}>Approve</Text>
                                 </TouchableOpacity>
                               </View>
@@ -1941,7 +1942,7 @@ export default function DetailScreen() {
   const isContact = kind === 'contact';
 
   if (isContact && contactLoading) {
-    return <View style={styles.loadingCenter}><ActivityIndicator color="#60a5fa" size="large" /></View>;
+    return <View style={styles.loadingCenter}><ActivityIndicator color={COLORS.accent} size="large" /></View>;
   }
 
   if (isContact && !contact) {
@@ -1982,7 +1983,7 @@ export default function DetailScreen() {
           <ChildDetail childId={id} profile={workingProfile} />
         ) : (
           <View style={styles.loadingCenter}>
-            {profile ? null : <ActivityIndicator color="#60a5fa" size="large" />}
+            {profile ? null : <ActivityIndicator color={COLORS.accent} size="large" />}
           </View>
         )
       )}
@@ -1993,27 +1994,27 @@ export default function DetailScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0f172a' },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  errorText: { fontFamily: 'Inter-Regular', fontSize: 16, color: '#94a3b8', marginBottom: 16 },
-  backBtnAlt: { backgroundColor: '#1e293b', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
-  backBtnAltText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#60a5fa' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+  errorText: { fontFamily: 'Inter-Regular', fontSize: 16, color: COLORS.muted, marginBottom: 16 },
+  backBtnAlt: { backgroundColor: COLORS.white, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  backBtnAltText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.blue },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
   },
   backBtn: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: '#1e293b', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center',
   },
-  headerTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#f1f5f9' },
+  headerTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text },
   scroll: { flex: 1 },
   content: { padding: 16, paddingBottom: 48 },
 
   profileCard: {
     borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14,
     flexDirection: 'row', alignItems: 'center', gap: 14,
-    marginBottom: 12, borderWidth: 1, borderColor: '#1e3a5f',
+    marginBottom: 12, borderWidth: 1, borderColor: COLORS.blueSoft,
   },
   profileInfo: { flex: 1, gap: 6 },
   starsBadge: {
@@ -2024,46 +2025,46 @@ const styles = StyleSheet.create({
   starsBadgeText: { fontFamily: 'Nunito-Bold', fontSize: 15, color: '#fbbf24' },
   avatarImg: {
     width: 56, height: 56, borderRadius: 28,
-    borderWidth: 2, borderColor: '#2563eb',
+    borderWidth: 2, borderColor: COLORS.blue,
   },
   avatarCircle: {
     width: 56, height: 56, borderRadius: 28,
-    backgroundColor: '#2563eb', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: COLORS.blue, justifyContent: 'center', alignItems: 'center',
   },
-  avatarFallbackText: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: '#fff' },
-  profileName: { fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: '#f1f5f9' },
+  avatarFallbackText: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: COLORS.white },
+  profileName: { fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: COLORS.text },
   profileMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   levelChip: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
   },
-  levelChipText: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#64748b' },
+  levelChipText: { fontFamily: 'Inter-Medium', fontSize: 13, color: COLORS.muted },
   levelDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22c55e' },
   partnerChip: {},
-  partnerChipText: { color: '#64748b' },
+  partnerChipText: { color: COLORS.muted },
   groupChip: {
-    backgroundColor: '#1e3a5f', paddingHorizontal: 12, paddingVertical: 4,
-    borderRadius: 20, borderWidth: 1, borderColor: '#3b82f6',
+    backgroundColor: COLORS.blueSoft, paddingHorizontal: 12, paddingVertical: 4,
+    borderRadius: 20, borderWidth: 1, borderColor: COLORS.accent,
   },
   groupChipText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#93c5fd' },
-  ageText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b' },
+  ageText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted },
 
   tabsCard: {
-    backgroundColor: '#1e293b', borderRadius: 16,
-    borderWidth: 1, borderColor: '#334155', overflow: 'hidden',
+    backgroundColor: COLORS.white, borderRadius: 16,
+    borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden',
   },
   tabBar: {
-    flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#334155',
+    flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: COLORS.border,
     position: 'relative',
   },
   tabBtn: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  tabLabel: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#475569' },
-  tabLabelActive: { color: '#60a5fa' },
+  tabLabel: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.lightMuted },
+  tabLabelActive: { color: COLORS.blue },
   tabUnderline: {
     position: 'absolute', bottom: 0, height: 2,
-    backgroundColor: '#60a5fa', borderRadius: 2,
+    backgroundColor: COLORS.blue, borderRadius: 2,
   },
   emptyMsg: {
-    fontFamily: 'Inter-Regular', fontSize: 14, color: '#475569',
+    fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.lightMuted,
     textAlign: 'center', paddingVertical: 24,
   },
 
@@ -2071,14 +2072,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 11, gap: 10,
   },
-  taskRowBorder: { borderTopWidth: 1, borderTopColor: '#0f172a' },
-  taskRowPending: { borderLeftWidth: 3, borderLeftColor: '#f59e0b', paddingLeft: 11 },
+  taskRowBorder: { borderTopWidth: 1, borderTopColor: COLORS.background },
+  taskRowPending: { borderLeftWidth: 3, borderLeftColor: COLORS.yellow, paddingLeft: 11 },
   taskIconWrap: {
     width: 36, height: 36, borderRadius: 10,
     justifyContent: 'center', alignItems: 'center', flexShrink: 0,
   },
   taskMeta: { flex: 1, minWidth: 0 },
-  taskTitle: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#f1f5f9', marginBottom: 2 },
+  taskTitle: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text, marginBottom: 2 },
   starRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   taskStars: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#92400e' },
 
@@ -2087,9 +2088,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, flexShrink: 0,
   },
   rejectBtn: { backgroundColor: '#2d0a0a', borderWidth: 1, borderColor: '#7f1d1d' },
-  rejectBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#f87171' },
+  rejectBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.red },
   approveBtn: { backgroundColor: '#166534' },
-  approveBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#fff' },
+  approveBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.white },
   awardBtn: {
     backgroundColor: '#FACC15',
     borderWidth: 0,
@@ -2110,17 +2111,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginTop: 10, marginBottom: 4,
   },
-  rewardProgressLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#94a3b8' },
-  rewardProgressFraction: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#64748b' },
-  rewardProgressTrack: { height: 6, borderRadius: 3, backgroundColor: '#1e293b', overflow: 'hidden', marginBottom: 10 },
-  rewardProgressFill: { height: '100%', borderRadius: 3, backgroundColor: '#3b82f6' },
+  rewardProgressLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted },
+  rewardProgressFraction: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted },
+  rewardProgressTrack: { height: 6, borderRadius: 3, backgroundColor: COLORS.white, overflow: 'hidden', marginBottom: 10 },
+  rewardProgressFill: { height: '100%', borderRadius: 3, backgroundColor: COLORS.accent },
   redeemFullBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 8, borderRadius: 8, backgroundColor: '#1d4ed8',
   },
-  redeemFullBtnLocked: { backgroundColor: '#1e293b' },
-  redeemFullBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#fff' },
-  redeemFullBtnLockedText: { color: '#475569' },
+  redeemFullBtnLocked: { backgroundColor: COLORS.white },
+  redeemFullBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.white },
+  redeemFullBtnLockedText: { color: COLORS.lightMuted },
 
   dotsBtn: { width: 28, height: 28, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 7, flexShrink: 0 },
@@ -2129,11 +2130,11 @@ const styles = StyleSheet.create({
   statusRedeemedText: { color: '#4ade80' },
   menuOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   menuPopover: {
-    backgroundColor: '#1e293b', borderRadius: 12, borderWidth: 1, borderColor: '#334155', width: 160, overflow: 'hidden',
+    backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, width: 160, overflow: 'hidden',
   },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16 },
-  menuItemText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#f1f5f9' },
-  menuDivider: { height: 1, backgroundColor: '#334155' },
+  menuItemText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text },
+  menuDivider: { height: 1, backgroundColor: COLORS.border },
 
   activityRow: {
     flexDirection: 'row', alignItems: 'center',
@@ -2142,15 +2143,15 @@ const styles = StyleSheet.create({
   activityDot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0 },
   activityDotApproved: { backgroundColor: '#4ade80' },
   activityDotPending: { backgroundColor: '#fbbf24' },
-  activityDotRejected: { backgroundColor: '#f87171' },
-  activityTime: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#64748b', marginTop: 2 },
-  activityNote: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#94a3b8', marginTop: 4, fontStyle: 'italic' },
+  activityDotRejected: { backgroundColor: COLORS.red },
+  activityTime: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted, marginTop: 2 },
+  activityNote: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, marginTop: 4, fontStyle: 'italic' },
   loadMoreBtn: {
     marginHorizontal: 14, marginVertical: 12, paddingVertical: 10,
-    borderRadius: 10, backgroundColor: '#0f172a',
-    borderWidth: 1, borderColor: '#334155', alignItems: 'center',
+    borderRadius: 10, backgroundColor: COLORS.background,
+    borderWidth: 1, borderColor: COLORS.border, alignItems: 'center',
   },
-  loadMoreText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#60a5fa' },
+  loadMoreText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blue },
   statusApproved: { backgroundColor: '#052e16' },
   statusApprovedText: { color: '#4ade80' },
   statusPending: { backgroundColor: '#1c1a0e' },
@@ -2160,103 +2161,103 @@ const styles = StyleSheet.create({
   quickActions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   quickAction: {
     flex: 1, alignItems: 'center', gap: 8,
-    backgroundColor: '#1e293b', borderRadius: 14, paddingVertical: 16,
-    borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderRadius: 14, paddingVertical: 16,
+    borderWidth: 1, borderColor: COLORS.border,
   },
   quickActionIcon: {
     width: 44, height: 44, borderRadius: 22,
-    backgroundColor: '#0f172a', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center',
   },
-  quickActionLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#94a3b8' },
+  quickActionLabel: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.muted },
   card: {
-    backgroundColor: '#1e293b', borderRadius: 16, borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border,
     padding: 16, marginBottom: 12,
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 12 },
-  cardSectionTitle: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.6 },
+  cardSectionTitle: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   infoRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#0f172a',
+    paddingVertical: 10, borderTopWidth: 1, borderTopColor: COLORS.background,
   },
   infoIcon: { width: 32, alignItems: 'center' },
   infoText: { flex: 1 },
-  infoLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#475569', marginBottom: 2 },
-  infoValue: { fontFamily: 'Inter-Medium', fontSize: 14, color: '#f1f5f9' },
-  infoValueLink: { color: '#60a5fa' },
+  infoLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted, marginBottom: 2 },
+  infoValue: { fontFamily: 'Inter-Medium', fontSize: 14, color: COLORS.text },
+  infoValueLink: { color: COLORS.blue },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: {
-    backgroundColor: '#0f172a', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
-    borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.background, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
+    borderWidth: 1, borderColor: COLORS.border,
   },
-  tagText: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#94a3b8' },
-  notesText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#94a3b8', lineHeight: 22 },
+  tagText: { fontFamily: 'Inter-Medium', fontSize: 13, color: COLORS.muted },
+  notesText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, lineHeight: 22 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   awardSheet: {
-    backgroundColor: '#131c2e',
+    backgroundColor: COLORS.white,
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 24, paddingBottom: 40,
     alignItems: 'center',
-    borderWidth: 1, borderColor: '#1e293b',
+    borderWidth: 1, borderColor: COLORS.white,
   },
-  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#334155', marginBottom: 20 },
+  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: COLORS.border, marginBottom: 20 },
   awardSheetIcon: {
     width: 80, height: 80, borderRadius: 24,
     justifyContent: 'center', alignItems: 'center',
     borderWidth: 1.5, marginBottom: 16,
   },
-  sheetTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 24, color: '#f1f5f9', textAlign: 'center' },
+  sheetTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 24, color: COLORS.text, textAlign: 'center' },
   awardStarRow: { flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'center', marginTop: 20, marginBottom: 24 },
   awardStarInputWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#0f1e33', borderWidth: 1, borderColor: '#f59e0b40',
+    backgroundColor: COLORS.input, borderWidth: 1, borderColor: '#f59e0b40',
     borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8,
   },
   awardStepBtn: {
     width: 44, height: 44, borderRadius: 12,
-    backgroundColor: '#1e293b', borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border,
     justifyContent: 'center', alignItems: 'center',
   },
-  awardStepBtnText: { fontFamily: 'Nunito-Bold', fontSize: 24, color: '#f1f5f9', lineHeight: 28 },
+  awardStepBtnText: { fontFamily: 'Nunito-Bold', fontSize: 24, color: COLORS.text, lineHeight: 28 },
   awardStarInput: {
-    fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f59e0b',
+    fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.yellow,
     textAlign: 'center', width: 48,
   },
   awardNoteInput: {
-    width: '100%', backgroundColor: '#0f1e33', borderWidth: 1, borderColor: '#1e3a5f',
+    width: '100%', backgroundColor: COLORS.input, borderWidth: 1, borderColor: COLORS.blueSoft,
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10,
-    fontFamily: 'Inter-Regular', fontSize: 14, color: '#e2e8f0',
+    fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.text,
     marginBottom: 20,
   },
   awardConfirmBtn: {
     width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 8, paddingVertical: 16, borderRadius: 16,
-    backgroundColor: '#f59e0b', marginBottom: 12,
+    backgroundColor: COLORS.yellow, marginBottom: 12,
   },
   awardConfirmText: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: '#000' },
   awardCancelBtn: { paddingVertical: 10, alignSelf: 'center' },
-  awardCancelText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#475569' },
+  awardCancelText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.lightMuted },
 
-  editLabel: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 },
+  editLabel: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 },
   editInput: {
-    backgroundColor: '#0f1e33', borderWidth: 1, borderColor: '#1e3a5f',
+    backgroundColor: COLORS.input, borderWidth: 1, borderColor: COLORS.blueSoft,
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10,
-    fontFamily: 'Inter-Regular', fontSize: 14, color: '#e2e8f0',
+    fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.text,
     marginBottom: 16,
   },
   editStarRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
   editStarInputWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#0f1e33', borderWidth: 1, borderColor: '#f59e0b40',
+    backgroundColor: COLORS.input, borderWidth: 1, borderColor: '#f59e0b40',
     borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6,
   },
   addTaskBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     marginHorizontal: 14, marginTop: 12, marginBottom: 4,
     paddingVertical: 9, borderRadius: 10,
-    backgroundColor: '#0f172a', borderWidth: 1, borderColor: '#1e3a5f',
+    backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.blueSoft,
   },
-  addTaskBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#60a5fa' },
+  addTaskBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blue },
   taskToolbar: {
     flexDirection: 'row', gap: 8,
     marginHorizontal: 14, marginTop: 12, marginBottom: 4,
@@ -2273,30 +2274,30 @@ const styles = StyleSheet.create({
     gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1,
   },
   redemptionRejectBtn: { backgroundColor: '#1a0808', borderColor: '#f8717130' },
-  redemptionRejectText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#f87171' },
+  redemptionRejectText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.red },
   redemptionApproveBtn: { backgroundColor: '#052e16', borderColor: '#22c55e50' },
   redemptionApproveText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#4ade80' },
   editProfileBtn: {
     position: 'absolute', top: 10, right: 10,
     width: 30, height: 30, borderRadius: 15,
-    backgroundColor: '#1e3a5f', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: COLORS.blueSoft, justifyContent: 'center', alignItems: 'center',
     zIndex: 10,
   },
-  profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#475569' },
+  profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
 });
 
 const epStyles = StyleSheet.create({
   avatarPreview: {
     width: 80, height: 80, borderRadius: 40,
-    borderWidth: 2, borderColor: '#2563eb', marginBottom: 4,
+    borderWidth: 2, borderColor: COLORS.blue, marginBottom: 4,
   },
   avatarFallback: {
     width: 80, height: 80, borderRadius: 40,
-    backgroundColor: '#2563eb', justifyContent: 'center', alignItems: 'center', marginBottom: 4,
+    backgroundColor: COLORS.blue, justifyContent: 'center', alignItems: 'center', marginBottom: 4,
   },
-  avatarFallbackText: { fontFamily: 'Nunito-ExtraBold', fontSize: 32, color: '#fff' },
+  avatarFallbackText: { fontFamily: 'Nunito-ExtraBold', fontSize: 32, color: COLORS.white },
   errorText: {
-    fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#f87171',
+    fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.red,
     textAlign: 'center', marginTop: 8, marginBottom: 4,
   },
 });

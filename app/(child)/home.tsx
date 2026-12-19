@@ -34,6 +34,7 @@ import {
   Volleyball, Waves, Wind, Wrench,
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
+import { COLORS } from '@/lib/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -78,7 +79,7 @@ const ICON_MAP: Record<string, React.ComponentType<any>> = {
 };
 
 function TaskIcon({ name, color, size = 20 }: { name: string | null; color: string | null; size?: number }) {
-  const bg = color ?? '#60a5fa';
+  const bg = color ?? COLORS.blue;
   const IconComp = name ? (ICON_MAP[name] ?? Star) : Star;
   return (
     <View style={[styles.taskIconWrap, { backgroundColor: bg + '25', borderColor: bg + '40' }]}>
@@ -121,17 +122,17 @@ function ProgressBar({ progress, unlocked }: { progress: number; unlocked: boole
 
 const pbStyles = StyleSheet.create({
   track: {
-    height: 6, borderRadius: 3, backgroundColor: '#1e293b',
+    height: 6, borderRadius: 3, backgroundColor: COLORS.white,
     overflow: 'hidden', width: '100%',
   },
   fill: { height: '100%', borderRadius: 3 },
-  fillProgress: { backgroundColor: '#f59e0b' },
-  fillUnlocked: { backgroundColor: '#34d399' },
+  fillProgress: { backgroundColor: COLORS.yellow },
+  fillUnlocked: { backgroundColor: COLORS.green },
 });
 
 // ─── Confetti ────────────────────────────────────────────────────────────────
 
-const CONFETTI_COLORS = ['#f59e0b', '#34d399', '#60a5fa', '#f87171', '#a78bfa', '#fb923c', '#e879f9'];
+const CONFETTI_COLORS = [COLORS.yellow, COLORS.green, COLORS.blue, COLORS.red, '#a78bfa', '#fb923c', '#e879f9'];
 const CONFETTI_COUNT = 60;
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -264,7 +265,7 @@ function RewardUnlockedModal({
   if (!reward) return null;
 
   const IconComp = reward.icon ? (ICON_MAP[reward.icon] ?? Star) : Star;
-  const bg = reward.color ?? '#f59e0b';
+  const bg = reward.color ?? COLORS.yellow;
 
   return (
     <>
@@ -311,17 +312,17 @@ const unlockStyles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', padding: 24,
   },
   card: {
-    backgroundColor: '#131c2e', borderRadius: 28,
+    backgroundColor: COLORS.white, borderRadius: 28,
     padding: 32, alignItems: 'center', width: '100%',
-    borderWidth: 1, borderColor: '#f59e0b40',
+    borderWidth: 1, borderColor: COLORS.yellow,
   },
   emoji: { fontSize: 48, textAlign: 'center', marginBottom: 8 },
   headline: {
-    fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f59e0b',
+    fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.yellow,
     textAlign: 'center', marginBottom: 6,
   },
   sub: {
-    fontFamily: 'Inter-Regular', fontSize: 14, color: '#94a3b8',
+    fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted,
     textAlign: 'center', marginBottom: 20,
   },
   iconWrap: {
@@ -331,18 +332,18 @@ const unlockStyles = StyleSheet.create({
   },
   rewardImg: { width: 100, height: 100 },
   rewardName: {
-    fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: '#f1f5f9',
+    fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: COLORS.text,
     textAlign: 'center', marginBottom: 12,
   },
   starsPill: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#1a1200', borderWidth: 1, borderColor: '#f59e0b40',
+    backgroundColor: COLORS.warningSoft, borderWidth: 1, borderColor: COLORS.yellow,
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 30,
     marginBottom: 24,
   },
-  starsText: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: '#f59e0b' },
+  starsText: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: COLORS.yellow },
   btn: {
-    backgroundColor: '#f59e0b', borderRadius: 14,
+    backgroundColor: COLORS.yellow, borderRadius: 14,
     paddingVertical: 14, paddingHorizontal: 40, width: '100%', alignItems: 'center',
   },
   btnText: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: '#000' },
@@ -720,17 +721,17 @@ export default function ChildHomeScreen() {
 
             {/* Close button */}
             <TouchableOpacity style={styles.sheetClose} onPress={() => { setSelectedTask(null); setSubmitNote(''); setSubmitError(null); }}>
-              <X size={18} color="#64748b" />
+              <X size={18} color={COLORS.muted} />
             </TouchableOpacity>
 
             {/* Task icon */}
             <View style={[
               styles.modalIconWrap,
-              { backgroundColor: (selectedTask?.color ?? '#60a5fa') + '20', borderColor: (selectedTask?.color ?? '#60a5fa') + '40' }
+              { backgroundColor: (selectedTask?.color ?? COLORS.blue) + '20', borderColor: (selectedTask?.color ?? COLORS.blue) + '40' }
             ]}>
               {(() => {
                 const IconComp = selectedTask?.icon ? (ICON_MAP[selectedTask.icon] ?? Star) : Star;
-                return <IconComp size={36} color={selectedTask?.color ?? '#60a5fa'} strokeWidth={1.5} />;
+                return <IconComp size={36} color={selectedTask?.color ?? COLORS.blue} strokeWidth={1.5} />;
               })()}
             </View>
 
@@ -749,7 +750,7 @@ export default function ChildHomeScreen() {
             <TextInput
               style={styles.noteInput}
               placeholder="Add a note for your parent... (optional)"
-              placeholderTextColor="#475569"
+              placeholderTextColor={COLORS.lightMuted}
               value={submitNote}
               onChangeText={setSubmitNote}
               maxLength={200}
@@ -799,19 +800,19 @@ export default function ChildHomeScreen() {
           <Pressable style={styles.modalSheet} onPress={() => {}}>
             <View style={styles.sheetHandle} />
             <TouchableOpacity style={styles.sheetClose} onPress={() => { setRedeemTarget(null); setRedeemError(null); }}>
-              <X size={18} color="#64748b" />
+              <X size={18} color={COLORS.muted} />
             </TouchableOpacity>
 
             {/* Reward icon */}
             <View style={[
               styles.modalIconWrap,
-              { backgroundColor: (redeemTarget?.color ?? '#34d399') + '20', borderColor: (redeemTarget?.color ?? '#34d399') + '40' }
+              { backgroundColor: (redeemTarget?.color ?? COLORS.green) + '20', borderColor: (redeemTarget?.color ?? COLORS.green) + '40' }
             ]}>
               {redeemTarget?.image_url ? (
                 <Image source={{ uri: redeemTarget.image_url }} style={{ width: 80, height: 80, borderRadius: 20 }} />
               ) : (() => {
                 const IconComp = redeemTarget?.icon ? (ICON_MAP[redeemTarget.icon] ?? Gift) : Gift;
-                return <IconComp size={36} color={redeemTarget?.color ?? '#34d399'} strokeWidth={1.5} />;
+                return <IconComp size={36} color={redeemTarget?.color ?? COLORS.green} strokeWidth={1.5} />;
               })()}
             </View>
 
@@ -834,7 +835,7 @@ export default function ChildHomeScreen() {
             )}
 
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: '#34d399' }, redeeming && styles.submitBtnDisabled]}
+              style={[styles.submitBtn, { backgroundColor: COLORS.green }, redeeming && styles.submitBtnDisabled]}
               onPress={redeemReward}
               disabled={redeeming}
               activeOpacity={0.85}
@@ -873,13 +874,13 @@ export default function ChildHomeScreen() {
           <Pressable style={styles.modalSheet} onPress={() => {}}>
             <View style={styles.sheetHandle} />
             <TouchableOpacity style={styles.sheetClose} onPress={() => setNoteModal(null)}>
-              <X size={18} color="#64748b" />
+              <X size={18} color={COLORS.muted} />
             </TouchableOpacity>
 
-            <View style={[styles.modalIconWrap, { backgroundColor: (noteModal?.task.color ?? '#f59e0b') + '20', borderColor: (noteModal?.task.color ?? '#f59e0b') + '40' }]}>
+            <View style={[styles.modalIconWrap, { backgroundColor: (noteModal?.task.color ?? COLORS.yellow) + '20', borderColor: (noteModal?.task.color ?? COLORS.yellow) + '40' }]}>
               {(() => {
                 const IconComp = noteModal?.task.icon ? (ICON_MAP[noteModal.task.icon] ?? Star) : Star;
-                return <IconComp size={36} color={noteModal?.task.color ?? '#f59e0b'} strokeWidth={1.5} />;
+                return <IconComp size={36} color={noteModal?.task.color ?? COLORS.yellow} strokeWidth={1.5} />;
               })()}
             </View>
 
@@ -906,8 +907,8 @@ export default function ChildHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0d1117' },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0d1117' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
 
   fixedTop: { paddingHorizontal: 16, paddingTop: 4 },
 
@@ -917,43 +918,43 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  avatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#f59e0b' },
+  avatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: COLORS.yellow },
   avatarFallback: {
     width: 52, height: 52, borderRadius: 26,
-    backgroundColor: '#1e3a5f', borderWidth: 2, borderColor: '#f59e0b',
+    backgroundColor: COLORS.blueDark, borderWidth: 2, borderColor: COLORS.yellow,
     justifyContent: 'center', alignItems: 'center',
   },
-  avatarInitial: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: '#f59e0b' },
+  avatarInitial: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: COLORS.yellow },
   headerText: { flex: 1 },
-  greeting: { fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: '#f1f5f9', lineHeight: 26 },
-  tagline: { fontFamily: 'Inter-Regular', fontSize: 13, color: '#64748b', marginTop: 1 },
+  greeting: { fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: COLORS.text, lineHeight: 26 },
+  tagline: { fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.muted, marginTop: 1 },
   logoutBtn: {
     paddingVertical: 8, paddingHorizontal: 14,
     borderRadius: 10, borderWidth: 1,
-    borderColor: '#334155', backgroundColor: '#1e293b',
+    borderColor: COLORS.border, backgroundColor: COLORS.white,
   },
-  logoutText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#94a3b8' },
+  logoutText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.muted },
 
   // Stars card
   starsCard: {
     borderRadius: 18, marginBottom: 14, overflow: 'hidden',
-    backgroundColor: '#1a1200', borderWidth: 1, borderColor: '#f59e0b40',
+    backgroundColor: COLORS.warningSoft, borderWidth: 1, borderColor: COLORS.yellow,
   },
   starsCardInner: {
     flexDirection: 'row', alignItems: 'center', gap: 16,
-    padding: 20, backgroundColor: 'rgba(245,158,11,0.08)',
+    padding: 20, backgroundColor: COLORS.warningSoft,
   },
   starsLabel: {
-    fontFamily: 'Inter-SemiBold', fontSize: 10, color: '#f59e0b',
+    fontFamily: 'Inter-SemiBold', fontSize: 10, color: COLORS.yellow,
     letterSpacing: 1.5, textTransform: 'uppercase',
   },
-  starsValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 44, color: '#f59e0b', lineHeight: 52 },
+  starsValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 44, color: COLORS.yellow, lineHeight: 52 },
 
   // Page dots
-  pageDots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 12, backgroundColor: '#0d1117' },
+  pageDots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 12, backgroundColor: COLORS.background },
   dotWrap: { padding: 4 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#334155' },
-  dotActive: { backgroundColor: '#f59e0b', width: 24 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.border },
+  dotActive: { backgroundColor: COLORS.yellow, width: 24 },
 
   // Pager
   pager: { flex: 1 },
@@ -965,20 +966,20 @@ const styles = StyleSheet.create({
   },
   sectionTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionIconWrap: {
-    width: 28, height: 28, borderRadius: 8, backgroundColor: '#2563eb',
+    width: 28, height: 28, borderRadius: 8, backgroundColor: COLORS.accent,
     justifyContent: 'center', alignItems: 'center',
   },
-  rewardIconBg: { backgroundColor: '#0d6b3e' },
-  sectionTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: '#f1f5f9' },
+  rewardIconBg: { backgroundColor: COLORS.green },
+  sectionTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: COLORS.text },
 
 
   // Task list
   taskList: { gap: 8 },
   taskCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#131c2e', borderRadius: 14,
+    backgroundColor: COLORS.white, borderRadius: 14,
     paddingVertical: 14, paddingHorizontal: 14,
-    borderWidth: 1, borderColor: '#1e293b',
+    borderWidth: 1, borderColor: COLORS.white,
   },
   taskCardDone: { opacity: 0.55 },
   taskIconWrap: {
@@ -986,29 +987,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
     borderWidth: 1, flexShrink: 0,
   },
-  taskTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#e2e8f0', flex: 1 },
-  taskTitleMuted: { color: '#475569' },
+  taskTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.text, flex: 1 },
+  taskTitleMuted: { color: COLORS.lightMuted },
   taskRight: { flexShrink: 0 },
   starReward: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  starRewardText: { fontFamily: 'Nunito-ExtraBold', fontSize: 15, color: '#f59e0b' },
+  starRewardText: { fontFamily: 'Nunito-ExtraBold', fontSize: 15, color: COLORS.yellow },
   pendingBadge: {
-    backgroundColor: '#1c1a0e', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8,
+    backgroundColor: COLORS.warningSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8,
   },
-  pendingBadgeText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#f59e0b' },
+  pendingBadgeText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.yellow },
   approvedBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 3,
-    backgroundColor: '#0d1f12', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
+    backgroundColor: COLORS.successSoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
   },
-  approvedBadgeText: { fontFamily: 'Nunito-ExtraBold', fontSize: 13, color: '#4ade80' },
+  approvedBadgeText: { fontFamily: 'Nunito-ExtraBold', fontSize: 13, color: COLORS.green },
   noteDot: {
-    width: 6, height: 6, borderRadius: 3, backgroundColor: '#60a5fa', marginLeft: 2,
+    width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.blue, marginLeft: 2,
   },
   rewardThumb: { width: 42, height: 42, borderRadius: 10 },
   emptyCard: {
-    backgroundColor: '#131c2e', borderRadius: 14, padding: 24,
-    alignItems: 'center', borderWidth: 1, borderColor: '#1e293b',
+    backgroundColor: COLORS.white, borderRadius: 14, padding: 24,
+    alignItems: 'center', borderWidth: 1, borderColor: COLORS.white,
   },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#475569' },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.lightMuted },
 
   // Modal
   modalOverlay: {
@@ -1016,20 +1017,20 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#131c2e',
+    backgroundColor: COLORS.white,
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 24, paddingBottom: 40,
     alignItems: 'center',
-    borderWidth: 1, borderColor: '#1e293b',
+    borderWidth: 1, borderColor: COLORS.white,
   },
   sheetHandle: {
     width: 40, height: 4, borderRadius: 2,
-    backgroundColor: '#334155', marginBottom: 20,
+    backgroundColor: COLORS.border, marginBottom: 20,
   },
   sheetClose: {
     position: 'absolute', top: 20, right: 20,
     width: 32, height: 32, borderRadius: 16,
-    backgroundColor: '#1e293b', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center',
   },
   modalIconWrap: {
     width: 80, height: 80, borderRadius: 24,
@@ -1037,68 +1038,68 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, marginBottom: 16,
   },
   modalTaskTitle: {
-    fontFamily: 'Nunito-ExtraBold', fontSize: 24, color: '#f1f5f9',
+    fontFamily: 'Nunito-ExtraBold', fontSize: 24, color: COLORS.text,
     textAlign: 'center', marginBottom: 6,
   },
   modalSubtitle: {
-    fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b',
+    fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted,
     textAlign: 'center', marginBottom: 20,
   },
   modalStarsPill: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#1a1200', borderWidth: 1, borderColor: '#f59e0b40',
+    backgroundColor: COLORS.warningSoft, borderWidth: 1, borderColor: COLORS.yellow,
     paddingHorizontal: 20, paddingVertical: 10, borderRadius: 40,
     marginBottom: 20,
   },
   modalStarsText: {
-    fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: '#f59e0b',
+    fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: COLORS.yellow,
   },
   noteInput: {
-    width: '100%', backgroundColor: '#0f1e33', borderWidth: 1, borderColor: '#1e3a5f',
+    width: '100%', backgroundColor: COLORS.input, borderWidth: 1, borderColor: COLORS.border,
     borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10,
-    fontFamily: 'Inter-Regular', fontSize: 14, color: '#e2e8f0',
+    fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.text,
     marginBottom: 14,
   },
   modalNote: {
-    fontFamily: 'Inter-Regular', fontSize: 13, color: '#475569',
+    fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.lightMuted,
     textAlign: 'center', marginBottom: 28, paddingHorizontal: 16,
   },
   modalError: {
-    fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#f87171',
+    fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.red,
     textAlign: 'center', marginBottom: 28, paddingHorizontal: 16,
   },
   submitBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: '#f59e0b', borderRadius: 14,
+    backgroundColor: COLORS.yellow, borderRadius: 14,
     paddingVertical: 16, paddingHorizontal: 32,
     width: '100%', justifyContent: 'center', marginBottom: 12,
   },
   submitBtnDisabled: { opacity: 0.6 },
   submitBtnText: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: '#000' },
   cancelBtn: { paddingVertical: 10 },
-  cancelBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#475569' },
+  cancelBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.lightMuted },
   noteFromParent: {
-    width: '100%', backgroundColor: '#0d1a2e', borderRadius: 14,
-    borderWidth: 1, borderColor: '#1e3a5f',
+    width: '100%', backgroundColor: COLORS.white, borderRadius: 14,
+    borderWidth: 1, borderColor: COLORS.border,
     padding: 16, marginBottom: 24, marginTop: 8,
   },
   noteFromParentLabel: {
-    fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#60a5fa',
+    fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blue,
     textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8,
   },
   noteFromParentText: {
-    fontFamily: 'Inter-Regular', fontSize: 15, color: '#e2e8f0', lineHeight: 22,
+    fontFamily: 'Inter-Regular', fontSize: 15, color: COLORS.text, lineHeight: 22,
   },
 
   // Reward cards with progress
   rewardCard: {
-    backgroundColor: '#131c2e', borderRadius: 14,
+    backgroundColor: COLORS.white, borderRadius: 14,
     paddingVertical: 14, paddingHorizontal: 14,
-    borderWidth: 1, borderColor: '#1e293b',
+    borderWidth: 1, borderColor: COLORS.white,
     gap: 10,
   },
   rewardCardUnlocked: {
-    borderColor: '#34d39940', backgroundColor: '#0d1f14',
+    borderColor: COLORS.green, backgroundColor: COLORS.successSoft,
   },
   rewardCardTop: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -1108,25 +1109,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3,
   },
   rewardCostText: {
-    fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#94a3b8',
+    fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.muted,
   },
   remainingText: {
-    fontFamily: 'Inter-Regular', fontSize: 12, color: '#475569',
+    fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted,
     marginLeft: 2,
   },
   unlockedBadge: {
-    backgroundColor: '#0d2918', paddingHorizontal: 8, paddingVertical: 2,
+    backgroundColor: COLORS.successSoft, paddingHorizontal: 8, paddingVertical: 2,
     borderRadius: 6, marginLeft: 4,
   },
   unlockedBadgeText: {
-    fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#34d399',
+    fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.green,
   },
   pendingRedeemBadge: {
-    backgroundColor: '#1a1200', paddingHorizontal: 8, paddingVertical: 2,
-    borderRadius: 6, marginLeft: 4, borderWidth: 1, borderColor: '#f59e0b40',
+    backgroundColor: COLORS.warningSoft, paddingHorizontal: 8, paddingVertical: 2,
+    borderRadius: 6, marginLeft: 4, borderWidth: 1, borderColor: COLORS.yellow,
   },
   pendingRedeemText: {
-    fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#f59e0b',
+    fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.yellow,
   },
   progressTrack: { width: '100%' },
 });

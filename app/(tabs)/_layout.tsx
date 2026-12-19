@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { COLORS } from '@/lib/theme';
 import {
   LayoutDashboard,
   CreditCard,
@@ -14,8 +15,8 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: '#0ea5e9',
-        tabBarInactiveTintColor: '#64748b',
+        tabBarActiveTintColor: COLORS.blue,
+        tabBarInactiveTintColor: COLORS.muted,
         tabBarLabelStyle: styles.tabLabel,
       }}
     >
@@ -68,8 +69,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#ffffff',
-    borderTopColor: '#e2e8f0',
+    backgroundColor: COLORS.white,
+    borderTopColor: COLORS.border,
     borderTopWidth: 1,
     height: 78,
     paddingBottom: 14,

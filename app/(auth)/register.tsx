@@ -13,6 +13,7 @@ import {
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, AUTH_GRADIENT } from '@/lib/theme';
 
 export default function RegisterScreen() {
   const [displayName, setDisplayName] = useState('');
@@ -51,7 +52,7 @@ export default function RegisterScreen() {
   }
 
   return (
-    <LinearGradient colors={['#0f172a', '#1e3a5f']} style={styles.gradient}>
+    <LinearGradient colors={AUTH_GRADIENT} style={styles.gradient}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -73,7 +74,7 @@ export default function RegisterScreen() {
               value={displayName}
               onChangeText={setDisplayName}
               placeholder="Jane Smith"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={COLORS.lightMuted}
             />
 
             <Text style={styles.label}>Email</Text>
@@ -82,7 +83,7 @@ export default function RegisterScreen() {
               value={email}
               onChangeText={setEmail}
               placeholder="you@example.com"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={COLORS.lightMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -94,7 +95,7 @@ export default function RegisterScreen() {
               value={password}
               onChangeText={setPassword}
               placeholder="Min. 6 characters"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={COLORS.lightMuted}
               secureTextEntry
             />
 
@@ -104,7 +105,7 @@ export default function RegisterScreen() {
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={COLORS.white} />
               ) : (
                 <Text style={styles.buttonText}>Create Account</Text>
               )}
@@ -133,49 +134,49 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: '#1e293b',
+    backgroundColor: COLORS.white,
     borderRadius: 20,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
   },
   backBtn: { marginBottom: 16 },
   backText: {
     fontFamily: 'Inter-Medium',
     fontSize: 14,
-    color: '#60a5fa',
+    color: COLORS.blue,
   },
   title: {
     fontFamily: 'Inter-Bold',
     fontSize: 24,
-    color: '#f1f5f9',
+    color: COLORS.text,
   },
   subtitle: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
-    color: '#94a3b8',
+    color: COLORS.muted,
     marginTop: 4,
     marginBottom: 20,
   },
   label: {
     fontFamily: 'Inter-Medium',
     fontSize: 13,
-    color: '#94a3b8',
+    color: COLORS.muted,
     marginBottom: 6,
     marginTop: 12,
   },
   input: {
-    backgroundColor: '#0f172a',
+    backgroundColor: COLORS.input,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
     padding: 14,
-    color: '#f1f5f9',
+    color: COLORS.text,
     fontFamily: 'Inter-Regular',
     fontSize: 15,
   },
   button: {
-    backgroundColor: '#2563eb',
+    backgroundColor: COLORS.blue,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
@@ -185,23 +186,23 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 16,
-    color: '#fff',
+    color: COLORS.white,
   },
   linkRow: { marginTop: 16, alignItems: 'center' },
   linkText: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
-    color: '#94a3b8',
+    color: COLORS.muted,
   },
   link: {
     fontFamily: 'Inter-SemiBold',
-    color: '#60a5fa',
+    color: COLORS.blue,
   },
   errorText: {
     fontFamily: 'Inter-Regular',
     fontSize: 13,
-    color: '#f87171',
-    backgroundColor: '#450a0a',
+    color: COLORS.red,
+    backgroundColor: COLORS.errorSoft,
     padding: 10,
     borderRadius: 8,
     marginBottom: 8,

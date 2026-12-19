@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PieChart } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { COLORS } from '@/lib/theme';
 
 interface BudgetItem {
   id: string;
@@ -45,10 +46,10 @@ function pct(spent: number, allocated: number): number {
 }
 
 function barColor(ratio: number, isIncome: boolean): string {
-  if (isIncome) return '#22c55e';
-  if (ratio >= 1) return '#ef4444';
-  if (ratio >= 0.8) return '#f59e0b';
-  return '#3b82f6';
+  if (isIncome) return COLORS.green;
+  if (ratio >= 1) return COLORS.red;
+  if (ratio >= 0.8) return COLORS.yellow;
+  return COLORS.accent;
 }
 
 export default function BudgetScreen() {
@@ -132,7 +133,7 @@ export default function BudgetScreen() {
   if (loading) {
     return (
       <View style={styles.loadingCenter}>
-        <ActivityIndicator color="#60a5fa" size="large" />
+        <ActivityIndicator color={COLORS.blue} size="large" />
       </View>
     );
   }
@@ -142,7 +143,7 @@ export default function BudgetScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
         <Text style={styles.pageTitle}>Budget</Text>
         <Text style={styles.monthLabel}>{monthLabel}</Text>
@@ -249,68 +250,68 @@ export default function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0f172a' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f1f5f9' },
-  monthLabel: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', marginTop: 2, marginBottom: 20 },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text },
+  monthLabel: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, marginTop: 2, marginBottom: 20 },
   summaryCard: {
-    backgroundColor: '#1e293b',
+    backgroundColor: COLORS.white,
     borderRadius: 20,
     padding: 20,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
   },
   summaryRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   summaryStat: { flex: 1, alignItems: 'center' },
-  summaryValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: '#f1f5f9' },
-  summaryLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#64748b', marginTop: 2 },
+  summaryValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: COLORS.text },
+  summaryLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, marginTop: 2 },
   summaryDivider: { width: 1, height: 40, backgroundColor: '#334155' },
   overallBarTrack: {
     height: 8,
-    backgroundColor: '#0f172a',
+    backgroundColor: COLORS.background,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 8,
   },
   overallBarFill: { height: 8, borderRadius: 4 },
-  overallBarLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#64748b', textAlign: 'right' },
+  overallBarLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, textAlign: 'right' },
   group: { marginBottom: 20 },
   groupLabel: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 12,
-    color: '#64748b',
+    color: COLORS.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 8,
     paddingHorizontal: 4,
   },
   groupCard: {
-    backgroundColor: '#1e293b',
+    backgroundColor: COLORS.white,
     borderRadius: 16,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
   },
   budgetRow: { paddingVertical: 14 },
-  budgetBorder: { borderTopWidth: 1, borderTopColor: '#0f172a' },
+  budgetBorder: { borderTopWidth: 1, borderTopColor: COLORS.border },
   budgetTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   budgetName: { fontFamily: 'Inter-Medium', fontSize: 14, color: '#cbd5e1', flex: 1, marginRight: 8 },
-  budgetAmounts: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#f1f5f9' },
-  budgetAllocated: { fontFamily: 'Inter-Regular', fontSize: 13, color: '#475569' },
+  budgetAmounts: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text },
+  budgetAllocated: { fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.lightMuted },
   barTrack: {
     height: 6,
-    backgroundColor: '#0f172a',
+    backgroundColor: COLORS.background,
     borderRadius: 3,
     overflow: 'hidden',
     marginBottom: 5,
   },
   barFill: { height: 6, borderRadius: 3 },
-  budgetRemaining: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#64748b', textAlign: 'right' },
-  overBudget: { color: '#ef4444' },
+  budgetRemaining: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted, textAlign: 'right' },
+  overBudget: { color: COLORS.red },
   emptyState: { alignItems: 'center', padding: 60 },
-  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#f1f5f9', marginTop: 16, marginBottom: 8 },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', textAlign: 'center', lineHeight: 22 },
+  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text, marginTop: 16, marginBottom: 8 },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center', lineHeight: 22 },
 });

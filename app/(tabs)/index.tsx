@@ -34,6 +34,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
 import { supabase } from '@/lib/supabase';
+import { COLORS } from '@/lib/theme';
 
 interface Account {
   id: string;
@@ -86,23 +87,6 @@ interface IncomeBarsProps {
 
 type DashboardMode = 'netWorth' | 'spending' | 'income';
 type RangeKey = 'MTD' | '30D' | '3M' | '6M' | 'YTD' | 'All';
-
-const COLORS = {
-  background: '#f1f4f7',
-  white: '#ffffff',
-  panel: '#f8fafc',
-  paleBlue: '#cfe5f2',
-  blue: '#69add3',
-  blueDark: '#334158',
-  blueSoft: '#dcecf5',
-  border: '#cbd6e0',
-  text: '#101827',
-  muted: '#626b78',
-  lightMuted: '#8c95a1',
-  green: '#53b98f',
-  red: '#ef5960',
-  yellow: '#f4d05c',
-};
 
 const RANGE_OPTIONS: RangeKey[] = ['MTD', '30D', '3M', '6M', 'YTD', 'All'];
 

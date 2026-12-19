@@ -12,6 +12,7 @@ import { Delete } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, AUTH_GRADIENT } from '@/lib/theme';
 
 interface ChildProfile {
   id: string;
@@ -94,13 +95,13 @@ export default function ChildPinScreen() {
   if (loading) {
     return (
       <View style={styles.loadingCenter}>
-        <ActivityIndicator color="#fbbf24" size="large" />
+        <ActivityIndicator color={COLORS.blue} size="large" />
       </View>
     );
   }
 
   return (
-    <LinearGradient colors={['#0f172a', '#1c1a0e']} style={styles.gradient}>
+    <LinearGradient colors={AUTH_GRADIENT} style={styles.gradient}>
       <SafeAreaView style={styles.safe}>
         <View style={styles.container}>
           <View style={styles.avatarWrap}>
@@ -129,7 +130,7 @@ export default function ChildPinScreen() {
                 activeOpacity={0.7}
               >
                 {key === 'del'
-                  ? <Delete size={22} color="#94a3b8" />
+                  ? <Delete size={22} color={COLORS.muted} />
                   : <Text style={styles.padKeyText}>{key}</Text>}
               </TouchableOpacity>
             ))}
@@ -147,24 +148,24 @@ export default function ChildPinScreen() {
 const styles = StyleSheet.create({
   gradient: { flex: 1 },
   safe: { flex: 1 },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   avatarWrap: {
     width: 80, height: 80, borderRadius: 40,
-    backgroundColor: '#d97706', justifyContent: 'center', alignItems: 'center',
-    marginBottom: 16, shadowColor: '#d97706', shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 4 },
+    backgroundColor: COLORS.blue, justifyContent: 'center', alignItems: 'center',
+    marginBottom: 16, shadowColor: COLORS.blue, shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 4 },
   },
-  avatarInitial: { fontFamily: 'Nunito-ExtraBold', fontSize: 36, color: '#fff' },
-  hello: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f1f5f9', marginBottom: 6 },
-  prompt: { fontFamily: 'Inter-Regular', fontSize: 16, color: '#94a3b8', marginBottom: 32 },
+  avatarInitial: { fontFamily: 'Nunito-ExtraBold', fontSize: 36, color: COLORS.white },
+  hello: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text, marginBottom: 6 },
+  prompt: { fontFamily: 'Inter-Regular', fontSize: 16, color: COLORS.muted, marginBottom: 32 },
   dotsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
   dot: {
     width: 16, height: 16, borderRadius: 8,
-    borderWidth: 2, borderColor: '#475569', backgroundColor: 'transparent',
+    borderWidth: 2, borderColor: COLORS.border, backgroundColor: 'transparent',
   },
-  dotFilled: { backgroundColor: '#fbbf24', borderColor: '#fbbf24' },
+  dotFilled: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
   errorText: {
-    fontFamily: 'Inter-Regular', fontSize: 13, color: '#f87171',
+    fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.red,
     marginBottom: 16, marginTop: 8,
   },
   pad: {
@@ -173,11 +174,11 @@ const styles = StyleSheet.create({
   },
   padKey: {
     width: 72, height: 72, borderRadius: 36,
-    backgroundColor: '#1e293b', justifyContent: 'center', alignItems: 'center',
-    borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center',
+    borderWidth: 1, borderColor: COLORS.border,
   },
   padKeyEmpty: { backgroundColor: 'transparent', borderColor: 'transparent' },
-  padKeyText: { fontFamily: 'Nunito-Bold', fontSize: 26, color: '#f1f5f9' },
+  padKeyText: { fontFamily: 'Nunito-Bold', fontSize: 26, color: COLORS.text },
   backBtn: { marginTop: 32 },
-  backText: { fontFamily: 'Inter-Medium', fontSize: 14, color: '#60a5fa' },
+  backText: { fontFamily: 'Inter-Medium', fontSize: 14, color: COLORS.blue },
 });

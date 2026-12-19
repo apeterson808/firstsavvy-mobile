@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, AUTH_GRADIENT } from '@/lib/theme';
 import Svg, { Path } from 'react-native-svg';
 
 const GOOGLE_RETURN_SCHEME = 'myapp://';
@@ -199,7 +200,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <LinearGradient colors={['#0f172a', '#1e3a5f']} style={styles.gradient}>
+    <LinearGradient colors={AUTH_GRADIENT} style={styles.gradient}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -244,7 +245,7 @@ export default function LoginScreen() {
                   value={email}
                   onChangeText={setEmail}
                   placeholder="you@example.com"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={COLORS.lightMuted}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -256,7 +257,7 @@ export default function LoginScreen() {
                   value={password}
                   onChangeText={setPassword}
                   placeholder="••••••••"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={COLORS.lightMuted}
                   secureTextEntry
                 />
 
@@ -266,7 +267,7 @@ export default function LoginScreen() {
                   disabled={loading}
                 >
                   {loading ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={COLORS.white} />
                   ) : (
                     <Text style={styles.buttonText}>Sign In</Text>
                   )}
@@ -306,7 +307,7 @@ export default function LoginScreen() {
                   value={username}
                   onChangeText={setUsername}
                   placeholder="e.g. tucker"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={COLORS.lightMuted}
                   autoCapitalize="none"
                   autoCorrect={false}
                   returnKeyType="go"
@@ -319,7 +320,7 @@ export default function LoginScreen() {
                   disabled={loading}
                 >
                   {loading ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={COLORS.white} />
                   ) : (
                     <Text style={styles.buttonText}>Continue</Text>
                   )}
@@ -346,11 +347,11 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 20,
-    backgroundColor: '#2563eb',
+    backgroundColor: COLORS.blue,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
-    shadowColor: '#2563eb',
+    shadowColor: COLORS.blue,
     shadowOpacity: 0.5,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
@@ -358,30 +359,30 @@ const styles = StyleSheet.create({
   logoMark: {
     fontFamily: 'Nunito-ExtraBold',
     fontSize: 36,
-    color: '#fff',
+    color: COLORS.white,
   },
   brand: {
     fontFamily: 'Nunito-ExtraBold',
     fontSize: 32,
-    color: '#fff',
+    color: COLORS.white,
     letterSpacing: 1,
   },
   tagline: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
-    color: '#94a3b8',
+    color: COLORS.muted,
     marginTop: 4,
     marginBottom: 24,
   },
   toggleRow: {
     flexDirection: 'row',
-    backgroundColor: '#1e293b',
+    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 4,
     marginBottom: 20,
     width: '100%',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
   },
   toggleBtn: {
     flex: 1,
@@ -390,62 +391,62 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   toggleBtnActive: {
-    backgroundColor: '#2563eb',
+    backgroundColor: COLORS.blue,
   },
   toggleText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 14,
-    color: '#64748b',
+    color: COLORS.muted,
   },
   toggleTextActive: {
-    color: '#fff',
+    color: COLORS.white,
   },
   card: {
     width: '100%',
-    backgroundColor: '#1e293b',
+    backgroundColor: COLORS.white,
     borderRadius: 20,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
   },
   title: {
     fontFamily: 'Inter-Bold',
     fontSize: 22,
-    color: '#f1f5f9',
+    color: COLORS.text,
     marginBottom: 4,
   },
   subtitle: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
-    color: '#94a3b8',
+    color: COLORS.muted,
     marginBottom: 16,
   },
   label: {
     fontFamily: 'Inter-Medium',
     fontSize: 13,
-    color: '#94a3b8',
+    color: COLORS.muted,
     marginBottom: 6,
     marginTop: 12,
   },
   input: {
-    backgroundColor: '#0f172a',
+    backgroundColor: COLORS.input,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.border,
     padding: 14,
-    color: '#f1f5f9',
+    color: COLORS.text,
     fontFamily: 'Inter-Regular',
     fontSize: 15,
   },
   button: {
-    backgroundColor: '#2563eb',
+    backgroundColor: COLORS.blue,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
     marginTop: 24,
   },
   buttonChild: {
-    backgroundColor: '#d97706',
+    backgroundColor: COLORS.blueDark,
   },
   buttonDisabled: { opacity: 0.6 },
   dividerRow: {
@@ -456,12 +457,12 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#334155',
+    backgroundColor: COLORS.border,
   },
   dividerText: {
     fontFamily: 'Inter-Medium',
     fontSize: 12,
-    color: '#64748b',
+    color: COLORS.muted,
     marginHorizontal: 12,
   },
   googleButton: {
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 14,
     marginTop: 16,
@@ -477,28 +478,28 @@ const styles = StyleSheet.create({
   googleButtonText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 15,
-    color: '#1f2937',
+    color: COLORS.text,
   },
   buttonText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 16,
-    color: '#fff',
+    color: COLORS.white,
   },
   linkRow: { marginTop: 16, alignItems: 'center' },
   linkText: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
-    color: '#94a3b8',
+    color: COLORS.muted,
   },
   link: {
     fontFamily: 'Inter-SemiBold',
-    color: '#60a5fa',
+    color: COLORS.blue,
   },
   errorText: {
     fontFamily: 'Inter-Regular',
     fontSize: 13,
-    color: '#f87171',
-    backgroundColor: '#450a0a',
+    color: COLORS.red,
+    backgroundColor: COLORS.errorSoft,
     padding: 10,
     borderRadius: 8,
     marginBottom: 8,

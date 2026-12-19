@@ -21,6 +21,7 @@ import { Search, Plus, Star, Users, X, ChevronDown } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { router } from 'expo-router';
+import { COLORS } from '@/lib/theme';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -102,7 +103,7 @@ function CollapsibleSection({
           <Text style={sectionStyles.label}>{label.toUpperCase()}</Text>
         </View>
         <Animated.View style={{ transform: [{ rotate: spin }] }}>
-          <ChevronDown size={16} color="#475569" />
+          <ChevronDown size={16} color={COLORS.muted} />
         </Animated.View>
       </TouchableOpacity>
       {open && <View style={sectionStyles.body}>{children}</View>}
@@ -118,7 +119,7 @@ const sectionStyles = StyleSheet.create({
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: {
-    fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#64748b',
+    fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.muted,
     textTransform: 'uppercase', letterSpacing: 0.8,
   },
   body: {},
@@ -226,7 +227,7 @@ export default function ContactsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingCenter}>
-        <ActivityIndicator color="#60a5fa" size="large" />
+        <ActivityIndicator color={COLORS.blue} size="large" />
       </View>
     );
   }
@@ -236,32 +237,32 @@ export default function ContactsScreen() {
       <View style={styles.header}>
         <Text style={styles.pageTitle}>Contacts</Text>
         <TouchableOpacity style={styles.addBtn} onPress={() => setShowAdd(true)}>
-          <Plus size={18} color="#fff" />
+          <Plus size={18} color={COLORS.white} />
           <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.searchWrap}>
-        <Search size={16} color="#64748b" style={styles.searchIcon} />
+        <Search size={16} color={COLORS.muted} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
           value={search}
           onChangeText={setSearch}
           placeholder="Search contacts..."
-          placeholderTextColor="#475569"
+          placeholderTextColor={COLORS.lightMuted}
         />
       </View>
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
         {/* Family Section */}
         {filteredChildren.length > 0 && (
           <CollapsibleSection
             label="My Family"
-            icon={<Users size={14} color="#64748b" />}
+            icon={<Users size={14} color={COLORS.muted} />}
             defaultOpen
           >
             <View style={styles.card}>
@@ -275,7 +276,7 @@ export default function ContactsScreen() {
                   {child.avatar_url ? (
                     <Image source={{ uri: child.avatar_url }} style={styles.avatarImg} />
                   ) : (
-                    <View style={[styles.avatar, { backgroundColor: '#2563eb' }]}>
+                    <View style={[styles.avatar, { backgroundColor: COLORS.blue }]}>
                       <Text style={styles.avatarText}>
                         {childDisplayName(child).charAt(0).toUpperCase()}
                       </Text>
@@ -291,11 +292,11 @@ export default function ContactsScreen() {
                   </View>
                   {child.family_role !== 'spouse_partner' && (
                     <View style={styles.statPill}>
-                      <Star size={11} color="#fbbf24" fill="#fbbf24" />
+                      <Star size={11} color={COLORS.yellow} fill={COLORS.yellow} />
                       <Text style={styles.statPillText}>{child.stars_balance ?? 0}</Text>
                     </View>
                   )}
-                  <ChevronDown size={16} color="#334155" style={{ transform: [{ rotate: '-90deg' }] }} />
+                  <ChevronDown size={16} color={COLORS.muted} style={{ transform: [{ rotate: '-90deg' }] }} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -320,7 +321,7 @@ export default function ContactsScreen() {
                   <View style={styles.contactInfo}>
                     <Text style={styles.contactName}>{contact.name}</Text>
                   </View>
-                  <ChevronDown size={16} color="#334155" style={{ transform: [{ rotate: '-90deg' }] }} />
+                  <ChevronDown size={16} color={COLORS.muted} style={{ transform: [{ rotate: '-90deg' }] }} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -329,7 +330,7 @@ export default function ContactsScreen() {
 
         {contacts.length === 0 && children.length === 0 && (
           <View style={styles.emptyState}>
-            <Users size={48} color="#1e293b" />
+            <Users size={48} color={COLORS.muted} />
             <Text style={styles.emptyTitle}>No Contacts Yet</Text>
             <Text style={styles.emptyText}>Add contacts from the web app or tap Add above.</Text>
           </View>
@@ -349,7 +350,7 @@ export default function ContactsScreen() {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>New Contact</Text>
             <TouchableOpacity onPress={() => setShowAdd(false)} style={styles.modalClose}>
-              <X size={20} color="#94a3b8" />
+              <X size={20} color={COLORS.lightMuted} />
             </TouchableOpacity>
           </View>
 
@@ -361,7 +362,7 @@ export default function ContactsScreen() {
                 value={form.name}
                 onChangeText={v => setForm(f => ({ ...f, name: v }))}
                 placeholder="Jane Smith"
-                placeholderTextColor="#334155"
+                placeholderTextColor={COLORS.lightMuted}
               />
             </View>
 
@@ -372,7 +373,7 @@ export default function ContactsScreen() {
                 value={form.email}
                 onChangeText={v => setForm(f => ({ ...f, email: v }))}
                 placeholder="jane@example.com"
-                placeholderTextColor="#334155"
+                placeholderTextColor={COLORS.lightMuted}
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
@@ -385,7 +386,7 @@ export default function ContactsScreen() {
                 value={form.phone}
                 onChangeText={v => setForm(f => ({ ...f, phone: v }))}
                 placeholder="(555) 123-4567"
-                placeholderTextColor="#334155"
+                placeholderTextColor={COLORS.lightMuted}
                 keyboardType="phone-pad"
               />
             </View>
@@ -411,7 +412,7 @@ export default function ContactsScreen() {
               disabled={!form.name.trim() || saving}
             >
               {saving
-                ? <ActivityIndicator size="small" color="#fff" />
+                ? <ActivityIndicator size="small" color={COLORS.white} />
                 : <Text style={styles.saveBtnText}>Save Contact</Text>}
             </TouchableOpacity>
           </ScrollView>
@@ -422,90 +423,90 @@ export default function ContactsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0f172a' },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
   },
-  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f1f5f9' },
+  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text },
   addBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#2563eb', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10,
+    backgroundColor: COLORS.blue, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10,
   },
-  addBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#fff' },
+  addBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.white },
   searchWrap: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#1e293b', borderRadius: 12, marginHorizontal: 20,
-    marginBottom: 16, paddingHorizontal: 14, borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderRadius: 12, marginHorizontal: 20,
+    marginBottom: 16, paddingHorizontal: 14, borderWidth: 1, borderColor: COLORS.border,
   },
   searchIcon: { marginRight: 8 },
   searchInput: {
     flex: 1, height: 44,
-    fontFamily: 'Inter-Regular', fontSize: 15, color: '#f1f5f9',
+    fontFamily: 'Inter-Regular', fontSize: 15, color: COLORS.text,
   },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
   card: {
-    backgroundColor: '#1e293b', borderRadius: 16,
-    borderWidth: 1, borderColor: '#334155', overflow: 'hidden',
+    backgroundColor: COLORS.white, borderRadius: 16,
+    borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden',
   },
   contactRow: {
     flexDirection: 'row', alignItems: 'center',
     paddingVertical: 14, paddingHorizontal: 16,
   },
-  rowBorder: { borderTopWidth: 1, borderTopColor: '#0f172a' },
+  rowBorder: { borderTopWidth: 1, borderTopColor: COLORS.border },
   avatar: {
     width: 44, height: 44, borderRadius: 22,
     justifyContent: 'center', alignItems: 'center', marginRight: 14,
   },
   avatarImg: {
     width: 44, height: 44, borderRadius: 22, marginRight: 14,
-    borderWidth: 2, borderColor: '#2563eb',
+    borderWidth: 2, borderColor: COLORS.blue,
   },
-  avatarText: { fontFamily: 'Nunito-Bold', fontSize: 17, color: '#fff' },
+  avatarText: { fontFamily: 'Nunito-Bold', fontSize: 17, color: COLORS.white },
   contactInfo: { flex: 1, marginRight: 8 },
-  contactName: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#f1f5f9' },
-  contactSub: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#64748b', marginTop: 2 },
+  contactName: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.text },
+  contactSub: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, marginTop: 2 },
 
   statPill: {
     flexDirection: 'row', alignItems: 'center', gap: 3,
-    backgroundColor: '#1a1a2e', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20,
-    borderWidth: 1, borderColor: '#78350f', marginRight: 8,
+    backgroundColor: COLORS.warningSoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20,
+    borderWidth: 1, borderColor: COLORS.yellow, marginRight: 8,
   },
-  statPillText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#fbbf24' },
+  statPillText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.yellow },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#f1f5f9', marginTop: 16, marginBottom: 8 },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', textAlign: 'center', lineHeight: 22 },
-  modal: { flex: 1, backgroundColor: '#0f172a' },
+  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text, marginTop: 16, marginBottom: 8 },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center', lineHeight: 22 },
+  modal: { flex: 1, backgroundColor: COLORS.background },
   modalHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 20, paddingVertical: 16,
-    borderBottomWidth: 1, borderBottomColor: '#1e293b',
+    borderBottomWidth: 1, borderBottomColor: COLORS.border,
   },
-  modalTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: '#f1f5f9' },
+  modalTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: COLORS.text },
   modalClose: { padding: 4 },
   modalScroll: { flex: 1 },
   modalContent: { padding: 20, paddingBottom: 60 },
   field: { marginBottom: 20 },
-  fieldLabel: { fontFamily: 'Inter-Medium', fontSize: 12, color: '#64748b', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  fieldLabel: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.muted, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
   fieldInput: {
-    backgroundColor: '#1e293b', borderRadius: 10, borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border,
     paddingHorizontal: 14, paddingVertical: 12,
-    fontFamily: 'Inter-Regular', fontSize: 15, color: '#f1f5f9',
+    fontFamily: 'Inter-Regular', fontSize: 15, color: COLORS.text,
   },
   chipScroll: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: '#1e293b', borderWidth: 1, borderColor: '#334155',
+    backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border,
   },
-  chipActive: { backgroundColor: '#1d4ed8', borderColor: '#2563eb' },
-  chipText: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#64748b' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.blue },
+  chipText: { fontFamily: 'Inter-Medium', fontSize: 13, color: COLORS.muted },
+  chipTextActive: { color: COLORS.white },
   saveBtn: {
-    backgroundColor: '#2563eb', borderRadius: 14,
+    backgroundColor: COLORS.blue, borderRadius: 14,
     paddingVertical: 16, alignItems: 'center', marginTop: 8,
   },
   saveBtnDisabled: { opacity: 0.4 },
-  saveBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 16, color: '#fff' },
+  saveBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 16, color: COLORS.white },
 });

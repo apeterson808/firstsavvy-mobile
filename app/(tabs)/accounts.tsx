@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreditCard, Landmark, TrendingUp, Wallet } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { COLORS } from '@/lib/theme';
 
 interface Account {
   id: string;
@@ -73,7 +74,7 @@ export default function AccountsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingCenter}>
-        <ActivityIndicator color="#60a5fa" size="large" />
+        <ActivityIndicator color={COLORS.blue} size="large" />
       </View>
     );
   }
@@ -83,7 +84,7 @@ export default function AccountsScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
         <Text style={styles.pageTitle}>Accounts</Text>
 
@@ -105,8 +106,8 @@ export default function AccountsScreen() {
               </View>
               {groupAccounts.map((account, idx) => (
                 <View key={account.id} style={[styles.accountCard, idx > 0 && styles.accountBorder]}>
-                  <View style={[styles.iconWrap, { backgroundColor: (account.color ?? '#2563eb') + '20' }]}>
-                    {accountIcon(account.account_type, account.color ?? '#60a5fa')}
+                  <View style={[styles.iconWrap, { backgroundColor: (account.color ?? COLORS.blue) + '20' }]}>
+                    {accountIcon(account.account_type, account.color ?? COLORS.blue)}
                   </View>
                   <View style={styles.accountInfo}>
                     <Text style={styles.accountName}>{account.display_name}</Text>
@@ -137,7 +138,7 @@ export default function AccountsScreen() {
 
         {accounts.length === 0 && (
           <View style={styles.emptyState}>
-            <CreditCard size={48} color="#334155" />
+            <CreditCard size={48} color={COLORS.blueDark} />
             <Text style={styles.emptyTitle}>No Accounts Yet</Text>
             <Text style={styles.emptyText}>Add accounts in the Savvy web app to see them here.</Text>
           </View>
@@ -148,36 +149,36 @@ export default function AccountsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0f172a' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f1f5f9', marginBottom: 20 },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text, marginBottom: 20 },
   group: { marginBottom: 20 },
   groupHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginBottom: 8, paddingHorizontal: 4,
   },
-  groupName: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.8 },
-  groupTotal: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#f1f5f9' },
+  groupName: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
+  groupTotal: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.text },
   accountCard: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#1e293b', padding: 16, borderRadius: 0,
-    borderWidth: 0, borderColor: '#334155',
+    backgroundColor: COLORS.white, padding: 16, borderRadius: 16,
+    borderWidth: 1, borderColor: COLORS.border,
   },
-  accountBorder: { borderTopWidth: 1, borderTopColor: '#0f172a' },
+  accountBorder: { borderTopWidth: 1, borderTopColor: COLORS.border },
   iconWrap: {
     width: 44, height: 44, borderRadius: 12,
     justifyContent: 'center', alignItems: 'center', marginRight: 14,
   },
   accountInfo: { flex: 1 },
-  accountName: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#f1f5f9' },
-  accountMeta: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#64748b', marginTop: 2 },
+  accountName: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.text },
+  accountMeta: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, marginTop: 2 },
   accountRight: { alignItems: 'flex-end' },
-  accountBalance: { fontFamily: 'Inter-SemiBold', fontSize: 16, color: '#f1f5f9' },
-  availLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#475569', marginTop: 2 },
-  negative: { color: '#f87171' },
+  accountBalance: { fontFamily: 'Inter-SemiBold', fontSize: 16, color: COLORS.text },
+  availLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted, marginTop: 2 },
+  negative: { color: COLORS.red },
   emptyState: { alignItems: 'center', padding: 60 },
-  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#f1f5f9', marginTop: 16, marginBottom: 8 },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', textAlign: 'center', lineHeight: 22 },
+  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text, marginTop: 16, marginBottom: 8 },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center', lineHeight: 22 },
 });

@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TrendingUp, TrendingDown, ArrowLeftRight } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { COLORS } from '@/lib/theme';
 
 interface Transaction {
   id: string;
@@ -60,7 +61,7 @@ export default function TransactionsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingCenter}>
-        <ActivityIndicator color="#60a5fa" size="large" />
+        <ActivityIndicator color={COLORS.blue} size="large" />
       </View>
     );
   }
@@ -70,21 +71,21 @@ export default function TransactionsScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
         <Text style={styles.pageTitle}>Transactions</Text>
 
         {/* Summary */}
         <View style={styles.summaryRow}>
-          <View style={[styles.summaryCard, { backgroundColor: '#052e16' }]}>
-            <TrendingUp size={18} color="#4ade80" />
+          <View style={[styles.summaryCard, { backgroundColor: COLORS.successSoft }]}>
+            <TrendingUp size={18} color={COLORS.green} />
             <Text style={styles.summaryLabel}>Income</Text>
             <Text style={[styles.summaryValue, { color: '#4ade80' }]}>
               +${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </Text>
           </View>
-          <View style={[styles.summaryCard, { backgroundColor: '#450a0a' }]}>
-            <TrendingDown size={18} color="#f87171" />
+          <View style={[styles.summaryCard, { backgroundColor: COLORS.errorSoft }]}>
+            <TrendingDown size={18} color={COLORS.red} />
             <Text style={styles.summaryLabel}>Expenses</Text>
             <Text style={[styles.summaryValue, { color: '#f87171' }]}>
               -${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -117,8 +118,8 @@ export default function TransactionsScreen() {
             <View key={tx.id} style={[styles.txRow, idx > 0 && styles.txBorder]}>
               <View style={[styles.txIcon, { backgroundColor: tx.type === 'income' ? '#052e16' : '#1e293b' }]}>
                 {tx.type === 'income'
-                  ? <TrendingUp size={16} color="#4ade80" />
-                  : <TrendingDown size={16} color="#f87171" />}
+                  ? <TrendingUp size={16} color={COLORS.green} />
+                  : <TrendingDown size={16} color={COLORS.red} />}
               </View>
               <View style={styles.txInfo}>
                 <Text style={styles.txDesc} numberOfLines={1}>{tx.description}</Text>
@@ -145,40 +146,40 @@ export default function TransactionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0f172a' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
-  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: '#f1f5f9', marginBottom: 20 },
+  loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+  pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text, marginBottom: 20 },
   summaryRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   summaryCard: {
     flex: 1, borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: '#1e293b',
+    borderWidth: 1, borderColor: COLORS.border,
   },
-  summaryLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#94a3b8', marginTop: 6, marginBottom: 2 },
+  summaryLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, marginTop: 6, marginBottom: 2 },
   summaryValue: { fontFamily: 'Inter-Bold', fontSize: 16 },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   filterBtn: {
     paddingVertical: 6, paddingHorizontal: 16,
-    borderRadius: 20, backgroundColor: '#1e293b',
-    borderWidth: 1, borderColor: '#334155',
+    borderRadius: 20, backgroundColor: COLORS.white,
+    borderWidth: 1, borderColor: COLORS.border,
   },
-  filterBtnActive: { backgroundColor: '#2563eb', borderColor: '#2563eb' },
-  filterText: { fontFamily: 'Inter-Medium', fontSize: 13, color: '#64748b' },
+  filterBtnActive: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
+  filterText: { fontFamily: 'Inter-Medium', fontSize: 13, color: COLORS.muted },
   filterTextActive: { color: '#fff' },
-  list: { backgroundColor: '#1e293b', borderRadius: 16, borderWidth: 1, borderColor: '#334155', overflow: 'hidden' },
+  list: { backgroundColor: COLORS.white, borderRadius: 16, borderWidth: 1, borderColor: '#334155', overflow: 'hidden' },
   txRow: { flexDirection: 'row', alignItems: 'center', padding: 14 },
-  txBorder: { borderTopWidth: 1, borderTopColor: '#0f172a' },
+  txBorder: { borderTopWidth: 1, borderTopColor: COLORS.border },
   txIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   txInfo: { flex: 1 },
-  txDesc: { fontFamily: 'Inter-Medium', fontSize: 14, color: '#f1f5f9' },
+  txDesc: { fontFamily: 'Inter-Medium', fontSize: 14, color: COLORS.text },
   txMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  txDate: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#475569' },
-  statusBadge: { backgroundColor: '#1e3a5f', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
-  statusText: { fontFamily: 'Inter-Medium', fontSize: 10, color: '#60a5fa', textTransform: 'capitalize' },
+  txDate: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
+  statusBadge: { backgroundColor: COLORS.blueSoft, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
+  statusText: { fontFamily: 'Inter-Medium', fontSize: 10, color: COLORS.accent, textTransform: 'capitalize' },
   txAmount: { fontFamily: 'Inter-SemiBold', fontSize: 14 },
-  positive: { color: '#4ade80' },
-  negativeText: { color: '#f87171' },
+  positive: { color: COLORS.green },
+  negativeText: { color: COLORS.red },
   emptyState: { alignItems: 'center', padding: 40 },
-  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: '#64748b', marginTop: 12 },
+  emptyText: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, marginTop: 12 },
 });

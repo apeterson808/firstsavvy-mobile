@@ -35,6 +35,7 @@ import FamilyCanvas, {
   type CanvasBusiness,
 } from '@/components/profiles/FamilyCanvas';
 import { Avatar } from '@/components/profiles/CanvasNodes';
+import { COLORS } from '@/lib/theme';
 
 const ROLE_LABELS: Record<string, string> = {
   spouse_partner: 'Spouse / Partner',
@@ -329,18 +330,18 @@ export default function ProfilesScreen() {
               style={[styles.toggleBtn, viewMode === 'web' && styles.toggleBtnActive]}
               onPress={() => setViewMode('web')}
             >
-              <Network size={15} color={viewMode === 'web' ? '#0f172a' : '#64748b'} />
+              <Network size={15} color={viewMode === 'web' ? COLORS.text : COLORS.muted} />
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.toggleBtn, viewMode === 'grid' && styles.toggleBtnActive]}
               onPress={() => setViewMode('grid')}
             >
-              <LayoutGrid size={15} color={viewMode === 'grid' ? '#0f172a' : '#64748b'} />
+              <LayoutGrid size={15} color={viewMode === 'grid' ? COLORS.text : COLORS.muted} />
             </TouchableOpacity>
           </View>
           {hasProfile && (members.length > 0 || children.length > 0) && (
             <TouchableOpacity style={styles.settingsBtn} onPress={() => setSwitcherOpen(true)}>
-              <Settings size={16} color="#475569" />
+              <Settings size={16} color={COLORS.muted} />
             </TouchableOpacity>
           )}
           {profiles.length > 1 && (
@@ -355,7 +356,7 @@ export default function ProfilesScreen() {
 
       {pendingCount > 0 && (
         <View style={styles.pendingBanner}>
-          <CheckSquare size={14} color="#0369a1" />
+          <CheckSquare size={14} color={COLORS.blueDark} />
           <Text style={styles.pendingBannerText}>
             {pendingCount} task completion{pendingCount > 1 ? 's' : ''} awaiting approval
           </Text>
@@ -392,15 +393,15 @@ export default function ProfilesScreen() {
                 setRefreshing(true);
                 loadData();
               }}
-              tintColor="#0ea5e9"
+              tintColor={COLORS.blue}
             />
           }
         >
           {loading ? (
-            <ActivityIndicator style={{ marginTop: 60 }} size="large" color="#0ea5e9" />
+            <ActivityIndicator style={{ marginTop: 60 }} size="large" color={COLORS.blue} />
           ) : !hasProfile ? (
             <View style={styles.emptyState}>
-              <Home size={40} color="#0ea5e9" />
+              <Home size={40} color={COLORS.blue} />
               <Text style={styles.emptyTitle}>No profile yet</Text>
               <Text style={styles.emptyText}>
                 Create your first financial profile from the web app, then it will appear here.
@@ -415,7 +416,7 @@ export default function ProfilesScreen() {
                   style={[styles.gridCard, activeProfileId === p.id && styles.gridCardActive]}
                   onPress={() => void handleSwitchProfile(p)}
                 >
-                  <Avatar uri={selfAvatarUrl} name={p.display_name || selfName} size={48} ringColor={activeProfileId === p.id ? '#7dd3fc' : undefined} />
+                  <Avatar uri={selfAvatarUrl} name={p.display_name || selfName} size={48} ringColor={activeProfileId === p.id ? COLORS.blue : undefined} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.gridName}>{p.display_name || selfName}</Text>
                     <Text style={styles.gridSub}>
@@ -424,7 +425,7 @@ export default function ProfilesScreen() {
                     </Text>
                   </View>
                   {activeProfileId === p.id && <View style={styles.activeBadge} />}
-                  <ChevronRight size={16} color="#94a3b8" />
+                  <ChevronRight size={16} color={COLORS.lightMuted} />
                 </TouchableOpacity>
               ))}
 
@@ -483,7 +484,7 @@ export default function ProfilesScreen() {
           {invitations.map((inv) => (
             <View key={inv.id} style={styles.invitationCard}>
               <View style={styles.invitationIcon}>
-                <Mail size={20} color="#0ea5e9" />
+                <Mail size={20} color={COLORS.blue} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.invitationText}>{inv.name} invited you to their household</Text>
@@ -495,10 +496,10 @@ export default function ProfilesScreen() {
                     onPress={() => void handleAcceptInvitation(inv)}
                   >
                     {respondingId === inv.id ? (
-                      <ActivityIndicator size="small" color="#ffffff" />
+                      <ActivityIndicator size="small" color={COLORS.white} />
                     ) : (
                       <>
-                        <Check size={13} color="#ffffff" />
+                        <Check size={13} color={COLORS.white} />
                         <Text style={styles.invBtnAcceptText}>Accept</Text>
                       </>
                     )}
@@ -508,7 +509,7 @@ export default function ProfilesScreen() {
                     disabled={respondingId === inv.id}
                     onPress={() => void handleDeclineInvitation(inv)}
                   >
-                    <X size={13} color="#64748b" />
+                    <X size={13} color={COLORS.muted} />
                     <Text style={styles.invBtnDeclineText}>Decline</Text>
                   </TouchableOpacity>
                 </View>
@@ -529,7 +530,7 @@ export default function ProfilesScreen() {
                 style={[styles.modalRow, activeProfileId === p.id && styles.modalRowActive]}
                 onPress={() => void handleSwitchProfile(p)}
               >
-                <User size={16} color="#0ea5e9" />
+                <User size={16} color={COLORS.blue} />
                 <Text style={styles.modalRowText}>{p.display_name || selfName}</Text>
                 <Text style={styles.modalRowSub}>{p.profile_type}</Text>
                 {activeProfileId === p.id && <View style={styles.activeDotSmall} />}
@@ -546,39 +547,39 @@ export default function ProfilesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#f8fafc' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: COLORS.border,
   },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandTop: { fontFamily: 'Inter-Light', fontSize: 8, color: '#94a3b8', letterSpacing: 1 },
-  brandBottom: { fontFamily: 'Inter-Bold', fontSize: 16, color: '#0f172a', letterSpacing: -0.3, lineHeight: 18 },
-  headerDivider: { width: 1, height: 20, backgroundColor: '#e2e8f0' },
-  headerTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: '#334155' },
+  brandTop: { fontFamily: 'Inter-Light', fontSize: 8, color: COLORS.lightMuted, letterSpacing: 1 },
+  brandBottom: { fontFamily: 'Inter-Bold', fontSize: 16, color: COLORS.text, letterSpacing: -0.3, lineHeight: 18 },
+  headerDivider: { width: 1, height: 20, backgroundColor: COLORS.border },
+  headerTitle: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.blueDark },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   viewToggle: {
     flexDirection: 'row',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: COLORS.input,
     borderRadius: 9,
     padding: 2,
     gap: 2,
   },
   toggleBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7 },
-  toggleBtnActive: { backgroundColor: '#ffffff', shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
+  toggleBtnActive: { backgroundColor: COLORS.white, shadowColor: COLORS.text, shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   settingsBtn: {
     width: 34,
     height: 34,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#ffffff',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -586,28 +587,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#0ea5e9',
+    backgroundColor: COLORS.blue,
     maxWidth: 120,
   },
-  switcherBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#ffffff' },
+  switcherBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.white },
   pendingBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#e0f2fe',
+    backgroundColor: COLORS.blueSoft,
     marginHorizontal: 16,
     marginTop: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  pendingBannerText: { fontFamily: 'Inter-Medium', fontSize: 12, color: '#0369a1' },
+  pendingBannerText: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.blueDark },
   gridScroll: { flex: 1 },
   gridContent: { padding: 16, paddingBottom: 40 },
   sectionLabel: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 10,
-    color: '#94a3b8',
+    color: COLORS.lightMuted,
     letterSpacing: 1.2,
     marginBottom: 8,
     marginTop: 8,
@@ -616,39 +617,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.white,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.border,
     padding: 14,
     marginBottom: 10,
   },
-  gridCardActive: { borderColor: '#0ea5e9', borderWidth: 1.5 },
-  gridName: { fontFamily: 'Nunito-Bold', fontSize: 15, color: '#0f172a' },
-  gridSub: { fontFamily: 'Inter-Regular', fontSize: 12, color: '#94a3b8', textTransform: 'capitalize', marginTop: 2 },
-  activeBadge: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#0ea5e9', marginRight: 6 },
+  gridCardActive: { borderColor: COLORS.blue, borderWidth: 1.5 },
+  gridName: { fontFamily: 'Nunito-Bold', fontSize: 15, color: COLORS.text },
+  gridSub: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted, textTransform: 'capitalize', marginTop: 2 },
+  activeBadge: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.blue, marginRight: 6 },
   starPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#fffbeb', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
   starPillText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: '#b45309' },
   pendingBadgeSmall: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#ef4444',
+    backgroundColor: COLORS.red,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 10, color: '#ffffff' },
+  pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 10, color: COLORS.white },
   invitationStack: { position: 'absolute', left: 16, right: 16, bottom: 20 },
   invitationCard: {
     flexDirection: 'row',
     gap: 12,
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.white,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#7dd3fc',
+    borderColor: COLORS.blue,
     padding: 14,
     marginBottom: 8,
-    shadowColor: '#0f172a',
+    shadowColor: COLORS.text,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -658,12 +659,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#e0f2fe',
+    backgroundColor: COLORS.blueSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  invitationText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#0f172a', lineHeight: 18 },
-  invitationSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#94a3b8', marginTop: 1 },
+  invitationText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.text, lineHeight: 18 },
+  invitationSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted, marginTop: 1 },
   invitationActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   invBtn: {
     flexDirection: 'row',
@@ -673,19 +674,19 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 10,
   },
-  invBtnAccept: { backgroundColor: '#0ea5e9' },
-  invBtnAcceptText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#ffffff' },
-  invBtnDecline: { backgroundColor: '#f1f5f9' },
-  invBtnDeclineText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: '#64748b' },
+  invBtnAccept: { backgroundColor: COLORS.blue },
+  invBtnAcceptText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.white },
+  invBtnDecline: { backgroundColor: COLORS.input },
+  invBtnDeclineText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.muted },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'flex-end' },
   modalSheet: {
-    backgroundColor: '#ffffff',
+    backgroundColor: COLORS.white,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
     paddingBottom: 32,
   },
-  modalTitle: { fontFamily: 'Nunito-Bold', fontSize: 18, color: '#0f172a', marginBottom: 12 },
+  modalTitle: { fontFamily: 'Nunito-Bold', fontSize: 18, color: COLORS.text, marginBottom: 12 },
   modalRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -694,18 +695,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 12,
   },
-  modalRowActive: { backgroundColor: '#f0f9ff' },
-  modalRowText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#0f172a', flex: 1 },
-  modalRowSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#94a3b8', textTransform: 'capitalize' },
-  activeDotSmall: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#0ea5e9' },
+  modalRowActive: { backgroundColor: COLORS.blueSoft },
+  modalRowText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text, flex: 1 },
+  modalRowSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted, textTransform: 'capitalize' },
+  activeDotSmall: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.blue },
   modalCancel: { marginTop: 8, alignItems: 'center', paddingVertical: 12 },
-  modalCancelText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: '#64748b' },
+  modalCancelText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.muted },
   emptyState: { alignItems: 'center', paddingVertical: 60, paddingHorizontal: 32, gap: 8 },
-  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: '#0f172a' },
+  emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text },
   emptyText: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
-    color: '#64748b',
+    color: COLORS.muted,
     textAlign: 'center',
     lineHeight: 21,
   },
