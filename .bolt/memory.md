@@ -39,12 +39,13 @@
 - Google OAuth configured on the shared Supabase project; no Supabase-side setup needed. "Continue with Google" on parent login screen only; session-based routing to dashboard.
 - **Google sign-in limitation:** OAuth cannot complete inside the Bolt embedded preview ("Supabase refused to connect"); test on the published site in a separate tab.
 - Pending fix (plan mode, not applied): correct web sign-in redirect so Google returns to the app's real public login address instead of the preview frame; then verify mobile return path and success/cancel flows.
+- **Credentials handling (established with user):** never accept login info (emails, passwords, PINs, recovery codes, keys) via chat, even if offered. To review private/companion-app content, prefer screenshots, recordings, sanitized source export, Bolt project sharing, or a temporary fake-data account.
 
 ## Open questions & assumptions
 
 - Assumed: dashboard design is the shared visual system for remaining screens; unknown whether other screens get their own designs or inherit dashboard components.
 - Unknown: whether child-facing designs differ significantly in navigation structure.
 - Awaiting user decision: Profiles canvas as replacement for Contacts/Kids tab vs. separate screen (blocking build).
-- Awaiting designs/screenshots for accounts, transactions, rewards, kids, and child view.
+- Awaiting designs/screenshots for accounts, transactions, rewards, kids, and child view; also for Profiles invitation/co-owner/settings and empty states.
 - Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix (Plan → Build) and verify mobile flow.
 - Open: which refinements to make after the initial close copy is approved.
