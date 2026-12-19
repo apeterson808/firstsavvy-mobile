@@ -134,6 +134,7 @@ import type { FC } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -827,6 +828,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [pendingRedemptions, setPendingRedemptions] = useState<Record<string, string>>({}); // rewardId -> redemptionId
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('Tasks');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -878,7 +880,8 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
   useEffect(() => { load(); }, [childId]);
 
   async function load() {
-    const todayStart = new Date(new Date().toLocaleDateString('en-CA')).toISOString();
+    try {
+      const todayStart = new Date(new Date().toLocaleDateString('en-CA')).toISOString();
 
     const [childRes, taskRes, completionRes, activityRes, rewardRes, redemptionRes] = await Promise.all([
       supabase
@@ -938,8 +941,14 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
     }
 
     setActivityLimit(10);
-    setLoading(false);
-    setRefreshing(false);
+    setLoadError(null);
+    } catch {
+      setChild(null);
+      setLoadError('We could not load this child’s dashboard. Pull to refresh and try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }
 
   async function approveCompletion(completionId: string) {
@@ -1190,6 +1199,17 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
 
   if (loading) {
     return <View style={styles.loadingCenter}><ActivityIndicator color="#60a5fa" size="large" /></View>;
+  }
+
+  if (loadError) {
+    return (
+      <View style={styles.loadingCenter}>
+        <Text style={styles.errorText}>{loadError}</Text>
+        <TouchableOpacity onPress={() => { setLoading(true); void load(); }} style={styles.backBtnAlt}>
+          <Text style={styles.backBtnAltText}>Try Again</Text>
+        </TouchableOpacity>
+      </View>
+    );
   }
 
   if (!child) {
@@ -1895,23 +1915,28 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
 export default function DetailScreen() {
   const { id, kind } = useLocalSearchParams<{ id: string; kind: string }>();
   const { profile } = useAuth();
+  const { activeProfile } = useProfile();
+  // Co-owners have no profiles row of their own; fall back to the active workspace profile
+  const workingProfile = activeProfile ?? profile;
   const [contact, setContact] = useState<Contact | null>(null);
   const [contactLoading, setContactLoading] = useState(kind === 'contact');
 
   useEffect(() => {
-    if (kind === 'contact' && id && profile) {
+    if (kind === 'contact' && id && workingProfile) {
       supabase
         .from('contacts')
         .select('id, name, type, group_name, email, phone, color, status, notes, address, company_name, website, tags')
         .eq('id', id)
-        .eq('profile_id', profile.id)
+        .eq('profile_id', workingProfile.id)
         .maybeSingle()
         .then(({ data }) => {
           setContact(data);
           setContactLoading(false);
         });
+    } else if (kind === 'contact') {
+      setContactLoading(false);
     }
-  }, [id, kind, profile]);
+  }, [id, kind, workingProfile]);
 
   const isContact = kind === 'contact';
 
@@ -1953,10 +1978,12 @@ export default function DetailScreen() {
       {isContact && contact ? (
         <ContactDetail contact={contact} />
       ) : (
-        profile && id ? (
-          <ChildDetail childId={id} profile={profile} />
+        workingProfile && id ? (
+          <ChildDetail childId={id} profile={workingProfile} />
         ) : (
-          <View style={styles.loadingCenter}><ActivityIndicator color="#60a5fa" size="large" /></View>
+          <View style={styles.loadingCenter}>
+            {profile ? null : <ActivityIndicator color="#60a5fa" size="large" />}
+          </View>
         )
       )}
     </SafeAreaView>
