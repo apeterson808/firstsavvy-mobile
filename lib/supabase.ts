@@ -27,6 +27,16 @@ const webStorage = {
   },
 };
 
+const authStorageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+
+export async function clearStoredAuthSession(): Promise<void> {
+  if (Platform.OS === 'web') {
+    await webStorage.removeItem(authStorageKey);
+  } else {
+    await nativeStorage.removeItem(authStorageKey);
+  }
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: Platform.OS === 'web' ? webStorage : nativeStorage,

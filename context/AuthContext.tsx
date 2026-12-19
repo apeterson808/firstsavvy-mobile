@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { clearStoredAuthSession, supabase } from '@/lib/supabase';
 
 interface Profile {
   id: string;
@@ -80,7 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     setActiveChild(null);
-    await supabase.auth.signOut({ scope: 'local' });
+    supabase.auth.stopAutoRefresh();
+    await clearStoredAuthSession();
+    setSession(null);
+    setUser(null);
+    setProfile(null);
   }
 
   return (
