@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,8 +11,73 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
+
+const GOOGLE_RETURN_SCHEME = 'myapp://';
+
+function GoogleIcon() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 48 48">
+      <Path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <Path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <Path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <Path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </Svg>
+  );
+}
+
+// Google returns the session in the redirect URL (hash tokens on web implicit flow).
+// The client has detectSessionInUrl disabled, so pick it up here.
+async function captureSessionFromRedirect(): Promise<string | null> {
+  if (Platform.OS !== 'web') return null;
+  const hash = window.location.hash;
+  const query = new URL(window.location.href).searchParams;
+
+  const oauthError = query.get('error_description') || query.get('error');
+  if (oauthError) {
+    window.history.replaceState({}, '', window.location.pathname);
+    return oauthError;
+  }
+
+  const getFragment = (key: string) => {
+    const match = hash.match(new RegExp(`${key}=([^&]+)`));
+    return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : null;
+  };
+
+  const accessToken = getFragment('access_token');
+  const refreshToken = getFragment('refresh_token');
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    window.history.replaceState({}, '', window.location.pathname);
+    if (error) return error.message;
+  }
+  return null;
+}
+
+function extractTokens(url: string): { accessToken: string; refreshToken: string } | null {
+  const get = (key: string) => {
+    const match = url.match(new RegExp(`${key}=([^&]+)`));
+    return match ? match[1] : null;
+  };
+  const accessToken = get('access_token');
+  const refreshToken = get('refresh_token');
+  return accessToken && refreshToken ? { accessToken, refreshToken } : null;
+}
 
 type Mode = 'parent' | 'child';
 
@@ -28,6 +93,13 @@ export default function LoginScreen() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const redirectError = await captureSessionFromRedirect();
+      if (redirectError) setError(redirectError);
+    })();
+  }, []);
 
   async function handleParentLogin() {
     if (!email || !password) {
@@ -68,6 +140,54 @@ export default function LoginScreen() {
     }
 
     router.push({ pathname: '/(child)/pin', params: { childId: data.id } });
+  }
+
+  async function handleGoogleLogin() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      if (Platform.OS === 'web') {
+        const { error: oauthError } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin + '/(auth)/login' },
+        });
+        if (oauthError) {
+          setError(oauthError.message);
+          setLoading(false);
+        }
+        return;
+      }
+
+      const timeout = setTimeout(() => WebBrowser.dismissBrowser(), 60 * 1000);
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(GOOGLE_RETURN_SCHEME)}`,
+        GOOGLE_RETURN_SCHEME
+      );
+      clearTimeout(timeout);
+
+      if (result.type !== 'success' || !result.url) {
+        setLoading(false);
+        return;
+      }
+
+      const tokens = extractTokens(result.url);
+      if (!tokens) {
+        setError('Google sign-in was cancelled or failed. Please try again.');
+        setLoading(false);
+        return;
+      }
+
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: tokens.accessToken,
+        refresh_token: tokens.refreshToken,
+      });
+      setLoading(false);
+      if (sessionError) setError(sessionError.message);
+    } catch {
+      setLoading(false);
+      setError('Something went wrong starting Google sign-in. Please try again.');
+    }
   }
 
   function switchMode(m: Mode) {
@@ -150,6 +270,21 @@ export default function LoginScreen() {
                   ) : (
                     <Text style={styles.buttonText}>Sign In</Text>
                   )}
+                </TouchableOpacity>
+
+                <View style={styles.dividerRow}>
+                  <View style={styles.dividerLine} />
+                  <Text style={styles.dividerText}>or</Text>
+                  <View style={styles.dividerLine} />
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.googleButton, loading && styles.buttonDisabled]}
+                  onPress={handleGoogleLogin}
+                  disabled={loading}
+                >
+                  <GoogleIcon />
+                  <Text style={styles.googleButtonText}>Continue with Google</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity onPress={() => router.push('/(auth)/register')} style={styles.linkRow}>
@@ -313,6 +448,37 @@ const styles = StyleSheet.create({
     backgroundColor: '#d97706',
   },
   buttonDisabled: { opacity: 0.6 },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#334155',
+  },
+  dividerText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    color: '#64748b',
+    marginHorizontal: 12,
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 16,
+  },
+  googleButtonText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 15,
+    color: '#1f2937',
+  },
   buttonText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 16,
