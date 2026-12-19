@@ -1,24 +1,24 @@
 import { Image, Text, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Plus, Star, Lock, Briefcase } from 'lucide-react-native';
 
-export const PERSON_NODE_W = 112;
-export const PERSON_NODE_H = 110;
+export const PERSON_NODE_W = 148;
+export const PERSON_NODE_H = 146;
 export const COUPLE_NODE_W = 248;
-export const COUPLE_NODE_H = 110;
+export const COUPLE_NODE_H = 140;
 export const ADD_NODE_W = 80;
 export const ADD_NODE_H = 68;
-export const BUSINESS_NODE_W = 160;
-export const BUSINESS_NODE_H = 110;
+export const BUSINESS_NODE_W = 176;
+export const BUSINESS_NODE_H = 140;
 
 const AVATAR_COLORS = ['#0ea5e9', '#14b8a6', '#f97316', '#6366f1', '#10b981'];
 
-export function avatarColor(name: string) {
+export function avatarColor(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-export function initialsOf(name: string) {
+export function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase().slice(0, 2) || '?';
 }
@@ -72,11 +72,13 @@ export interface PersonNodeData {
 
 export function PersonNode({
   data,
-  width,
+  width = PERSON_NODE_W,
+  height = PERSON_NODE_H,
   onPress,
 }: {
   data: PersonNodeData;
-  width: number;
+  width?: number;
+  height?: number;
   onPress: () => void;
 }) {
   return (
@@ -87,7 +89,7 @@ export function PersonNode({
         styles.node,
         {
           width,
-          height: PERSON_NODE_H,
+          height,
           borderColor: data.active ? '#0ea5e9' : '#e2e8f0',
           shadowColor: data.active ? '#0ea5e9' : '#0f172a',
           shadowOpacity: data.active ? 0.25 : 0.06,
@@ -101,10 +103,10 @@ export function PersonNode({
       )}
       {data.active && <View style={styles.activeDot} />}
       <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? '#7dd3fc' : undefined} />
-      <Text style={styles.nodeName} numberOfLines={1}>
+      <Text style={styles.nodeName} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.78}>
         {data.name}
       </Text>
-      <Text style={styles.nodeRole} numberOfLines={1}>
+      <Text style={styles.nodeRole} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.78}>
         {data.roleLabel}
       </Text>
       <View style={styles.nodeMetaRow}>
@@ -165,7 +167,7 @@ export function CoupleNode({
           <Avatar uri={spouseAvatarUrl} name={spouseName} size={52} ringColor="#ffffff" />
         </View>
       </View>
-      <Text style={styles.nodeName} numberOfLines={1}>
+      <Text style={styles.nodeName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.78}>
         {householdName || `${selfName} & ${spouseName}`}
       </Text>
       <Text style={styles.nodeRole}>Household</Text>
@@ -201,10 +203,10 @@ export function BusinessNode({
       <View style={styles.bizIcon}>
         <Briefcase size={20} color="#ea580c" />
       </View>
-      <Text style={styles.nodeName} numberOfLines={1}>
+      <Text style={styles.nodeName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.78}>
         {name}
       </Text>
-      <Text style={styles.nodeRole} numberOfLines={1}>
+      <Text style={styles.nodeRole} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.78}>
         {entityLabel || 'Business'}
       </Text>
     </TouchableOpacity>
@@ -229,13 +231,14 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     gap: 3,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 10,
     elevation: 3,
   },
-  coupleNode: { paddingVertical: 10 },
+  coupleNode: { paddingVertical: 12 },
   coupleAvatars: { flexDirection: 'row', alignItems: 'center' },
   avatar: { justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
   avatarText: { fontFamily: 'Nunito-Bold', color: '#ffffff' },
@@ -248,18 +251,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   nodeName: {
+    width: '100%',
     fontFamily: 'Nunito-Bold',
     fontSize: 13,
+    lineHeight: 16,
     color: '#0f172a',
-    maxWidth: '100%',
+    textAlign: 'center',
   },
   nodeRole: {
+    width: '100%',
     fontFamily: 'Inter-Regular',
     fontSize: 10,
+    lineHeight: 13,
     color: '#94a3b8',
+    textAlign: 'center',
     textTransform: 'capitalize',
   },
-  nodeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 16 },
+  nodeMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 16, maxWidth: '100%' },
   starPill: {
     flexDirection: 'row',
     alignItems: 'center',
