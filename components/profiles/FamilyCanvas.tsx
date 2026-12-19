@@ -587,7 +587,6 @@ export default function FamilyCanvas({
 
 // Long-press drag wrapper (gesture-handler PanButton pattern kept simple)
 import { PanGestureHandler, State, type PanGestureHandlerGestureEvent } from 'react-native-gesture-handler';
-import Animated, { useSharedValue } from 'react-native-reanimated';
 
 function DraggableWrapper({
   children,
@@ -602,17 +601,14 @@ function DraggableWrapper({
   onDragEnd: () => void;
   disabled: boolean;
 }) {
-  const active = useSharedValue(false);
   const onGestureEvent = (e: PanGestureHandlerGestureEvent) => {
     if (disabled) return;
     onDragMove(e.nativeEvent.translationX, e.nativeEvent.translationY);
   };
   const onHandlerStateChange = (e: PanGestureHandlerGestureEvent) => {
     if (e.nativeEvent.state === State.BEGAN) {
-      active.value = true;
       onDragStart();
     } else if (e.nativeEvent.state === State.END || e.nativeEvent.state === State.CANCELLED) {
-      active.value = false;
       onDragEnd();
     }
   };
