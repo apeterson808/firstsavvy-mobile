@@ -1340,7 +1340,7 @@ const styles = StyleSheet.create({
   modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: COLORS.panel, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   modeTabs: { minHeight: 42, flexDirection: 'row', alignItems: 'center', alignSelf: 'center' },
   modeTabIndicator: { position: 'absolute', bottom: 7, left: 0, height: 2.5, borderRadius: 2, backgroundColor: COLORS.blue },
-  modeTab: { minWidth: 0, paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  modeTab: { minWidth: 0, paddingHorizontal: 10, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   modeTabDivider: { width: MODE_TAB_DIVIDER_WIDTH, height: 16, backgroundColor: MODE_TAB_DIVIDER_COLOR, borderRadius: 0.5 },
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
