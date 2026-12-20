@@ -1059,7 +1059,7 @@ export default function DashboardScreen() {
               <SectionHeader title="Budget & Spending" action="View all →" onPress={() => router.push('/(tabs)/rewards')} />
             </View>
             {snapshotItems.length > 0 ? (
-              <ScrollView style={styles.snapshotScroll} nestedScrollEnabled showsVerticalScrollIndicator>
+              <ScrollView style={styles.snapshotScroll} contentContainerStyle={styles.snapshotScrollContent} nestedScrollEnabled showsVerticalScrollIndicator>
                 {snapshotItems.map((item) => (
                   <SnapshotProgressRow key={item.id} item={item} monthProgress={monthProgress} onPress={() => router.push('/(tabs)/rewards')} />
                 ))}
@@ -1509,12 +1509,13 @@ const styles = StyleSheet.create({
   snapshotCard: { maxHeight: 264, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
   snapshotHeader: { paddingHorizontal: 14, paddingTop: 14 },
   snapshotScroll: { maxHeight: 208 },
+  snapshotScrollContent: { paddingBottom: 12 },
   snapshotEmpty: { paddingHorizontal: 14, paddingBottom: 18, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center' },
-  snapshotRow: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 5, justifyContent: 'center' },
-  snapshotPill: { position: 'relative', minHeight: 36, borderRadius: 9, borderWidth: 1, overflow: 'hidden', justifyContent: 'center' },
+  snapshotRow: { minHeight: 40, paddingHorizontal: 14, paddingVertical: 4, justifyContent: 'center' },
+  snapshotPill: { position: 'relative', minHeight: 30, borderRadius: 8, borderWidth: 1, overflow: 'hidden', justifyContent: 'center' },
   snapshotPillFill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   snapshotMonthMarker: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: '#b8c6d2' },
-  snapshotPillContent: { minHeight: 34, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  snapshotPillContent: { minHeight: 28, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   snapshotLabelRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   snapshotName: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
   snapshotPercent: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
