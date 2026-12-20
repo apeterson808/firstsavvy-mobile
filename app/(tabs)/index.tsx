@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -252,17 +252,26 @@ interface ChartModeBannerProps {
   onChange: (mode: DashboardMode) => void;
 }
 
+const MODE_TAB_DIVIDER_COLOR = '#d7dee5';
+const MODE_TAB_DIVIDER_WIDTH = 1;
+
 function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
-  const [bannerWidth, setBannerWidth] = useState(0);
+  const [tabWidths, setTabWidths] = useState<number[]>([]);
+  const [groupX, setGroupX] = useState(0);
   const indicatorX = useSharedValue(0);
   const activeIndex = Math.max(0, CHART_MODE_OPTIONS.findIndex((option) => option.key === mode));
 
-  const segmentWidth = bannerWidth / CHART_MODE_OPTIONS.length;
-  const indicatorWidth = segmentWidth * 0.42;
+  const activeWidth = tabWidths[activeIndex] ?? 0;
+  const indicatorWidth = activeWidth > 0 ? Math.max(activeWidth * 0.55, 30) : 0;
 
   useEffect(() => {
-    indicatorX.value = withTiming(activeIndex * segmentWidth + (segmentWidth - indicatorWidth) / 2, { duration: 220 });
-  }, [activeIndex, indicatorWidth, indicatorX, segmentWidth]);
+    if (activeWidth <= 0) return;
+    let start = groupX;
+    for (let index = 0; index < activeIndex; index += 1) {
+      start += (tabWidths[index] ?? 0) + MODE_TAB_DIVIDER_WIDTH;
+    }
+    indicatorX.value = withTiming(start + (activeWidth - indicatorWidth) / 2, { duration: 220 });
+  }, [activeIndex, activeWidth, groupX, indicatorWidth, indicatorX, tabWidths]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     width: indicatorWidth,
@@ -270,22 +279,33 @@ function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
   }));
 
   return (
-    <View style={styles.modeTabsClip} onLayout={(event) => setBannerWidth(event.nativeEvent.layout.width)}>
+    <View style={styles.modeTabsClip}>
       <Animated.View pointerEvents="none" style={[styles.modeTabIndicator, indicatorStyle]} />
-      <View style={styles.modeTabs}>
-        {CHART_MODE_OPTIONS.map((option) => {
+      <View style={styles.modeTabs} onLayout={(event) => setGroupX(event.nativeEvent.layout.x)}>
+        {CHART_MODE_OPTIONS.map((option, index) => {
           const isActive = option.key === mode;
           return (
-            <TouchableOpacity key={option.key} style={styles.modeTab} onPress={() => onChange(option.key)} activeOpacity={0.85}>
-              <Text
-                style={[styles.modeTabText, isActive && styles.modeTabTextActive]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.82}
+            <Fragment key={option.key}>
+              {index > 0 && <View style={styles.modeTabDivider} pointerEvents="none" />}
+              <TouchableOpacity
+                style={styles.modeTab}
+                onLayout={(event) => {
+                  const measured = event.nativeEvent.layout.width;
+                  setTabWidths((previous) => {
+                    if (previous[index] === measured) return previous;
+                    const next = [...previous];
+                    next[index] = measured;
+                    return next;
+                  });
+                }}
+                onPress={() => onChange(option.key)}
+                activeOpacity={0.85}
               >
-                {option.label}
-              </Text>
-            </TouchableOpacity>
+                <Text style={[styles.modeTabText, isActive && styles.modeTabTextActive]} numberOfLines={1}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            </Fragment>
           );
         })}
       </View>
@@ -1318,9 +1338,10 @@ const styles = StyleSheet.create({
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
   modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: COLORS.panel, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
-  modeTabs: { minHeight: 42, flexDirection: 'row' },
+  modeTabs: { minHeight: 42, flexDirection: 'row', alignItems: 'center', alignSelf: 'center' },
   modeTabIndicator: { position: 'absolute', bottom: 7, left: 0, height: 2.5, borderRadius: 2, backgroundColor: COLORS.blue },
-  modeTab: { flex: 1, minWidth: 0, paddingHorizontal: 2, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  modeTab: { minWidth: 0, paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  modeTabDivider: { width: MODE_TAB_DIVIDER_WIDTH, height: 16, backgroundColor: MODE_TAB_DIVIDER_COLOR, borderRadius: 0.5 },
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
