@@ -22,7 +22,7 @@
   - Accents: bright sky-blue, teal, coral, pale blue.
   - Smaller text, compact spacing, rounded buttons, circular icons, narrow mobile proportions.
   - Section order: net worth card, spending/income summaries, recent activity, budget progress, goals & planning, household/family, calendar.
-- **Card treatment standard (decided):** subtle outline + soft shadow is the app-wide standard for all normal cards (consistent border color, shadow strength, rounded corners; larger cards may use larger radius). Special/exceptional treatments only for clear-purpose cases: colored budget/progress cards, warning/status cards, empty-state panels, modal controls/form fields, and the main Net Worth card (larger/more spacious but still standard outline+shadow). Resolves the prior Transactions-vs-Net-Worth inconsistency; not yet applied to existing cards.
+- **Card treatment standard (decided, applied to dashboard):** subtle outline + soft shadow is the app-wide standard for all normal cards (consistent border color, shadow strength, rounded corners; larger cards may use larger radius). Applied to Net Worth, Recent Transactions, spending summaries, and Calendar. Special/exceptional treatments remain for: colored budget/progress cards, warning/status cards, empty-state panels, modal controls/form fields, and the Net Worth card (larger/more spacious but same outline+shadow). Other screens may still need the standard applied.
 - **Net worth card (Wealthfront-inspired direction):**
   - Answers "how am I doing for retirement?" first, balance history second.
   - Age-based timeline from earliest real financial date to Age 90; Today placed by age via saved birth date (defaults to middle if missing); no flat zero lead-in.
@@ -49,7 +49,8 @@
 - Google OAuth configured on the shared Supabase project; "Continue with Google" on parent login screen only; session-based routing to dashboard. Cannot complete inside the Bolt embedded preview — test on the published site in a separate tab.
 - Pending fix (plan mode, not applied): correct web sign-in redirect so Google returns to the app's real public login address instead of the preview frame; then verify mobile return path and success/cancel flows.
 - Sharing web app context (agreed): attach/copy web app source files (secrets excluded) into this project; reuse existing Supabase profiles/memberships/invitations behavior instead of a second system; keep Contacts separate from financial profiles; keep the two Bolt projects separate (web stays source of truth; mobile receives matching screens). Profiles/workspace screens prioritized if full source is too large.
-- Net worth chart rewrite completed (age-based timeline, two-phase projection, unified gridlines); typecheck and web build passed; chart-only, no database changes.
+- Net worth chart rewrite completed (age-based timeline, two-phase projection, unified gridlines); chart-only, no database changes.
+- Card treatment applied to dashboard cards (typecheck, web build, diagnostics passed); no data or interaction changes.
 
 ## Open questions & assumptions
 
@@ -62,4 +63,3 @@
 - Awaiting web app source files (secrets excluded) so Profiles/workspace behavior can be ported accurately.
 - Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix and verify mobile flow.
 - Open: whether the removed "Projected" heading returns later or is dropped permanently; confirm final chart label set after user reviews the new retirement-value line.
-- Open: when to retroactively apply the standard card treatment to the existing Recent Transactions and Net Worth cards.
