@@ -66,6 +66,7 @@ import {
   CHART_BLUE_FILL,
   CHART_GREEN,
   CHART_GREEN_FILL,
+  historyStartKey,
   NetWorthGraph,
   type AccountLike,
   type SeriesPoint,
@@ -513,6 +514,8 @@ export default function DashboardScreen() {
 
   const postedTransactions = transactions;
 
+  const netWorthStartKey = useMemo(() => historyStartKey(trackedAccounts, postedTransactions), [postedTransactions, trackedAccounts]);
+
   const queueCategories = useMemo(
     () =>
       accounts
@@ -526,9 +529,19 @@ export default function DashboardScreen() {
   const rangeDays = range === 'All' ? null : RANGE_DAYS[range] ?? 365;
 
   const netWorthHistory = useMemo(
-    () => buildHistory(trackedAccounts, postedTransactions, rangeDays === null ? null : new Date(Date.now() - rangeDays * 86400000).toISOString().slice(0, 10)),
-    [postedTransactions, rangeDays, trackedAccounts]
+    () => buildHistory(trackedAccounts, postedTransactions, netWorthStartKey),
+    [postedTransactions, netWorthStartKey, trackedAccounts]
   );
+
+  const ageFraction = useMemo(() => {
+    if (!dateOfBirth) return 0.5;
+    const birth = new Date(`${dateOfBirth}T00:00:00`);
+    if (Number.isNaN(birth.getTime())) return 0.5;
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age -= 1;
+    return Math.min(Math.max(age / 90, 0), 1);
+  }, [dateOfBirth]);
 
   const cashHistory = useMemo(
     () => buildHistory(cashAccounts, postedTransactions, rangeDays === null ? null : new Date(Date.now() - rangeDays * 86400000).toISOString().slice(0, 10), true),
@@ -780,7 +793,6 @@ export default function DashboardScreen() {
                   <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
                 </TouchableOpacity>
               </View>
-              {renderRangePills()}
               {netWorthHistory.length > 1 ? (
                 <NetWorthGraph
                   data={{
@@ -794,6 +806,7 @@ export default function DashboardScreen() {
                   lineColor={CHART_GREEN}
                   fillColor={CHART_GREEN_FILL}
                   showProjection={projection !== null}
+                  ageFraction={ageFraction}
                 />
               ) : (
                 <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>Add transactions to see your net worth trend.</Text></View>
@@ -812,7 +825,6 @@ export default function DashboardScreen() {
                   <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
                 </TouchableOpacity>
               </View>
-              {renderRangePills()}
               {cashHistory.length > 1 ? (
                 <NetWorthGraph
                   data={{
@@ -826,6 +838,7 @@ export default function DashboardScreen() {
                   lineColor={CHART_BLUE}
                   fillColor={CHART_BLUE_FILL}
                   showProjection={false}
+                  ageFraction={ageFraction}
                 />
               ) : (
                 <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No cash activity in this period yet.</Text></View>
