@@ -102,6 +102,7 @@ interface Budget {
   id: string;
   name: string;
   accountName: string;
+  accountType: string | null;
   allocated: number;
   spent: number;
 }
@@ -112,6 +113,7 @@ interface SnapshotItem {
   current: number;
   target: number;
   isAverage: boolean;
+  isIncome: boolean;
 }
 
 interface ChildProfile {
@@ -313,22 +315,28 @@ function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
   );
 }
 
-function SnapshotProgressRow({ item, onPress }: { item: SnapshotItem; onPress: () => void }) {
+function SnapshotProgressRow({ item, monthProgress, onPress }: { item: SnapshotItem; monthProgress: number; onPress: () => void }) {
   const ratio = item.target > 0 ? item.current / item.target : 0;
   const fillRatio = Math.min(Math.max(ratio, 0), 1);
-  const progressColor = ratio >= 1 ? COLORS.red : ratio >= 0.8 ? COLORS.yellow : COLORS.blue;
+  const trackColor = item.isIncome ? '#edf8f1' : '#f4f7f9';
+  const fillColor = item.isIncome ? '#cbeed8' : ratio >= 1 ? '#f8dfe2' : item.isAverage ? COLORS.primarySoft : '#dcefe3';
   const targetLabel = item.isAverage ? ' avg' : '';
+  const percentLabel = item.target > 0 ? `${Math.round(ratio * 100)}%` : '';
 
   return (
     <TouchableOpacity style={styles.snapshotRow} onPress={onPress} activeOpacity={0.75}>
-      <View style={styles.snapshotTopRow}>
-        <Text style={styles.snapshotName} numberOfLines={1}>{item.name}</Text>
-        <Text style={[styles.snapshotAmount, ratio >= 1 && styles.snapshotAmountOver]}>
-          {money(item.current, 0)} <Text style={styles.snapshotTarget}>/ {money(item.target, 0)}{targetLabel}</Text>
-        </Text>
-      </View>
-      <View style={styles.snapshotTrack}>
-        <View style={[styles.snapshotFill, { width: `${fillRatio * 100}%` as string, backgroundColor: progressColor }]} />
+      <View style={[styles.snapshotPill, { backgroundColor: trackColor, borderColor: item.isIncome ? '#b9dcc4' : COLORS.border }]}>
+        <View pointerEvents="none" style={[styles.snapshotPillFill, { width: `${fillRatio * 100}%` as string, backgroundColor: fillColor }]} />
+        <View pointerEvents="none" style={[styles.snapshotMonthMarker, { left: `${Math.min(Math.max(monthProgress, 0), 1) * 100}%` as string }]} />
+        <View style={styles.snapshotPillContent}>
+          <View style={styles.snapshotLabelRow}>
+            <Text style={styles.snapshotName} numberOfLines={1}>{item.name}</Text>
+            {percentLabel ? <Text style={styles.snapshotPercent}>{percentLabel}</Text> : null}
+          </View>
+          <Text style={[styles.snapshotAmount, ratio >= 1 && styles.snapshotAmountOver]}>
+            {money(item.current, 0)} <Text style={styles.snapshotTarget}>/ {money(item.target, 0)}{targetLabel}</Text>
+          </Text>
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -457,7 +465,7 @@ export default function DashboardScreen() {
           .eq('is_active', true),
         supabase
           .from('budgets')
-          .select('id, custom_name, allocated_amount, chart_account_id, user_chart_of_accounts(display_name)')
+          .select('id, custom_name, allocated_amount, chart_account_id, user_chart_of_accounts(display_name, account_type)')
           .eq('profile_id', profileId)
           .eq('is_active', true)
           .order('order', { ascending: true }),
@@ -486,7 +494,7 @@ export default function DashboardScreen() {
         custom_name: string | null;
         allocated_amount: string | number;
         chart_account_id: string | null;
-        user_chart_of_accounts: { display_name: string } | { display_name: string }[] | null;
+        user_chart_of_accounts: { display_name: string; account_type: string | null } | { display_name: string; account_type: string | null }[] | null;
       }[];
       const monthStartKey = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
       const monthActivity: Record<string, number> = {};
@@ -503,6 +511,7 @@ export default function DashboardScreen() {
             id: budget.id,
             name: budget.custom_name || account?.display_name || 'Unnamed',
             accountName: account?.display_name || 'All accounts',
+            accountType: account?.account_type ?? null,
             allocated: Number(budget.allocated_amount) || 0,
             spent: monthActivity[budget.chart_account_id ?? ''] ?? 0,
           };
@@ -674,23 +683,33 @@ export default function DashboardScreen() {
     }
 
     return Array.from(new Set([...Object.keys(currentByCategory), ...Object.keys(previousByCategory)]))
-      .map((categoryId) => ({
-        id: `average-${categoryId}`,
-        name: accounts.find((account) => account.id === categoryId)?.display_name ?? 'Other spending',
-        current: currentByCategory[categoryId] ?? 0,
-        target: (previousByCategory[categoryId] ?? 0) / previousMonths.length,
-        isAverage: true,
-      }))
+      .map((categoryId) => {
+        const account = accounts.find((item) => item.id === categoryId);
+        return {
+          id: `average-${categoryId}`,
+          name: account?.display_name ?? 'Other spending',
+          current: currentByCategory[categoryId] ?? 0,
+          target: (previousByCategory[categoryId] ?? 0) / previousMonths.length,
+          isAverage: true,
+          isIncome: account?.account_type === 'earned_income',
+        };
+      })
       .filter((item) => item.current > 0 || item.target > 0)
       .sort((a, b) => b.current - a.current || b.target - a.target);
   }, [accounts, postedTransactions]);
 
   const snapshotItems = useMemo<SnapshotItem[]>(
     () => budgets.length > 0
-      ? budgets.map((budget) => ({ id: budget.id, name: budget.name, current: budget.spent, target: budget.allocated, isAverage: false }))
+      ? budgets.map((budget) => ({ id: budget.id, name: budget.name, current: budget.spent, target: budget.allocated, isAverage: false, isIncome: budget.accountType === 'earned_income' }))
       : spendingSnapshotItems,
     [budgets, spendingSnapshotItems]
   );
+
+  const monthProgress = useMemo(() => {
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return now.getDate() / daysInMonth;
+  }, []);
 
   const rangeStartKey = new Date(Date.now() - (rangeDays ?? 3650) * 86400000).toISOString().slice(0, 10);
   const rangeIncome = postedTransactions
@@ -1042,7 +1061,7 @@ export default function DashboardScreen() {
             {snapshotItems.length > 0 ? (
               <ScrollView style={styles.snapshotScroll} nestedScrollEnabled showsVerticalScrollIndicator>
                 {snapshotItems.map((item) => (
-                  <SnapshotProgressRow key={item.id} item={item} onPress={() => router.push('/(tabs)/rewards')} />
+                  <SnapshotProgressRow key={item.id} item={item} monthProgress={monthProgress} onPress={() => router.push('/(tabs)/rewards')} />
                 ))}
               </ScrollView>
             ) : (
@@ -1490,15 +1509,18 @@ const styles = StyleSheet.create({
   snapshotCard: { maxHeight: 264, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
   snapshotHeader: { paddingHorizontal: 14, paddingTop: 14 },
   snapshotScroll: { maxHeight: 208 },
-  snapshotRow: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
   snapshotEmpty: { paddingHorizontal: 14, paddingBottom: 18, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center' },
-  snapshotTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  snapshotName: { flex: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
-  snapshotAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.text },
+  snapshotRow: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 5, justifyContent: 'center' },
+  snapshotPill: { position: 'relative', minHeight: 36, borderRadius: 9, borderWidth: 1, overflow: 'hidden', justifyContent: 'center' },
+  snapshotPillFill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
+  snapshotMonthMarker: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: '#b8c6d2' },
+  snapshotPillContent: { minHeight: 34, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  snapshotLabelRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  snapshotName: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
+  snapshotPercent: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
+  snapshotAmount: { flexShrink: 0, fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.text },
   snapshotAmountOver: { color: COLORS.red },
   snapshotTarget: { fontFamily: 'Nunito-Regular', color: COLORS.muted },
-  snapshotTrack: { height: 5, marginTop: 7, borderRadius: 3, backgroundColor: '#e5eaf0', overflow: 'hidden' },
-  snapshotFill: { height: 5, borderRadius: 3 },
   goalSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 15 },
   goalTitle: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
   goalAmount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted },
