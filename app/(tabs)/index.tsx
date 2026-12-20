@@ -509,22 +509,23 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
 
-        <View style={styles.modeTabs}>
-          {([
-            ['netWorth', 'Net Worth'],
-            ['spending', 'Spending'],
-            ['income', 'Money In/Out'],
-            ['balance', 'Cash Balance'],
-          ] as [DashboardMode, string][]).map(([key, label]) => (
-            <TouchableOpacity key={key} style={[styles.modeTab, mode === key && styles.modeTabActive]} onPress={() => setMode(key)} activeOpacity={0.85}>
-              <Text style={[styles.modeTabText, mode === key && styles.modeTabTextActive]}>{label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
         {error && <Text style={styles.errorBanner}>{error}</Text>}
 
         <View style={styles.insightCard}>
+          <View style={styles.modeTabsClip}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeTabs}>
+              {([
+                ['netWorth', 'Net Worth'],
+                ['spending', 'Spending'],
+                ['income', 'Money In/Out'],
+                ['balance', 'Cash Balance'],
+              ] as [DashboardMode, string][]).map(([key, label]) => (
+                <TouchableOpacity key={key} style={[styles.modeTab, mode === key && styles.modeTabActive]} onPress={() => setMode(key)} activeOpacity={0.85}>
+                  <Text style={[styles.modeTabText, mode === key && styles.modeTabTextActive]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
           {mode === 'netWorth' && (
             <>
               <View style={styles.insightHeadingRow}>
@@ -851,13 +852,14 @@ const styles = StyleSheet.create({
   notificationDot: { position: 'absolute', top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  modeTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
-  modeTab: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 15, backgroundColor: COLORS.blueDark },
+  modeTabs: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingVertical: 12 },
+  modeTabsClip: { overflow: 'hidden', borderTopLeftRadius: 30, borderTopRightRadius: 30 },
+  modeTab: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 15, backgroundColor: '#eef0f2' },
   modeTabActive: { backgroundColor: COLORS.blue },
-  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.white },
-  modeTabTextActive: { fontFamily: 'Nunito-SemiBold' },
+  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
+  modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.white },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
-  insightCard: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2 },
+  insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
   insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },
   insightChange: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
