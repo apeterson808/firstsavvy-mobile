@@ -281,45 +281,78 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
   };
 
   const today = history[history.length - 1].value;
+  const historyValues = history.map((point) => point.value);
   const projectionValues = projection.map((point) => point.value);
-  const allValues = [...history.map((point) => point.value), ...projectionValues];
-  const allMax = Math.max(...allValues, today);
-  const allMin = Math.min(...allValues, today, 0);
-
-  // One unified vertical scale for both halves so horizontal gridlines can
-  // run edge to edge. The Today dot sits on a shared baseline at 55% height,
-  // and every other gridline steps from that same value.
   const TODAY_VERTICAL_POSITION = 0.55;
-  const above = Math.max(allMax - today, 0);
-  const below = Math.max(today - allMin, 0);
-  const span = Math.max(above / TODAY_VERTICAL_POSITION, below / (1 - TODAY_VERTICAL_POSITION), MIN_RANGE);
-  const top = today + TODAY_VERTICAL_POSITION * span;
-  const yFor = (value: number): number => PLOT_TOP + ((top - value) / span) * plotHeight;
+  const historyAbove = Math.max(Math.max(...historyValues) - today, 0);
+  const historyBelow = Math.max(today - Math.min(...historyValues), 0);
+  const historySpan = Math.max(
+    historyAbove / TODAY_VERTICAL_POSITION,
+    historyBelow / (1 - TODAY_VERTICAL_POSITION),
+    MIN_RANGE
+  );
+  const historyTop = today + TODAY_VERTICAL_POSITION * historySpan;
+  const yForHistory = (value: number): number => PLOT_TOP + ((historyTop - value) / historySpan) * plotHeight;
 
-  const todayY = yFor(today);
+  const projectionAbove = hasProjection ? Math.max(Math.max(...projectionValues) - today, 0) : historyAbove;
+  const projectionBelow = hasProjection ? Math.max(today - Math.min(...projectionValues), 0) : historyBelow;
+  const projectionSpan = Math.max(
+    projectionAbove / TODAY_VERTICAL_POSITION,
+    projectionBelow / (1 - TODAY_VERTICAL_POSITION),
+    MIN_RANGE
+  );
+  const projectionTop = today + TODAY_VERTICAL_POSITION * projectionSpan;
+  const yForProjection = (value: number): number => PLOT_TOP + ((projectionTop - value) / projectionSpan) * plotHeight;
+
+  const todayY = yForHistory(today);
   const bottomY = PLOT_TOP + plotHeight;
 
-  const historyPoints = history.map((point) => `${xFor(point.date).toFixed(1)},${yFor(point.value).toFixed(1)}`);
-  const projectionPoints = projection.map((point) => `${xFor(point.date).toFixed(1)},${yFor(point.value).toFixed(1)}`);
+  const historyPoints = history.map((point) => `${xFor(point.date).toFixed(1)},${yForHistory(point.value).toFixed(1)}`);
+  const projectionPoints = projection.map((point) => `${xFor(point.date).toFixed(1)},${yForProjection(point.value).toFixed(1)}`);
   const lastX = hasProjection ? xFor(projection[projection.length - 1].date) : todayX;
   const retirementX = data.retirementDate ? xFor(data.retirementDate) : null;
+  const retirementPoint = data.retirementDate
+    ? projection.reduce<SeriesPoint | null>((closest, point) => {
+        if (!closest) return point;
+        const pointDistance = Math.abs(new Date(`${point.date}T00:00:00`).getTime() - new Date(`${data.retirementDate}T00:00:00`).getTime());
+        const closestDistance = Math.abs(new Date(`${closest.date}T00:00:00`).getTime() - new Date(`${data.retirementDate}T00:00:00`).getTime());
+        return pointDistance < closestDistance ? point : closest;
+      }, null)
+    : null;
+  const retirementValue = retirementPoint?.value ?? null;
 
-  const baselineStep = niceStep(span / 3);
-  const gridValues: number[] = [];
-  for (let value = Math.ceil((today + baselineStep) / baselineStep) * baselineStep; value <= top && gridValues.length < 3; value += baselineStep) {
-    if (yFor(value) >= PLOT_TOP + 14) gridValues.push(value);
+  const historyStep = niceStep(historySpan / 4);
+  const projectionStep = niceStep(projectionSpan / 4);
+  const historyGridValues: number[] = [];
+  const projectionGridValues: number[] = [];
+  for (let index = 1; index <= 4; index += 1) {
+    const aboveValue = today + historyStep * index;
+    const belowValue = today - historyStep * index;
+    if (yForHistory(aboveValue) >= PLOT_TOP + 14) historyGridValues.push(aboveValue);
+    if (yForHistory(belowValue) <= bottomY - 12) historyGridValues.push(belowValue);
   }
-  for (let value = today - baselineStep; value >= today - span * (1 - TODAY_VERTICAL_POSITION) && gridValues.length < 7; value -= baselineStep) {
-    if (yFor(value) <= bottomY - 12) gridValues.push(value);
+  for (let index = 1; index <= 4; index += 1) {
+    const aboveValue = today + projectionStep * index;
+    const belowValue = today - projectionStep * index;
+    if (yForProjection(aboveValue) >= PLOT_TOP + 14) projectionGridValues.push(aboveValue);
+    if (yForProjection(belowValue) <= bottomY - 12) projectionGridValues.push(belowValue);
   }
+  const hasRetirementGridline = retirementValue !== null && projectionGridValues.every((value) => Math.abs(value - retirementValue) > projectionStep * 0.15);
 
   return (
     <View style={styles.wrap}>
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-        {gridValues.map((value) => {
-          const y = yFor(value);
-          return <Line key={`grid-${value}`} x1={PLOT_LEFT} y1={y} x2={width - PLOT_RIGHT} y2={y} stroke={CHART_GRID} strokeWidth={1} />;
+        {historyGridValues.map((value) => {
+          const y = yForHistory(value);
+          return <Line key={`grid-l-${value}`} x1={PLOT_LEFT} y1={y} x2={todayX} y2={y} stroke={CHART_GRID} strokeWidth={1} />;
         })}
+        {projectionGridValues.map((value) => {
+          const y = yForProjection(value);
+          return <Line key={`grid-r-${value}`} x1={todayX} y1={y} x2={width - PLOT_RIGHT} y2={y} stroke={CHART_GRID} strokeWidth={1} />;
+        })}
+        {hasRetirementGridline && retirementValue !== null && (
+          <Line x1={todayX} y1={yForProjection(retirementValue)} x2={width - PLOT_RIGHT} y2={yForProjection(retirementValue)} stroke={CHART_GRID} strokeWidth={1} />
+        )}
         <Line x1={PLOT_LEFT} y1={todayY} x2={width - PLOT_RIGHT} y2={todayY} stroke={CHART_GRID} strokeWidth={1} strokeDasharray="4 4" />
         <SvgText x={PLOT_LEFT + 2} y={todayY - 4} fontSize={9} fill={COLORS.muted}>
           {formatTick(today)}
@@ -329,20 +362,21 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
             {formatTick(today)}
           </SvgText>
         )}
-        {gridValues.map((value) => {
-          const y = yFor(value);
-          const label = formatTick(value);
-          return (
-            <SvgText key={`label-l-${value}`} x={PLOT_LEFT + 2} y={y - 4} fontSize={9} fill={COLORS.muted}>
-              {label}
-            </SvgText>
-          );
-        })}
-        {gridValues.map((value) => (
-          <SvgText key={`label-r-${value}`} x={width - PLOT_RIGHT - 2} y={yFor(value) - 4} fontSize={9} fill={COLORS.muted} textAnchor="end">
+        {historyGridValues.map((value) => (
+          <SvgText key={`label-l-${value}`} x={PLOT_LEFT + 2} y={yForHistory(value) - 4} fontSize={9} fill={COLORS.muted}>
             {formatTick(value)}
           </SvgText>
         ))}
+        {projectionGridValues.map((value) => (
+          <SvgText key={`label-r-${value}`} x={width - PLOT_RIGHT - 2} y={yForProjection(value) - 4} fontSize={9} fill={COLORS.muted} textAnchor="end">
+            {formatTick(value)}
+          </SvgText>
+        ))}
+        {hasRetirementGridline && retirementValue !== null && (
+          <SvgText x={width - PLOT_RIGHT - 2} y={yForProjection(retirementValue) - 4} fontSize={9} fill={COLORS.muted} textAnchor="end">
+            {formatTick(retirementValue)}
+          </SvgText>
+        )}
         {hasProjection && (
           <Polygon
             points={[`${todayX},${bottomY}`, ...projectionPoints, `${lastX},${bottomY}`].join(' ')}
@@ -365,11 +399,7 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
         <SvgText x={todayX} y={PLOT_TOP - 3} fontSize={9} fill={COLORS.muted} textAnchor="middle">
           Today
         </SvgText>
-        {hasProjection && (
-          <SvgText x={width - PLOT_RIGHT} y={PLOT_TOP - 3} fontSize={9} fill={COLORS.muted} textAnchor="end">
-            Projected
-          </SvgText>
-        )}
+
         {retirementX !== null && data.retirementAge !== null && retirementX > todayX + 8 && retirementX < width - PLOT_RIGHT && (
           <SvgText x={retirementX} y={bottomY + 12} fontSize={9} fill={COLORS.muted} textAnchor="middle">
             {`Age ${data.retirementAge}`}
