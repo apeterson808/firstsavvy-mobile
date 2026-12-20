@@ -21,7 +21,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Flag,
-  Landmark,
   Monitor,
   Plus,
   Salad,
@@ -34,22 +33,40 @@ import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
+import {
+  buildHistory,
+  buildProjection,
+  changeFromLastMonth,
+  CHART_BLUE,
+  CHART_BLUE_FILL,
+  CHART_GREEN,
+  CHART_GREEN_FILL,
+  NetWorthGraph,
+  type AccountLike,
+  type SeriesPoint,
+  type TxLike,
+} from '@/components/dashboard/NetWorthGraph';
 
-interface Account {
+interface Account extends AccountLike {
   id: string;
   display_name: string;
   account_type: string;
-  current_balance: number;
+  class: string | null;
+  current_balance: number | string | null;
+  include_in_cash_balance: boolean | null;
   color: string | null;
 }
 
-interface Transaction {
+interface Transaction extends TxLike {
   id: string;
   description: string;
   amount: number;
   type: string;
   date: string;
+  status: string | null;
+  bank_account_id: string | null;
   category_account_id: string | null;
+  is_transfer_pair: boolean | null;
 }
 
 interface Budget {
@@ -69,35 +86,42 @@ interface ChildProfile {
   family_role: string | null;
 }
 
-interface NetWorthChartProps {
-  values: number[];
-  width: number;
+interface RetirementSettings {
+  retirement_age: number | null;
+  monthly_savings: number | null;
+  monthly_retirement_spending: number | null;
+  assumed_growth_rate: number | null;
+  spending_style: string | null;
 }
 
-interface SpendingChartProps {
-  values: number[];
-  width: number;
-}
+type DashboardMode = 'netWorth' | 'spending' | 'income' | 'balance';
+type RangeKey = 'MTD' | '30D' | '3M' | '6M' | 'YTD' | '1Y' | 'All';
 
-interface IncomeBarsProps {
-  values: { label: string; income: number; spending: number }[];
-  width: number;
-}
+const RANGE_OPTIONS: RangeKey[] = ['MTD', '30D', '3M', '6M', 'YTD', '1Y', 'All'];
 
-type DashboardMode = 'netWorth' | 'spending' | 'income';
-type RangeKey = 'MTD' | '30D' | '3M' | '6M' | 'YTD' | 'All';
+const RANGE_DAYS: Partial<Record<RangeKey, number>> = {
+  MTD: new Date().getDate(),
+  '30D': 30,
+  '3M': 90,
+  '6M': 180,
+  YTD: Math.max(
+    1,
+    Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 1).getTime()) / 86400000)
+  ),
+  '1Y': 365,
+};
 
-const RANGE_OPTIONS: RangeKey[] = ['MTD', '30D', '3M', '6M', 'YTD', 'All'];
+const SPENDING_STYLE_MULTIPLIER: Record<string, number> = {
+  thrifty: 0.7,
+  moderate: 1.0,
+  spendy: 1.5,
+};
 
 function money(value: number, digits = 2): string {
   return `$${Math.abs(value).toLocaleString('en-US', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}`;
-}
-
-function signedMoney(value: number): string {
-  return `${value >= 0 ? '+' : '-'}${money(value)}`;
 }
 
 function initials(name: string): string {
@@ -115,7 +139,7 @@ function formatMonth(date: Date): string {
 }
 
 function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 function monthKey(date: Date): string {
@@ -130,91 +154,7 @@ function getBudgetIcon(name: string): typeof CarFront {
   return Target;
 }
 
-function NetWorthChart({ values, width }: NetWorthChartProps) {
-  const height = 185;
-  const min = Math.min(...values, 0);
-  const max = Math.max(...values, 0);
-  const spread = max - min || 1;
-  const points = values.map((value, index) => {
-    const x = (index / Math.max(values.length - 1, 1)) * width;
-    const y = height - ((value - min) / spread) * (height - 26) - 8;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  const areaPoints = [`0,${height}`, ...points, `${width},${height}`].join(' ');
-  const axisValues = [max, min + spread / 2, min];
-
-  return (
-    <View style={styles.chartRow}>
-      <View style={styles.chartYAxis}>
-        {axisValues.map((value, index) => (
-          <Text key={`${value}-${index}`} style={styles.chartAxisLabel}>
-            {value === 0 ? '$0' : `${value < 0 ? '-' : ''}$${Math.round(Math.abs(value) / 1000)}K`}
-          </Text>
-        ))}
-      </View>
-      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-        {[0, 1, 2].map((index) => {
-          const y = 8 + index * ((height - 34) / 2);
-          return <Line key={index} x1={0} y1={y} x2={width} y2={y} stroke={COLORS.border} strokeDasharray="2 4" />;
-        })}
-        <Polygon points={areaPoints} fill={COLORS.blueSoft} opacity={0.78} />
-        <Polyline
-          points={points.join(' ')}
-          fill="none"
-          stroke={COLORS.blue}
-          strokeWidth={3}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        {points.length > 0 && (() => {
-          const last = points[points.length - 1].split(',');
-          return <Circle cx={Number(last[0])} cy={Number(last[1])} r={5} fill={COLORS.blue} stroke={COLORS.white} strokeWidth={2} />;
-        })()}
-      </Svg>
-    </View>
-  );
-}
-
-function SpendingChart({ values, width }: SpendingChartProps) {
-  const height = 180;
-  const max = Math.max(...values, 1);
-  const stepWidth = width / Math.max(values.length - 1, 1);
-  const points: string[] = [];
-  values.forEach((value, index) => {
-    const x = index * stepWidth;
-    const y = height - (value / max) * (height - 20) - 8;
-    if (index === 0) {
-      points.push(`${x},${y}`);
-    } else {
-      const previous = points[points.length - 1].split(',');
-      points.push(`${x},${Number(previous[1])}`);
-      points.push(`${x},${y}`);
-    }
-  });
-  const areaPoints = [`0,${height}`, ...points, `${width},${height}`].join(' ');
-
-  return (
-    <View style={styles.chartRow}>
-      <View style={styles.chartYAxis}>
-        {[max, max / 2, 0].map((value, index) => (
-          <Text key={index} style={styles.chartAxisLabel}>
-            {value === 0 ? '$0' : `$${Math.round(value)}`}
-          </Text>
-        ))}
-      </View>
-      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-        {[0, 1, 2].map((index) => {
-          const y = 8 + index * ((height - 34) / 2);
-          return <Line key={index} x1={0} y1={y} x2={width} y2={y} stroke={COLORS.border} strokeDasharray="2 4" />;
-        })}
-        <Polygon points={areaPoints} fill="#e8eefb" opacity={0.9} />
-        <Polyline points={points.join(' ')} fill="none" stroke="#4679e8" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-      </Svg>
-    </View>
-  );
-}
-
-function IncomeBars({ values, width }: IncomeBarsProps) {
+function IncomeBars({ values, width }: { values: { label: string; income: number; spending: number }[]; width: number }) {
   const height = 190;
   const max = Math.max(...values.flatMap((item) => [item.income, item.spending]), 1);
   const groupWidth = width / Math.max(values.length, 1);
@@ -222,34 +162,33 @@ function IncomeBars({ values, width }: IncomeBarsProps) {
 
   return (
     <View style={styles.chartRow}>
-      <View style={styles.chartYAxis}>
-        {[max, max * 0.75, max * 0.5, max * 0.25, 0].map((value, index) => (
-          <Text key={index} style={styles.chartAxisLabel}>
-            {value === 0 ? '$0' : `$${Math.round(value / 1000)}k`}
-          </Text>
-        ))}
-      </View>
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         {[0, 1, 2, 3, 4].map((index) => {
           const y = 8 + index * ((height - 40) / 4);
-          return <Line key={index} x1={0} y1={y} x2={width} y2={y} stroke={COLORS.border} strokeDasharray="2 4" />;
+          return <Rect key={`grid-${index}`} x={0} y={y} width={width} height={0.5} fill="#e2e8f0" />;
         })}
         {values.map((item, index) => {
           const x = index * groupWidth + groupWidth * 0.36;
           const incomeHeight = (item.income / max) * (height - 48);
           const spendingHeight = (item.spending / max) * (height - 48);
           return (
-            <View key={`${item.label}-${index}`}>
-              <Rect x={x} y={height - 28 - incomeHeight} width={barWidth} height={incomeHeight} rx={2} fill={COLORS.green} />
-              <Rect x={x + barWidth + 5} y={height - 28 - spendingHeight} width={barWidth} height={spendingHeight} rx={2} fill={COLORS.red} />
-              {(index % 2 === 0 || index === values.length - 1) && (
-                <SvgText x={x + barWidth} y={height - 8} textAnchor="middle" fill={COLORS.muted} fontSize="10">
-                  {item.label}
-                </SvgText>
-              )}
-            </View>
+            <Rect key={`bar-${item.label}-${index}`} x={x} y={height - 28 - incomeHeight} width={barWidth} height={incomeHeight} rx={2} fill={CHART_GREEN} />
           );
         })}
+        {values.map((item, index) => {
+          const x = index * groupWidth + groupWidth * 0.36 + barWidth + 5;
+          const spendingHeight = (item.spending / max) * (height - 48);
+          return (
+            <Rect key={`spend-${item.label}-${index}`} x={x} y={height - 28 - spendingHeight} width={barWidth} height={spendingHeight} rx={2} fill="#f59e0b" />
+          );
+        })}
+        {values.map((item, index) =>
+          index % 2 === 0 || index === values.length - 1 ? (
+            <SvgText key={`label-${item.label}-${index}`} x={index * groupWidth + groupWidth / 2} y={height - 8} textAnchor="middle" fill={COLORS.muted} fontSize={9}>
+              {item.label}
+            </SvgText>
+          ) : null
+        )}
       </Svg>
     </View>
   );
@@ -264,8 +203,10 @@ export default function DashboardScreen() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [pendingByChild, setPendingByChild] = useState<Record<string, number>>({});
+  const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
+  const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
-  const [range, setRange] = useState<RangeKey>('MTD');
+  const [range, setRange] = useState<RangeKey>('YTD');
   const [spendingMonth, setSpendingMonth] = useState<Date>(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [spendingAccountId, setSpendingAccountId] = useState<string | null>(null);
   const [comparisonIsAverage, setComparisonIsAverage] = useState(true);
@@ -276,7 +217,7 @@ export default function DashboardScreen() {
   const profileId = activeProfile?.id ?? profile?.id ?? null;
   const profileName = activeProfile?.display_name ?? profile?.display_name ?? '';
   const contentWidth = Math.min(Math.max(width - 44, 280), 720);
-  const chartWidth = Math.max(contentWidth - 58, 220);
+  const chartWidth = Math.max(contentWidth - 40, 220);
 
   useEffect(() => {
     void load();
@@ -290,25 +231,28 @@ export default function DashboardScreen() {
     }
 
     setError(null);
-    const yearStart = new Date();
-    yearStart.setFullYear(yearStart.getFullYear() - 1);
+    const historyStart = new Date();
+    historyStart.setFullYear(historyStart.getFullYear() - 2);
+    const historyStartKey = historyStart.toISOString().slice(0, 10);
 
     try {
-      const [accountResult, txResult, childResult, budgetResult] = await Promise.all([
+      const [accountResult, txResult, childResult, budgetResult, settingsResult, retirementResult] = await Promise.all([
         supabase
           .from('user_chart_of_accounts')
-          .select('id, display_name, account_type, current_balance, color')
+          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color')
           .eq('profile_id', profileId)
           .eq('is_active', true)
-          .order('current_balance', { ascending: false })
-          .limit(6),
+          .order('current_balance', { ascending: false, nullsFirst: false })
+          .limit(200),
         supabase
           .from('transactions')
-          .select('id, description, amount, type, date, category_account_id')
+          .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair')
           .eq('profile_id', profileId)
-          .gte('date', yearStart.toISOString().slice(0, 10))
+          .eq('status', 'posted')
+          .neq('type', 'transfer')
+          .gte('date', historyStartKey)
           .order('date', { ascending: false })
-          .limit(400),
+          .limit(10000),
         supabase
           .from('child_profiles')
           .select('id, display_name, child_name, stars_balance, avatar_url, family_role')
@@ -320,9 +264,12 @@ export default function DashboardScreen() {
           .eq('profile_id', profileId)
           .eq('is_active', true)
           .order('order', { ascending: true }),
+        supabase.from('user_settings').select('date_of_birth').eq('id', user.id).maybeSingle(),
+        supabase.from('retirement_settings').select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate, spending_style').eq('user_id', user.id).maybeSingle(),
       ]);
 
-      const firstError = accountResult.error ?? txResult.error ?? childResult.error ?? budgetResult.error;
+      const firstError =
+        accountResult.error ?? txResult.error ?? childResult.error ?? budgetResult.error ?? settingsResult.error ?? retirementResult.error;
       if (firstError) throw firstError;
 
       const loadedAccounts = (accountResult.data ?? []) as Account[];
@@ -331,6 +278,8 @@ export default function DashboardScreen() {
       setAccounts(loadedAccounts);
       setTransactions(loadedTransactions);
       setChildren(loadedChildren);
+      setDateOfBirth((settingsResult.data as { date_of_birth: string | null } | null)?.date_of_birth ?? null);
+      setRetirement((retirementResult.data as RetirementSettings | null) ?? null);
 
       const budgetRows = (budgetResult.data ?? []) as {
         id: string;
@@ -383,56 +332,78 @@ export default function DashboardScreen() {
     }
   }
 
-  const totalBalance = useMemo(
+  const trackedAccounts = useMemo(() => accounts.filter((account) => account.class === 'asset' || account.class === 'liability'), [accounts]);
+
+  const netWorthToday = useMemo(
     () =>
-      accounts.reduce((sum, account) => {
+      trackedAccounts.reduce((sum, account) => {
         const balance = Number(account.current_balance) || 0;
-        return sum + (account.account_type === 'credit_card' || account.account_type === 'loan' ? -balance : balance);
+        return sum + (account.class === 'liability' ? -balance : balance);
       }, 0),
-    [accounts]
+    [trackedAccounts]
   );
 
-  const rangeDays = range === 'MTD' ? new Date().getDate() : range === '30D' ? 30 : range === '3M' ? 90 : range === '6M' ? 180 : range === 'YTD' ? Math.max(1, Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 1).getTime()) / 86400000)) : 365;
+  const cashAccounts = useMemo(
+    () => trackedAccounts.filter((account) => account.include_in_cash_balance === true || (account.class !== 'liability' && account.account_type === 'Bank Account')),
+    [trackedAccounts]
+  );
 
-  const netWorthSeries = useMemo(() => {
-    const start = new Date();
-    start.setDate(start.getDate() - rangeDays);
-    const startKey = start.toISOString().slice(0, 10);
-    const byDate = new Map<string, number>();
-    for (const transaction of transactions) {
-      if (transaction.date < startKey) continue;
-      const signed = transaction.type === 'income' ? Math.abs(transaction.amount) : -Math.abs(transaction.amount);
-      byDate.set(transaction.date, (byDate.get(transaction.date) ?? 0) + signed);
-    }
-    const sortedDates = [...byDate.keys()].sort();
-    const step = rangeDays > 150 ? 14 : rangeDays > 45 ? 7 : 1;
-    const values: number[] = [];
-    let cursor = 0;
-    let running = 0;
-    const today = new Date();
-    for (let offset = rangeDays; offset >= 0; offset -= step) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - offset);
-      const key = date.toISOString().slice(0, 10);
-      while (cursor < sortedDates.length && sortedDates[cursor] <= key) {
-        running += byDate.get(sortedDates[cursor]) ?? 0;
-        cursor += 1;
-      }
-      values.push(running);
-    }
-    const endFlow = values[values.length - 1] ?? 0;
-    const base = totalBalance - endFlow;
-    return values.map((value) => base + value);
-  }, [rangeDays, totalBalance, transactions]);
+  const cashToday = useMemo(
+    () => cashAccounts.reduce((sum, account) => sum + (Number(account.current_balance) || 0), 0),
+    [cashAccounts]
+  );
+
+  const postedTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (transaction) => transaction.type !== 'transfer' && !transaction.is_transfer_pair && transaction.status !== 'pending'
+      ),
+    [transactions]
+  );
+
+  const rangeDays = range === 'All' ? null : RANGE_DAYS[range] ?? 365;
+
+  const netWorthHistory = useMemo(
+    () => buildHistory(trackedAccounts, postedTransactions, rangeDays === null ? null : new Date(Date.now() - rangeDays * 86400000).toISOString().slice(0, 10)),
+    [postedTransactions, rangeDays, trackedAccounts]
+  );
+
+  const cashHistory = useMemo(
+    () => buildHistory(cashAccounts, postedTransactions, rangeDays === null ? null : new Date(Date.now() - rangeDays * 86400000).toISOString().slice(0, 10), true),
+    [cashAccounts, postedTransactions, rangeDays]
+  );
+
+  const projection = useMemo(() => {
+    if (!dateOfBirth) return null;
+    const spendingStyle = retirement?.spending_style ?? 'moderate';
+    const styleMultiplier = SPENDING_STYLE_MULTIPLIER[spendingStyle] ?? 1.0;
+    const recentIncome = postedTransactions
+      .filter((transaction) => transaction.type === 'income' && transaction.date >= new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10))
+      .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
+    const recentSpending = postedTransactions
+      .filter((transaction) => transaction.type !== 'income' && transaction.date >= new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10))
+      .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
+    const monthlySavingsDefault = Math.max(0, (recentIncome - recentSpending) / 3) || 2000;
+    return buildProjection({
+      todayValue: netWorthToday,
+      dateOfBirth,
+      retirementAge: retirement?.retirement_age ?? 65,
+      monthlySavings: retirement?.monthly_savings ?? monthlySavingsDefault,
+      monthlySpending: (retirement?.monthly_retirement_spending ?? 5000) * styleMultiplier,
+      annualGrowthRate: retirement?.assumed_growth_rate ?? 7,
+    });
+  }, [dateOfBirth, netWorthToday, postedTransactions, retirement]);
+
+  const monthChange = changeFromLastMonth(netWorthHistory);
 
   const spendingTransactions = useMemo(
     () =>
-      transactions.filter((transaction) => {
+      postedTransactions.filter((transaction) => {
         const matchesMonth = transaction.date.slice(0, 7) === monthKey(spendingMonth);
-        const matchesAccount = !spendingAccountId || transaction.category_account_id === spendingAccountId;
+        const matchesAccount = !spendingAccountId || transaction.category_account_id === spendingAccountId || transaction.bank_account_id === spendingAccountId;
         return matchesMonth && transaction.type !== 'income' && matchesAccount;
       }),
-    [spendingAccountId, spendingMonth, transactions]
+    [postedTransactions, spendingAccountId, spendingMonth]
   );
 
   const spendingSeries = useMemo(() => {
@@ -455,7 +426,7 @@ export default function DashboardScreen() {
       const date = new Date();
       date.setMonth(date.getMonth() - index);
       const key = monthKey(date);
-      const monthTransactions = transactions.filter((transaction) => transaction.date.slice(0, 7) === key);
+      const monthTransactions = postedTransactions.filter((transaction) => transaction.date.slice(0, 7) === key);
       result.push({
         label: date.toLocaleDateString('en-US', { month: 'short' }),
         income: monthTransactions.filter((transaction) => transaction.type === 'income').reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0),
@@ -463,13 +434,14 @@ export default function DashboardScreen() {
       });
     }
     return result;
-  }, [transactions]);
+  }, [postedTransactions]);
 
-  const rangeIncome = transactions
-    .filter((transaction) => transaction.type === 'income' && transaction.date >= new Date(Date.now() - rangeDays * 86400000).toISOString().slice(0, 10))
+  const rangeStartKey = new Date(Date.now() - (rangeDays ?? 3650) * 86400000).toISOString().slice(0, 10);
+  const rangeIncome = postedTransactions
+    .filter((transaction) => transaction.type === 'income' && transaction.date >= rangeStartKey)
     .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
-  const rangeSpending = transactions
-    .filter((transaction) => transaction.type !== 'income' && transaction.date >= new Date(Date.now() - rangeDays * 86400000).toISOString().slice(0, 10))
+  const rangeSpending = postedTransactions
+    .filter((transaction) => transaction.type !== 'income' && transaction.date >= rangeStartKey)
     .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
   const spendingTotal = spendingTransactions.reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
   const selectedAccountLabel = spendingAccountId
@@ -484,6 +456,16 @@ export default function DashboardScreen() {
     const nextIndex = currentIndex + 1;
     setSpendingAccountId(nextIndex >= accounts.length ? null : accounts[nextIndex].id);
   }
+
+  const renderRangePills = (): React.ReactNode => (
+    <View style={styles.rangePillRow}>
+      {RANGE_OPTIONS.map((option) => (
+        <TouchableOpacity key={option} style={[styles.rangePill, range === option && styles.rangePillActive]} onPress={() => setRange(option)} activeOpacity={0.8}>
+          <Text style={[styles.rangePillText, range === option && styles.rangePillTextActive]}>{option}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
 
   if (loading) {
     return (
@@ -531,7 +513,8 @@ export default function DashboardScreen() {
           {([
             ['netWorth', 'Net Worth'],
             ['spending', 'Spending'],
-            ['income', 'Income & Spending'],
+            ['income', 'Money In/Out'],
+            ['balance', 'Cash Balance'],
           ] as [DashboardMode, string][]).map(([key, label]) => (
             <TouchableOpacity key={key} style={[styles.modeTab, mode === key && styles.modeTabActive]} onPress={() => setMode(key)} activeOpacity={0.85}>
               <Text style={[styles.modeTabText, mode === key && styles.modeTabTextActive]}>{label}</Text>
@@ -546,21 +529,69 @@ export default function DashboardScreen() {
             <>
               <View style={styles.insightHeadingRow}>
                 <View>
-                  <Text style={styles.insightValue}>{totalBalance < 0 ? '-' : ''}{money(totalBalance)}</Text>
-                  <Text style={styles.insightChange}>{netWorthSeries.length > 1 ? `${netWorthSeries[netWorthSeries.length - 1] - netWorthSeries[0] >= 0 ? '+' : '-'}${money(netWorthSeries[netWorthSeries.length - 1] - netWorthSeries[0], 2).replace('$', '')} from selected period` : '+0.0% from last month'}</Text>
+                  <Text style={styles.insightValue}>{netWorthToday < 0 ? '-' : ''}{money(netWorthToday)}</Text>
+                  <Text style={styles.insightChange}>
+                    {monthChange === null
+                      ? 'No change yet'
+                      : `${monthChange >= 0 ? '+' : '-'}${Math.abs(monthChange).toFixed(1)}% from last month`}
+                  </Text>
                 </View>
                 <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
                   <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
                 </TouchableOpacity>
               </View>
-              <View style={styles.rangePillRow}>
-                {RANGE_OPTIONS.map((option) => (
-                  <TouchableOpacity key={option} style={[styles.rangePill, range === option && styles.rangePillActive]} onPress={() => setRange(option)} activeOpacity={0.8}>
-                    <Text style={[styles.rangePillText, range === option && styles.rangePillTextActive]}>{option}</Text>
-                  </TouchableOpacity>
-                ))}
+              {renderRangePills()}
+              {netWorthHistory.length > 1 ? (
+                <NetWorthGraph
+                  data={{
+                    history: netWorthHistory,
+                    projection: projection?.projection ?? ([] as SeriesPoint[]),
+                    needed: projection?.needed ?? ([] as SeriesPoint[]),
+                    retirementDate: projection?.retirementDate ?? null,
+                    retirementAge: projection?.retirementAge ?? null,
+                    todayValue: netWorthToday,
+                  }}
+                  width={chartWidth}
+                  lineColor={CHART_GREEN}
+                  fillColor={CHART_GREEN_FILL}
+                  showProjection={projection !== null}
+                />
+              ) : (
+                <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>Add transactions to see your net worth trend.</Text></View>
+              )}
+            </>
+          )}
+
+          {mode === 'balance' && (
+            <>
+              <View style={styles.insightHeadingRow}>
+                <View>
+                  <Text style={styles.insightValue}>{money(cashToday)}</Text>
+                  <Text style={styles.insightChange}>Total cash across your accounts</Text>
+                </View>
+                <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
+                  <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
+                </TouchableOpacity>
               </View>
-              {netWorthSeries.length > 1 ? <NetWorthChart values={netWorthSeries} width={chartWidth} /> : <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>Add transactions to see your net worth trend.</Text></View>}
+              {renderRangePills()}
+              {cashHistory.length > 1 ? (
+                <NetWorthGraph
+                  data={{
+                    history: cashHistory,
+                    projection: [],
+                    needed: [],
+                    retirementDate: null,
+                    retirementAge: null,
+                    todayValue: cashToday,
+                  }}
+                  width={chartWidth}
+                  lineColor={CHART_BLUE}
+                  fillColor={CHART_BLUE_FILL}
+                  showProjection={false}
+                />
+              ) : (
+                <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No cash activity in this period yet.</Text></View>
+              )}
             </>
           )}
 
@@ -600,7 +631,7 @@ export default function DashboardScreen() {
                   <Text style={styles.summaryRed}>{money(spendingTotal)}</Text>
                 </View>
               </View>
-              {spendingSeries.length > 1 ? <SpendingChart values={spendingSeries} width={chartWidth} /> : <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this month yet.</Text></View>}
+              {spendingSeries.length > 1 ? <SpendingView values={spendingSeries} width={chartWidth} /> : <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this month yet.</Text></View>}
             </>
           )}
 
@@ -613,17 +644,11 @@ export default function DashboardScreen() {
                 </TouchableOpacity>
               </View>
               <View style={styles.legendRow}>
-                <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: COLORS.green }]} /><Text style={styles.legendText}>Income</Text></View>
-                <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: COLORS.red }]} /><Text style={styles.legendText}>Spending</Text></View>
+                <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: CHART_GREEN }]} /><Text style={styles.legendText}>Income</Text></View>
+                <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#f59e0b' }]} /><Text style={styles.legendText}>Spending</Text></View>
               </View>
               <IncomeBars values={incomeBars} width={chartWidth} />
-              <View style={styles.rangePillRow}>
-                {RANGE_OPTIONS.map((option) => (
-                  <TouchableOpacity key={option} style={[styles.rangePill, range === option && styles.rangePillActive]} onPress={() => setRange(option)} activeOpacity={0.8}>
-                    <Text style={[styles.rangePillText, range === option && styles.rangePillTextActive]}>{option}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              {renderRangePills()}
             </>
           )}
         </View>
@@ -632,7 +657,7 @@ export default function DashboardScreen() {
           <SectionHeader title="Recent Transactions" action="View all →" onPress={() => router.push('/(tabs)/transactions')} light={false} />
           {transactions.length > 0 ? transactions.slice(0, 4).map((transaction) => {
             const isIncome = transaction.type === 'income';
-            const accountName = accounts.find((account) => account.id === transaction.category_account_id)?.display_name ?? 'Plaid Saving';
+            const accountName = accounts.find((account) => account.id === (transaction.bank_account_id ?? transaction.category_account_id))?.display_name ?? 'Account';
             return (
               <TouchableOpacity key={transaction.id} style={styles.transactionCard} onPress={() => router.push('/(tabs)/transactions')} activeOpacity={0.85}>
                 <View style={styles.transactionTop}>
@@ -640,7 +665,7 @@ export default function DashboardScreen() {
                     <Text style={styles.transactionName} numberOfLines={1}>{transaction.description || 'Transaction'}</Text>
                     <Text style={styles.transactionMeta}>{formatDate(transaction.date)} · {accountName}</Text>
                   </View>
-                  <Text style={[styles.transactionAmount, { color: isIncome ? COLORS.green : COLORS.red }]}>{isIncome ? '+' : '-'}{money(transaction.amount)}</Text>
+                  <Text style={[styles.transactionAmount, { color: isIncome ? CHART_GREEN : COLORS.red }]}>{isIncome ? '+' : '-'}{money(transaction.amount)}</Text>
                 </View>
                 <View style={styles.transactionBottom}>
                   <View style={styles.categorySelect}>
@@ -732,7 +757,7 @@ export default function DashboardScreen() {
           <SectionHeader title="Calendar" action="View all →" onPress={() => undefined} />
           <View style={styles.calendarDateRow}>
             <ChevronLeft size={16} color={COLORS.text} />
-            <View><Text style={styles.todayLabel}>TODAY</Text><Text style={styles.calendarDate}>Thursday, November 5</Text></View>
+            <View><Text style={styles.todayLabel}>TODAY</Text><Text style={styles.calendarDate}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text></View>
             <ChevronRight size={16} color={COLORS.text} />
           </View>
           <CalendarAction icon={<Utensils size={18} color={COLORS.text} />} label="Plan a meal" empty="No meals" />
@@ -741,6 +766,39 @@ export default function DashboardScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function SpendingView({ values, width }: { values: number[]; width: number }) {
+  const height = 190;
+  const max = Math.max(...values, 1);
+  const stepWidth = width / Math.max(values.length - 1, 1);
+  const points: string[] = [];
+  values.forEach((value, index) => {
+    const x = index * stepWidth;
+    const y = height - (value / max) * (height - 20) - 8;
+    if (index === 0) {
+      points.push(`${x},${y}`);
+    } else {
+      const previous = points[points.length - 1].split(',');
+      points.push(`${x},${Number(previous[1])}`);
+      points.push(`${x},${y}`);
+    }
+  });
+  const areaPoints = [`0,${height}`, ...points, `${width},${height}`].join(' ');
+
+  return (
+    <View style={styles.chartRow}>
+      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+        <Polygon points={areaPoints} fill="rgba(245, 158, 11, 0.16)" />
+        <Polyline points={points.join(' ')} fill="none" stroke="#f59e0b" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+      </Svg>
+      <View style={styles.spendingAxisLabels}>
+        <Text style={styles.chartAxisLabel}>{money(max, 0)}</Text>
+        <Text style={styles.chartAxisLabel}>{money(max / 2, 0)}</Text>
+        <Text style={styles.chartAxisLabel}>$0</Text>
+      </View>
+    </View>
   );
 }
 
@@ -793,27 +851,27 @@ const styles = StyleSheet.create({
   notificationDot: { position: 'absolute', top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  modeTabs: { flexDirection: 'row', gap: 6, marginBottom: 14 },
+  modeTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
   modeTab: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 15, backgroundColor: COLORS.blueDark },
   modeTabActive: { backgroundColor: COLORS.blue },
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.white },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold' },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
-  insightCard: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 22, borderRadius: 38, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2 },
-  insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  insightCard: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2 },
+  insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },
   insightChange: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
   viewDetails: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
   arrowText: { fontSize: 15 },
-  rangePillRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4, marginBottom: 12, borderRadius: 18, backgroundColor: '#eef0f2' },
-  rangePill: { minWidth: 34, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'center', borderRadius: 14 },
+  rangePillRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4, marginBottom: 10, borderRadius: 18, backgroundColor: '#eef0f2' },
+  rangePill: { minWidth: 30, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', borderRadius: 14 },
   rangePillActive: { backgroundColor: COLORS.white, shadowColor: '#85909c', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  rangePillText: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.text },
+  rangePillText: { fontFamily: 'Nunito-Regular', fontSize: 10, color: COLORS.text },
   rangePillTextActive: { fontFamily: 'Nunito-SemiBold' },
   chartRow: { flexDirection: 'row', alignItems: 'stretch', marginTop: 2 },
-  chartYAxis: { width: 34, height: 185, justifyContent: 'space-between', paddingVertical: 2 },
   chartAxisLabel: { fontFamily: 'Nunito-Regular', fontSize: 10, color: COLORS.muted },
-  chartEmpty: { minHeight: 220, alignItems: 'center', justifyContent: 'center' },
+  spendingAxisLabels: { position: 'absolute', top: 0, right: 4, alignItems: 'flex-end' },
+  chartEmpty: { minHeight: 200, alignItems: 'center', justifyContent: 'center' },
   chartEmptyText: { fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.lightMuted },
   filterRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
   filterButton: { minHeight: 38, flex: 1, paddingHorizontal: 8, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
