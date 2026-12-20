@@ -505,27 +505,27 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={[styles.header, width >= 900 && styles.headerWide]}>
+        <View>
+          <Text style={styles.brandTop}>FIRST</Text>
+          <Text style={styles.brandBottom}>SAVVY</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
+            <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
+            {Object.values(pendingByChild).some((count) => count > 0) && <View style={styles.notificationDot} />}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerAvatar} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
+            <Text style={styles.headerAvatarText}>{initials(displayName)}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, width >= 900 && styles.contentWide]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={COLORS.blue} />}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.brandTop}>FIRST</Text>
-            <Text style={styles.brandBottom}>SAVVY</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
-              <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
-              {Object.values(pendingByChild).some((count) => count > 0) && <View style={styles.notificationDot} />}
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.headerAvatar} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-              <Text style={styles.headerAvatarText}>{initials(displayName)}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
 
         <View style={styles.modeTabs}>
           {([
@@ -778,13 +778,14 @@ function CalendarAction({ icon, label, empty }: CalendarActionProps) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36 },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 36 },
   contentWide: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   emptyCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background, padding: 32 },
   emptyTitle: { marginTop: 14, fontFamily: 'Nunito-Bold', fontSize: 21, color: COLORS.text },
   emptyText: { marginTop: 8, fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 21, textAlign: 'center', color: COLORS.muted },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: COLORS.background, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  headerWide: { width: '100%', maxWidth: 792, alignSelf: 'center' },
   brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
