@@ -20,27 +20,37 @@ import {
   Bell,
   Briefcase,
   CalendarDays,
+  Car,
   CarFront,
   Check,
+  Circle as CircleIcon,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
+  Gift,
   HeartPulse,
   Home,
   Landmark,
+  Laptop,
   Monitor,
+  Package,
+  Phone,
+  Pizza,
   Plane,
   Plus,
   Salad,
   ShoppingBag,
+  ShoppingCart,
   Sparkles,
   Split,
   Star,
   StickyNote,
+  TrendingUp,
   Tag,
   Target,
   Utensils,
+  Wallet,
   X,
   Zap,
 } from 'lucide-react-native';
@@ -70,6 +80,7 @@ interface Account extends AccountLike {
   current_balance: number | string | null;
   include_in_cash_balance: boolean | null;
   color: string | null;
+  icon: string | null;
 }
 
 interface Transaction extends TxLike {
@@ -186,13 +197,35 @@ const CATEGORY_TINTS = [
   { bg: '#e8edf2', fg: '#43566b' },
 ];
 
-function categoryTint(name: string): { bg: string; fg: string } {
+function categoryTint(category: Pick<Account, 'display_name' | 'color'>): { bg: string; fg: string } {
+  if (category.color) {
+    const normalizedColor = category.color.trim();
+    if (/^#[0-9a-f]{6}$/i.test(normalizedColor)) return { bg: `${normalizedColor}20`, fg: normalizedColor };
+  }
   let hash = 0;
-  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) % 9973;
+  for (let i = 0; i < category.display_name.length; i += 1) hash = (hash * 31 + category.display_name.charCodeAt(i)) % 9973;
   return CATEGORY_TINTS[hash % CATEGORY_TINTS.length];
 }
 
-function getCategoryIcon(name: string): typeof CarFront {
+function getCategoryIcon(iconName: string | null, name: string): typeof CarFront {
+  const iconMap: Record<string, typeof CarFront> = {
+    Briefcase,
+    Car,
+    Circle: CircleIcon,
+    Gift,
+    Laptop,
+    Package,
+    Phone,
+    Pizza,
+    Salad,
+    ShoppingBag,
+    ShoppingCart,
+    Sparkles,
+    TrendingUp,
+    Utensils,
+    Wallet,
+  };
+  if (iconName && iconMap[iconName]) return iconMap[iconName];
   const normalized = name.toLowerCase();
   if (normalized.includes('salary') || normalized.includes('income') || normalized.includes('paycheck') || normalized.includes('business')) return Briefcase;
   if (normalized.includes('grocer') || normalized.includes('food') || normalized.includes('meal')) return Salad;
@@ -353,7 +386,7 @@ export default function DashboardScreen() {
       const [accountResult, txResult, queueResult, childResult, budgetResult, settingsResult, retirementResult] = await Promise.all([
         supabase
           .from('user_chart_of_accounts')
-          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color')
+          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color, icon')
           .eq('profile_id', profileId)
           .eq('is_active', true)
           .order('current_balance', { ascending: false, nullsFirst: false })
@@ -858,15 +891,17 @@ export default function DashboardScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <SectionHeader title={needsCategorizeCount > 0 ? 'Transactions to Post' : 'Transactions to Post'} action="View all →" onPress={() => router.push('/(tabs)/transactions')} />
+        <View style={styles.queueSection}>
+          <View style={styles.queueHeader}>
+            <SectionHeader title="Recent Transactions" action="View all →" onPress={() => router.push('/(tabs)/transactions')} />
+          </View>
           <View style={styles.queueCard}>
             {queue.length > 0 ? queue.map((transaction, index) => {
               const isIncome = transaction.type === 'income';
-              const category = queueCategories.find((item) => item.id === transaction.category_account_id) ?? null;
+              const category = accounts.find((item) => item.id === transaction.category_account_id) ?? null;
               const categoryName = category?.display_name ?? '';
-              const tint = category ? categoryTint(categoryName) : null;
-              const CategoryIcon = category ? getCategoryIcon(categoryName) : Tag;
+              const tint = category ? categoryTint(category) : null;
+              const CategoryIcon = category ? getCategoryIcon(category.icon, categoryName) : Tag;
               return (
                 <View key={transaction.id} style={[styles.queueRowWrap, index > 0 && styles.queueDivider]}>
                   <TouchableOpacity
@@ -1008,8 +1043,8 @@ export default function DashboardScreen() {
                       : pickerTarget?.kind === 'split' && pickerTarget.splitIndex !== undefined
                         ? splitCategoryIds[pickerTarget.splitIndex] === category.id
                         : false;
-                const Icon = getCategoryIcon(category.display_name);
-                const tint = categoryTint(category.display_name);
+                const Icon = getCategoryIcon(category.icon, category.display_name);
+                const tint = categoryTint(category);
                 return (
                   <TouchableOpacity
                     key={category.id}
@@ -1093,8 +1128,8 @@ export default function DashboardScreen() {
                       splits.map((row, index) => {
                         const category = queueCategories.find((item) => item.id === row.categoryId);
                         const name = category?.display_name ?? 'Choose category';
-                        const Icon = category ? getCategoryIcon(name) : Tag;
-                        const tint = category ? categoryTint(name) : null;
+                        const Icon = category ? getCategoryIcon(category.icon, name) : Tag;
+                        const tint = category ? categoryTint(category) : null;
                         return (
                           <TouchableOpacity
                             key={index}
@@ -1123,10 +1158,10 @@ export default function DashboardScreen() {
                         activeOpacity={0.7}
                       >
                         {(() => {
-                          const category = queueCategories.find((item) => item.id === transaction.category_account_id);
+                          const category = accounts.find((item) => item.id === transaction.category_account_id);
                           const name = category?.display_name ?? 'Choose category';
-                          const Icon = category ? getCategoryIcon(name) : Tag;
-                          const tint = category ? categoryTint(name) : null;
+                          const Icon = category ? getCategoryIcon(category.icon, name) : Tag;
+                          const tint = category ? categoryTint(category) : null;
                           return (
                             <View style={[styles.pickerItemIcon, tint ? { backgroundColor: tint.bg } : null]}>
                               <Icon size={16} color={tint ? tint.fg : COLORS.lightMuted} strokeWidth={1.8} />
@@ -1136,7 +1171,7 @@ export default function DashboardScreen() {
                         <Text
                           style={[styles.overlayCategoryText, !transaction.category_account_id && styles.overlayPlaceholder]}
                         >
-                          {queueCategories.find((item) => item.id === transaction.category_account_id)?.display_name ?? 'Choose category'}
+                          {accounts.find((item) => item.id === transaction.category_account_id)?.display_name ?? 'Choose category'}
                         </Text>
                         <ChevronDown size={17} color={COLORS.muted} />
                       </TouchableOpacity>
@@ -1309,7 +1344,9 @@ const styles = StyleSheet.create({
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
   section: { marginTop: 24 },
-  queueCard: { borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  queueSection: { marginTop: 24, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  queueHeader: { paddingHorizontal: 16, paddingTop: 16 },
+  queueCard: { backgroundColor: COLORS.white, overflow: 'hidden' },
   queueRowWrap: { paddingHorizontal: 12 },
   queueDivider: { borderTopWidth: 1, borderTopColor: COLORS.border },
   queueRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11 },
