@@ -22,23 +22,22 @@
   - Accents: bright sky-blue, teal, coral, pale blue.
   - Smaller text, compact spacing, rounded buttons, circular icons, narrow mobile proportions.
   - Section order: net worth card, spending/income summaries, recent activity, budget progress, goals & planning, household/family, calendar.
-- **Card treatment inconsistency (user spotted):** Recent Transactions card has a clearly visible thin gray-blue outline (tighter corners) vs. the Net Worth card's floating-panel style (subtle shadow, larger radius, no obvious outline). Recommended direction: shared subtle outline + shadow on both, keeping the Net Worth card visually larger as the main feature; alternative is both floating. Not yet applied — pending user choice.
+- **Card treatment standard (decided):** subtle outline + soft shadow is the app-wide standard for all normal cards (consistent border color, shadow strength, rounded corners; larger cards may use larger radius). Special/exceptional treatments only for clear-purpose cases: colored budget/progress cards, warning/status cards, empty-state panels, modal controls/form fields, and the main Net Worth card (larger/more spacious but still standard outline+shadow). Resolves the prior Transactions-vs-Net-Worth inconsistency; not yet applied to existing cards.
 - **Net worth card (Wealthfront-inspired direction):**
   - Answers "how am I doing for retirement?" first, balance history second.
   - Age-based timeline from earliest real financial date to Age 90; Today placed by age via saved birth date (defaults to middle if missing); no flat zero lead-in.
   - Projection: contributions + growth before retirement; after retirement contributions stop, withdrawals rise with inflation, more conservative returns — curve peaks at retirement then declines, never below zero.
-  - Single shared vertical scale across both halves; dashed Today line across full chart with labeled current net worth; even dollar gridlines; darker/thicker retirement-age marker; bottom labels flush to axis; touch scrub to reveal age/date/value.
-  - Planned refinement: add one extra horizontal gridline on the Projected side at the projected value at the retirement-age marker, with dollar label at the right edge; remove the "Projected" text heading for now. Keep separate Actual/Projected scales, Today line as the only shared line, and projected shading.
+  - Single shared vertical scale; dashed Today line with labeled current net worth; even dollar gridlines; darker/thicker retirement-age marker; touch scrub to reveal age/date/value.
+  - Planned refinement: extra horizontal gridline on the Projected side at the projected value at the retirement-age marker, with dollar label at the right edge; "Projected" text heading removed for now.
   - Range pills removed from Net Worth view only; still shown on Spending, Money In/Out, Cash Balance tabs.
-  - "Adjust plan" action opens retirement assumptions in a separate view; keep retirement projection inside Net Worth view, no separate retirement screen.
+  - "Adjust plan" opens retirement assumptions in a separate view; retirement projection stays inside Net Worth view.
 - **Bottom navigation:** white bar, compact height, distinct selected/unselected states; wired to existing screens (accounts, transactions, family members, rewards, dashboard).
-- **Profiles canvas design (from screenshot):** node-based family canvas — white header with Savvy logo and "Profiles" title; grid/web view controls and Household Settings; dotted-background canvas; central household card for parents; connected child cards with photo, name, role label, star balance; pale blue connection lines; "Add Profile" node; zoom controls.
+- **Profiles canvas design:** node-based family canvas — white header with Savvy logo and "Profiles" title; grid/web view controls and Household Settings; dotted-background canvas; central household card for parents; connected child cards with photo, name, role label, star balance; pale blue connection lines; "Add Profile" node; zoom controls.
 - **Profiles canvas interaction (decided):** automatic arrangement only — no manual dragging or position-saving on mobile.
   - Household center; children in balanced row below; other adults/invitations left; businesses above; Add Profile right.
   - Shared branch connections; dashed lines for invitations; ownership percentages visible.
   - One-finger panning, pinch-to-zoom, zoom controls, optional Rearrange button; layout recalculates only on family data changes.
   - Leave existing saved-position records untouched so the web app is unaffected.
-- Open decision: whether the Profiles canvas replaces the Contacts/Kids bottom-nav screen or is a separate destination.
 
 ## Decisions, constraints & rationale
 
@@ -56,7 +55,6 @@
 
 - Assumed: dashboard design is the shared visual system for remaining screens; unknown whether other screens get their own designs or inherit dashboard components.
 - Unknown: whether child-facing designs differ significantly in navigation structure.
-- Awaiting user decision: card treatment — shared subtle outline+shadow vs. both floating (from Transactions vs. Net Worth card comparison).
 - Awaiting user decision: Profiles canvas as replacement for Contacts/Kids tab vs. separate screen (blocking build).
 - Net worth card: retirement data sources/assumptions not fully defined — confirm where projected-at-retirement, target, and plan-status values come from (existing backend data vs. new calculation); current projection uses client-side assumptions.
 - Birth date must be saved in settings for age-based Today placement; otherwise Today defaults to chart middle — may need a prompt/fallback UX.
@@ -64,3 +62,4 @@
 - Awaiting web app source files (secrets excluded) so Profiles/workspace behavior can be ported accurately.
 - Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix and verify mobile flow.
 - Open: whether the removed "Projected" heading returns later or is dropped permanently; confirm final chart label set after user reviews the new retirement-value line.
+- Open: when to retroactively apply the standard card treatment to the existing Recent Transactions and Net Worth cards.
