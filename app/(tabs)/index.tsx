@@ -784,7 +784,7 @@ const styles = StyleSheet.create({
   emptyCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background, padding: 32 },
   emptyTitle: { marginTop: 14, fontFamily: 'Nunito-Bold', fontSize: 21, color: COLORS.text },
   emptyText: { marginTop: 8, fontFamily: 'Inter-Regular', fontSize: 14, lineHeight: 21, textAlign: 'center', color: COLORS.muted },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: COLORS.background, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: COLORS.background },
   headerWide: { width: '100%', maxWidth: 792, alignSelf: 'center' },
   brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
