@@ -588,7 +588,6 @@ export default function DashboardScreen() {
                   data={{
                     history: netWorthHistory,
                     projection: projection?.projection ?? ([] as SeriesPoint[]),
-                    needed: projection?.needed ?? ([] as SeriesPoint[]),
                     retirementDate: projection?.retirementDate ?? null,
                     retirementAge: projection?.retirementAge ?? null,
                     todayValue: netWorthToday,
@@ -621,7 +620,6 @@ export default function DashboardScreen() {
                   data={{
                     history: cashHistory,
                     projection: [],
-                    needed: [],
                     retirementDate: null,
                     retirementAge: null,
                     todayValue: cashToday,
