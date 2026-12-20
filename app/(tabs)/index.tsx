@@ -896,14 +896,14 @@ export default function DashboardScreen() {
             <SectionHeader title="Recent Transactions" action="View all →" onPress={() => router.push('/(tabs)/transactions')} />
           </View>
           <View style={styles.queueCard}>
-            {queue.length > 0 ? queue.map((transaction, index) => {
+            {queue.length > 0 ? queue.slice(0, 5).map((transaction) => {
               const isIncome = transaction.type === 'income';
               const category = accounts.find((item) => item.id === transaction.category_account_id) ?? null;
               const categoryName = category?.display_name ?? '';
               const tint = category ? categoryTint(category) : null;
               const CategoryIcon = category ? getCategoryIcon(category.icon, categoryName) : Tag;
               return (
-                <View key={transaction.id} style={[styles.queueRowWrap, index > 0 && styles.queueDivider]}>
+                <View key={transaction.id} style={styles.queueRowWrap}>
                   <TouchableOpacity
                     style={styles.queueRow}
                     onPress={() => { setOverlayTransaction(transaction); setOverlayNotes(transaction.notes ?? ''); }}
@@ -923,7 +923,7 @@ export default function DashboardScreen() {
                     <View style={styles.queueRight}>
                       <Text style={[styles.queueAmount, { color: isIncome ? CHART_GREEN : COLORS.text }]}>{isIncome ? '+' : '-'}{money(transaction.amount)}</Text>
                       <TouchableOpacity
-                        style={[styles.postButton, !transaction.category_account_id && styles.postButtonDisabled, postingId === transaction.id && styles.postButtonPosting]}
+                        style={[styles.postButton, postingId === transaction.id && styles.postButtonPosting]}
                         disabled={!transaction.category_account_id || postingId !== null}
                         onPress={() => void postTransaction(transaction, false)}
                         activeOpacity={0.8}
@@ -1345,22 +1345,20 @@ const styles = StyleSheet.create({
   legendText: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
   section: { marginTop: 24 },
   queueSection: { marginTop: 24, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
-  queueHeader: { paddingHorizontal: 16, paddingTop: 16 },
+  queueHeader: { paddingHorizontal: 16, paddingTop: 12 },
   queueCard: { backgroundColor: COLORS.white, overflow: 'hidden' },
-  queueRowWrap: { paddingHorizontal: 12 },
-  queueDivider: { borderTopWidth: 1, borderTopColor: COLORS.border },
-  queueRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11 },
-  queueCategoryIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  queueRowWrap: { paddingHorizontal: 10 },
+  queueRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7 },
+  queueCategoryIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   queueCategoryIconEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#a9b7c4' },
   queueCopy: { flex: 1, minWidth: 0 },
   queueName: { fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
   queueMeta: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 11.5, color: COLORS.muted },
-  queueRight: { alignItems: 'flex-end', gap: 4 },
+  queueRight: { alignItems: 'flex-end', gap: 1 },
   queueAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 13.5 },
-  postButton: { minWidth: 52, minHeight: 26, paddingHorizontal: 12, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  postButtonDisabled: { backgroundColor: '#e6ebf0' },
+  postButton: { minHeight: 21, paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' },
   postButtonPosting: { opacity: 0.6 },
-  postButtonText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.white },
+  postButtonText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.blue },
   postButtonTextDisabled: { color: COLORS.lightMuted },
   queueEmpty: { paddingVertical: 24, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(16, 24, 39, 0.45)', justifyContent: 'flex-end' },
