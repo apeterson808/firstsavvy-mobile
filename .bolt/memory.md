@@ -24,9 +24,10 @@
   - Section order: net worth card, spending/income summaries, recent activity, budget progress, goals & planning, household/family, calendar.
 - **Net worth card (Wealthfront-inspired direction):**
   - Answers "how am I doing for retirement?" first, balance history second.
-  - Implemented chart: age-based timeline from earliest real financial date (earliest posted transaction or asset `start_date`/`purchase_date`) to Age 90; Today placed by age via saved birth date (defaults to middle if missing); no flat zero lead-in.
+  - Age-based timeline from earliest real financial date to Age 90; Today placed by age via saved birth date (defaults to middle if missing); no flat zero lead-in.
   - Projection: contributions + growth before retirement; after retirement contributions stop, withdrawals rise with inflation, more conservative returns — curve peaks at retirement then declines, never below zero.
-  - Single shared vertical scale across both halves; dashed Today line across full chart with labeled current net worth; even dollar gridlines from that baseline; darker/thicker retirement-age marker; bottom labels (earliest date, retirement age, Age 90) flush to axis; touch scrub to reveal age/date/value.
+  - Single shared vertical scale across both halves; dashed Today line across full chart with labeled current net worth; even dollar gridlines; darker/thicker retirement-age marker; bottom labels flush to axis; touch scrub to reveal age/date/value.
+  - Planned refinement: add one extra horizontal gridline on the Projected side at the projected value at the retirement-age marker, with dollar label at the right edge; remove the "Projected" text heading for now. Keep separate Actual/Projected scales, Today line as the only shared line, and projected shading.
   - Range pills (MTD/30D/etc.) removed from Net Worth view only; still shown on Spending, Money In/Out, Cash Balance tabs.
   - "Adjust plan" action opens retirement assumptions in a separate view; keep retirement projection inside Net Worth view, no separate retirement screen.
 - **Bottom navigation:** white bar, compact height, distinct selected/unselected states; wired to existing screens (accounts, transactions, family members, rewards, dashboard).
@@ -48,7 +49,7 @@
 - Deployed child-data Supabase function; registered as protected (signed-in access only).
 - Auth model: parent sign-in via email/password plus Google OAuth; child login via username/PIN, kept separate. No credentials stored in memory or accepted via chat (screenshots, sanitized exports, project sharing, or fake-data accounts instead).
 - Google OAuth configured on the shared Supabase project; "Continue with Google" on parent login screen only; session-based routing to dashboard.
-- Google OAuth cannot complete inside the Bolt embedded preview ("Supabase refused to connect"); test on the published site in a separate tab.
+- Google OAuth cannot complete inside the Bolt embedded preview; test on the published site in a separate tab.
 - Pending fix (plan mode, not applied): correct web sign-in redirect so Google returns to the app's real public login address instead of the preview frame; then verify mobile return path and success/cancel flows.
 - Sharing web app context (agreed): attach/copy web app source files (secrets excluded) into this project; reuse existing Supabase profiles/memberships/invitations behavior instead of a second system; keep Contacts separate from financial profiles; keep the two Bolt projects separate (web stays source of truth; mobile receives matching screens). Profiles/workspace screens prioritized if full source is too large.
 - Net worth chart rewrite completed (age-based timeline, two-phase projection, unified gridlines); typecheck and web build passed; chart-only, no database changes.
@@ -62,5 +63,5 @@
 - Birth date must be saved in settings for age-based Today placement; otherwise Today defaults to chart middle — may need a prompt/fallback UX.
 - Awaiting designs/screenshots or source for accounts, transactions, rewards, kids, and child view; also for Profiles invitation/co-owner/settings and empty states.
 - Awaiting web app source files (secrets excluded) so Profiles/workspace behavior can be ported accurately.
-- Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix (Plan → Build) and verify mobile flow.
-- Open: which refinements to make after the initial close copy is approved.
+- Open: confirm Google sign-in works on the published site; if not, apply the pending redirect fix and verify mobile flow.
+- Open: whether the removed "Projected" heading returns later or is dropped permanently; confirm final chart label set after user reviews the new retirement-value line.
