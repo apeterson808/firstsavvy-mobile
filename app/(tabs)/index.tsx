@@ -172,12 +172,15 @@ function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
   const indicatorX = useSharedValue(0);
   const activeIndex = Math.max(0, CHART_MODE_OPTIONS.findIndex((option) => option.key === mode));
 
+  const segmentWidth = bannerWidth / CHART_MODE_OPTIONS.length;
+  const indicatorWidth = segmentWidth * 0.42;
+
   useEffect(() => {
-    indicatorX.value = withTiming(activeIndex * (bannerWidth / CHART_MODE_OPTIONS.length), { duration: 220 });
-  }, [activeIndex, bannerWidth, indicatorX]);
+    indicatorX.value = withTiming(activeIndex * segmentWidth + (segmentWidth - indicatorWidth) / 2, { duration: 220 });
+  }, [activeIndex, indicatorWidth, indicatorX, segmentWidth]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
-    width: bannerWidth / CHART_MODE_OPTIONS.length,
+    width: indicatorWidth,
     transform: [{ translateX: indicatorX.value }],
   }));
 
@@ -890,12 +893,12 @@ const styles = StyleSheet.create({
   notificationDot: { position: 'absolute', top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: '#eef0f2', borderTopLeftRadius: 30, borderTopRightRadius: 30 },
-  modeTabs: { minHeight: 48, flexDirection: 'row' },
-  modeTabIndicator: { position: 'absolute', top: 5, bottom: 5, left: 0, borderRadius: 14, backgroundColor: COLORS.blue, shadowColor: '#4b8db5', shadowOpacity: 0.16, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  modeTab: { flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 7, alignItems: 'center', justifyContent: 'center' },
+  modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: COLORS.panel, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
+  modeTabs: { minHeight: 44, flexDirection: 'row' },
+  modeTabIndicator: { position: 'absolute', bottom: 0, left: 0, height: 3, borderRadius: 2, backgroundColor: COLORS.blue },
+  modeTab: { flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted, textAlign: 'center' },
-  modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.white },
+  modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
   insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },

@@ -205,8 +205,9 @@ function niceStep(raw: number): number {
 function formatTick(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
-  if (abs >= 1000) return `${sign}$${Math.round(abs / 1000)}K`;
-  return `${sign}$${Math.round(abs)}`;
+  if (abs >= 1000000) return `${sign}${(abs / 1000000).toFixed(abs >= 10000000 ? 0 : 1)}M`;
+  if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(abs >= 100000 ? 0 : 1)}K`;
+  return `${sign}${Math.round(abs)}`;
 }
 
 function formatMonthYear(dateKeyStr: string): string {
