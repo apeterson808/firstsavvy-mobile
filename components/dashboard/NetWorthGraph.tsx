@@ -44,7 +44,7 @@ const PLOT_BOTTOM_GAP = 26;
 const MIN_RANGE = 20000;
 const PLOT_LEFT = 2;
 const PLOT_RIGHT = 4;
-const RETIREMENT_LINE = '#94a3b8';
+const RETIREMENT_LINE = '#cbd5e1';
 
 export function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -294,8 +294,9 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
   const historyTop = today + TODAY_VERTICAL_POSITION * historySpan;
   const yForHistory = (value: number): number => PLOT_TOP + ((historyTop - value) / historySpan) * plotHeight;
 
+  const projectionFloor = hasProjection ? Math.min(Math.min(...projectionValues), 0) : 0;
   const projectionAbove = hasProjection ? Math.max(Math.max(...projectionValues) - today, 0) : historyAbove;
-  const projectionBelow = hasProjection ? Math.max(today - Math.min(...projectionValues), 0) : historyBelow;
+  const projectionBelow = hasProjection ? Math.max(today - projectionFloor, 0) : historyBelow;
   const projectionSpan = Math.max(
     projectionAbove / TODAY_VERTICAL_POSITION,
     projectionBelow / (1 - TODAY_VERTICAL_POSITION),
@@ -335,7 +336,10 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
     const aboveValue = today + projectionStep * index;
     const belowValue = today - projectionStep * index;
     if (yForProjection(aboveValue) >= PLOT_TOP + 14) projectionGridValues.push(aboveValue);
-    if (yForProjection(belowValue) <= bottomY - 12) projectionGridValues.push(belowValue);
+    if (belowValue >= projectionFloor && yForProjection(belowValue) <= bottomY - 12) projectionGridValues.push(belowValue);
+  }
+  if (projectionFloor < today && yForProjection(projectionFloor) <= bottomY && !projectionGridValues.includes(projectionFloor)) {
+    projectionGridValues.push(projectionFloor);
   }
   const hasRetirementGridline = retirementValue !== null && projectionGridValues.every((value) => Math.abs(value - retirementValue) > projectionStep * 0.15);
 
@@ -388,11 +392,14 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
           <Polyline points={projectionPoints.join(' ')} fill="none" stroke={CHART_GREEN} strokeWidth={2.5} strokeDasharray="7 5" />
         )}
         <Polyline points={historyPoints.join(' ')} fill="none" stroke={lineColor} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-        <Line x1={todayX} y1={PLOT_TOP} x2={todayX} y2={bottomY} stroke={COLORS.lightMuted} strokeWidth={1} strokeDasharray="3 3" />
-        {retirementX !== null && data.retirementAge !== null && retirementX > todayX + 8 && retirementX < width - PLOT_RIGHT && (
-          <Line x1={retirementX} y1={PLOT_TOP} x2={retirementX} y2={bottomY} stroke={RETIREMENT_LINE} strokeWidth={1.5} strokeDasharray="5 4" />
+        <Line x1={todayX} y1={PLOT_TOP} x2={todayX} y2={bottomY} stroke={COLORS.blueDark} strokeWidth={1.5} strokeDasharray="4 3" />
+        {retirementX !== null && data.retirementAge !== null && retirementValue !== null && retirementX > todayX + 8 && retirementX < width - PLOT_RIGHT && (
+          <Line x1={retirementX} y1={PLOT_TOP} x2={retirementX} y2={bottomY} stroke={RETIREMENT_LINE} strokeWidth={1} strokeDasharray="3 5" />
         )}
         <Circle cx={todayX} cy={todayY} r={4.5} fill={lineColor} stroke={COLORS.white} strokeWidth={2} />
+        {retirementX !== null && data.retirementAge !== null && retirementValue !== null && retirementX > todayX + 8 && retirementX < width - PLOT_RIGHT && (
+          <Circle cx={retirementX} cy={yForProjection(retirementValue)} r={4.5} fill={CHART_GREEN} stroke={COLORS.white} strokeWidth={2} />
+        )}
         <SvgText x={PLOT_LEFT} y={PLOT_TOP - 3} fontSize={9} fill={COLORS.muted}>
           Actual
         </SvgText>
