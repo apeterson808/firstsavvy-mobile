@@ -196,7 +196,7 @@ function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
                 style={[styles.modeTabText, isActive && styles.modeTabTextActive]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.78}
+                minimumFontScale={0.82}
               >
                 {option.label}
               </Text>
@@ -894,10 +894,10 @@ const styles = StyleSheet.create({
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
   modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: COLORS.panel, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
-  modeTabs: { minHeight: 44, flexDirection: 'row' },
-  modeTabIndicator: { position: 'absolute', bottom: 0, left: 0, height: 3, borderRadius: 2, backgroundColor: COLORS.blue },
-  modeTab: { flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
-  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted, textAlign: 'center' },
+  modeTabs: { minHeight: 42, flexDirection: 'row' },
+  modeTabIndicator: { position: 'absolute', bottom: 7, left: 0, height: 2.5, borderRadius: 2, backgroundColor: COLORS.blue },
+  modeTab: { flex: 1, minWidth: 0, paddingHorizontal: 2, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
