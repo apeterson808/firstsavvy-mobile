@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -16,19 +18,31 @@ import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import {
   Bell,
+  Briefcase,
   CalendarDays,
   CarFront,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
+  HeartPulse,
+  Home,
+  Landmark,
   Monitor,
+  Plane,
   Plus,
   Salad,
+  ShoppingBag,
   Sparkles,
+  Split,
   Star,
+  StickyNote,
+  Tag,
   Target,
   Utensils,
+  X,
+  Zap,
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
@@ -68,6 +82,8 @@ interface Transaction extends TxLike {
   bank_account_id: string | null;
   category_account_id: string | null;
   is_transfer_pair: boolean | null;
+  is_split: boolean | null;
+  notes: string | null;
 }
 
 interface Budget {
@@ -160,6 +176,41 @@ function getBudgetIcon(name: string): typeof CarFront {
   if (normalized.includes('food') || normalized.includes('meal')) return Salad;
   if (normalized.includes('insurance') || normalized.includes('car')) return CarFront;
   return Target;
+}
+
+const CATEGORY_TINTS = [
+  { bg: '#e3f3ed', fg: '#2f7d5f' },
+  { bg: '#dcecf5', fg: '#2f6f96' },
+  { bg: '#fdf1dc', fg: '#a06a10' },
+  { bg: '#fdeaea', fg: '#b04a4e' },
+  { bg: '#e8edf2', fg: '#43566b' },
+];
+
+function categoryTint(name: string): { bg: string; fg: string } {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) % 9973;
+  return CATEGORY_TINTS[hash % CATEGORY_TINTS.length];
+}
+
+function getCategoryIcon(name: string): typeof CarFront {
+  const normalized = name.toLowerCase();
+  if (normalized.includes('salary') || normalized.includes('income') || normalized.includes('paycheck') || normalized.includes('business')) return Briefcase;
+  if (normalized.includes('grocer') || normalized.includes('food') || normalized.includes('meal')) return Salad;
+  if (normalized.includes('dining') || normalized.includes('restaurant') || normalized.includes('coffee')) return Utensils;
+  if (normalized.includes('gas') || normalized.includes('car') || normalized.includes('auto') || normalized.includes('insurance')) return CarFront;
+  if (normalized.includes('media') || normalized.includes('internet') || normalized.includes('phone')) return Monitor;
+  if (normalized.includes('utilit') || normalized.includes('electric') || normalized.includes('water')) return Zap;
+  if (normalized.includes('travel') || normalized.includes('flight') || normalized.includes('hotel') || normalized.includes('vacation')) return Plane;
+  if (normalized.includes('health') || normalized.includes('medical') || normalized.includes('fitness')) return HeartPulse;
+  if (normalized.includes('home') || normalized.includes('rent') || normalized.includes('mortgage')) return Home;
+  if (normalized.includes('shop') || normalized.includes('cloth')) return ShoppingBag;
+  return Tag;
+}
+
+interface PickerTarget {
+  kind: 'row' | 'overlay' | 'split';
+  transaction: Transaction;
+  splitIndex?: number;
 }
 
 interface ChartModeBannerProps {
@@ -264,6 +315,15 @@ export default function DashboardScreen() {
   const [spendingMonth, setSpendingMonth] = useState<Date>(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [spendingAccountId, setSpendingAccountId] = useState<string | null>(null);
   const [comparisonIsAverage, setComparisonIsAverage] = useState(true);
+  const [queue, setQueue] = useState<Transaction[]>([]);
+  const [postingId, setPostingId] = useState<string | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
+  const [splitCategoryIds, setSplitCategoryIds] = useState<(string | null)[]>([]);
+  const [splitAmounts, setSplitAmounts] = useState<string[]>(['']);
+  const [splitSaving, setSplitSaving] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [overlayTransaction, setOverlayTransaction] = useState<Transaction | null>(null);
+  const [overlayNotes, setOverlayNotes] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -290,7 +350,7 @@ export default function DashboardScreen() {
     const historyStartKey = historyStart.toISOString().slice(0, 10);
 
     try {
-      const [accountResult, txResult, childResult, budgetResult, settingsResult, retirementResult] = await Promise.all([
+      const [accountResult, txResult, queueResult, childResult, budgetResult, settingsResult, retirementResult] = await Promise.all([
         supabase
           .from('user_chart_of_accounts')
           .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color')
@@ -300,13 +360,21 @@ export default function DashboardScreen() {
           .limit(200),
         supabase
           .from('transactions')
-          .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair')
+          .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair, is_split, notes')
           .eq('profile_id', profileId)
           .eq('status', 'posted')
           .neq('type', 'transfer')
           .gte('date', historyStartKey)
           .order('date', { ascending: false })
           .limit(10000),
+        supabase
+          .from('transactions')
+          .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair, is_split, notes')
+          .eq('profile_id', profileId)
+          .eq('status', 'pending')
+          .neq('type', 'transfer')
+          .order('date', { ascending: false })
+          .limit(100),
         supabase
           .from('child_profiles')
           .select('id, display_name, child_name, stars_balance, avatar_url, family_role')
@@ -323,8 +391,11 @@ export default function DashboardScreen() {
       ]);
 
       const firstError =
-        accountResult.error ?? txResult.error ?? childResult.error ?? budgetResult.error ?? settingsResult.error ?? retirementResult.error;
+        accountResult.error ?? txResult.error ?? queueResult.error ?? childResult.error ?? budgetResult.error ?? settingsResult.error ?? retirementResult.error;
       if (firstError) throw firstError;
+
+      const loadedQueue = ((queueResult.data ?? []) as Transaction[]).filter((transaction) => !transaction.is_transfer_pair);
+      setQueue(loadedQueue);
 
       const loadedAccounts = (accountResult.data ?? []) as Account[];
       const loadedTransactions = (txResult.data ?? []) as Transaction[];
@@ -407,13 +478,17 @@ export default function DashboardScreen() {
     [cashAccounts]
   );
 
-  const postedTransactions = useMemo(
+  const postedTransactions = transactions;
+
+  const queueCategories = useMemo(
     () =>
-      transactions.filter(
-        (transaction) => transaction.type !== 'transfer' && !transaction.is_transfer_pair && transaction.status !== 'pending'
-      ),
-    [transactions]
+      accounts
+        .filter((account) => account.class === 'expense' || account.class === 'income')
+        .sort((a, b) => a.display_name.localeCompare(b.display_name)),
+    [accounts]
   );
+
+  const needsCategorizeCount = queue.filter((transaction) => !transaction.category_account_id).length;
 
   const rangeDays = range === 'All' ? null : RANGE_DAYS[range] ?? 365;
 
@@ -509,6 +584,96 @@ export default function DashboardScreen() {
     const currentIndex = spendingAccountId ? accounts.findIndex((account) => account.id === spendingAccountId) : -1;
     const nextIndex = currentIndex + 1;
     setSpendingAccountId(nextIndex >= accounts.length ? null : accounts[nextIndex].id);
+  }
+
+  function accountNameFor(transaction: Transaction): string {
+    return accounts.find((account) => account.id === transaction.bank_account_id)?.display_name ?? 'Account';
+  }
+
+  async function saveNotes(transaction: Transaction, value: string): Promise<void> {
+    setSavingNotes(true);
+    const { error: updateError } = await supabase.from('transactions').update({ notes: value || null }).eq('id', transaction.id);
+    setSavingNotes(false);
+    if (updateError) return;
+    const updated = { ...transaction, notes: value || null };
+    setOverlayTransaction(updated);
+    setQueue((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+  }
+
+  function openSplitEditor(): void {
+    const transaction = overlayTransaction;
+    if (!transaction) return;
+    void (async () => {
+      const { data: splitRows } = await supabase
+        .from('transaction_splits')
+        .select('category_account_id, amount')
+        .eq('transaction_id', transaction.id)
+        .order('created_at');
+      const rows = splitRows ?? [];
+      if (rows.length > 0) {
+        setSplitCategoryIds(rows.map((row: { category_account_id: string | null }) => row.category_account_id));
+        setSplitAmounts(rows.map((row: { amount: string | number }) => String(row.amount)));
+      } else {
+        setSplitCategoryIds(transaction.category_account_id ? [transaction.category_account_id, null] : [null, null]);
+        setSplitAmounts([String(transaction.amount), '']);
+      }
+      setPickerTarget({ kind: 'split', transaction, splitIndex: 0 });
+    })();
+  }
+
+  async function saveSplit(): Promise<void> {
+    const transaction = overlayTransaction;
+    if (!transaction) return;
+    const rows = splitCategoryIds
+      .map((categoryId, index) => ({ categoryId, amount: Number(splitAmounts[index] ?? '') }))
+      .filter((row): row is { categoryId: string; amount: number } => row.categoryId !== null && Number.isFinite(row.amount) && row.amount > 0);
+    if (rows.length === 0) return;
+    const total = rows.reduce((sum, row) => sum + row.amount, 0);
+    if (Math.abs(total - Math.abs(transaction.amount)) > 0.01) return;
+    setSplitSaving(true);
+    const { error: deleteError } = await supabase.from('transaction_splits').delete().eq('transaction_id', transaction.id);
+    if (deleteError) {
+      setSplitSaving(false);
+      return;
+    }
+    const { error: insertError } = await supabase.from('transaction_splits').insert(
+      rows.map((row) => ({
+        transaction_id: transaction.id,
+        profile_id: profileId,
+        category_account_id: row.categoryId,
+        amount: row.amount,
+      }))
+    );
+    setSplitSaving(false);
+    if (insertError) return;
+    await supabase.from('transactions').update({ is_split: true }).eq('id', transaction.id);
+    setQueue((current) => current.map((item) => (item.id === transaction.id ? { ...item, is_split: true } : item)));
+    setPickerTarget(null);
+  }
+
+  async function postTransaction(transaction: Transaction, advance: boolean): Promise<void> {
+    if (!transaction.category_account_id) return;
+    setPostingId(transaction.id);
+    const { error: updateError } = await supabase
+      .from('transactions')
+      .update({ status: 'posted', posted_at: new Date().toISOString(), posted_by: user?.id ?? null })
+      .eq('id', transaction.id);
+    setPostingId(null);
+    if (updateError) return;
+
+    const remaining = queue.filter((item) => item.id !== transaction.id);
+    setQueue(remaining);
+    setOverlayTransaction(null);
+
+    if (advance) {
+      const next = remaining.find((item) => !item.category_account_id) ?? remaining[0];
+      if (next) {
+        setOverlayTransaction(next);
+        setOverlayNotes(next.notes ?? '');
+      } else {
+        setOverlayTransaction(null);
+      }
+    }
   }
 
   const renderRangePills = (): React.ReactNode => (
@@ -693,30 +858,51 @@ export default function DashboardScreen() {
           )}
         </View>
 
-        <View style={styles.blueSection}>
-          <SectionHeader title="Recent Transactions" action="View all →" onPress={() => router.push('/(tabs)/transactions')} light={false} />
-          {transactions.length > 0 ? transactions.slice(0, 4).map((transaction) => {
-            const isIncome = transaction.type === 'income';
-            const accountName = accounts.find((account) => account.id === (transaction.bank_account_id ?? transaction.category_account_id))?.display_name ?? 'Account';
-            return (
-              <TouchableOpacity key={transaction.id} style={styles.transactionCard} onPress={() => router.push('/(tabs)/transactions')} activeOpacity={0.85}>
-                <View style={styles.transactionTop}>
-                  <View style={styles.transactionCopy}>
-                    <Text style={styles.transactionName} numberOfLines={1}>{transaction.description || 'Transaction'}</Text>
-                    <Text style={styles.transactionMeta}>{formatDate(transaction.date)} · {accountName}</Text>
-                  </View>
-                  <Text style={[styles.transactionAmount, { color: isIncome ? CHART_GREEN : COLORS.red }]}>{isIncome ? '+' : '-'}{money(transaction.amount)}</Text>
+        <View style={styles.section}>
+          <SectionHeader title={needsCategorizeCount > 0 ? 'Transactions to Post' : 'Transactions to Post'} action="View all →" onPress={() => router.push('/(tabs)/transactions')} />
+          <View style={styles.queueCard}>
+            {queue.length > 0 ? queue.map((transaction, index) => {
+              const isIncome = transaction.type === 'income';
+              const category = queueCategories.find((item) => item.id === transaction.category_account_id) ?? null;
+              const categoryName = category?.display_name ?? '';
+              const tint = category ? categoryTint(categoryName) : null;
+              const CategoryIcon = category ? getCategoryIcon(categoryName) : Tag;
+              return (
+                <View key={transaction.id} style={[styles.queueRowWrap, index > 0 && styles.queueDivider]}>
+                  <TouchableOpacity
+                    style={styles.queueRow}
+                    onPress={() => { setOverlayTransaction(transaction); setOverlayNotes(transaction.notes ?? ''); }}
+                    activeOpacity={0.7}
+                  >
+                    <TouchableOpacity
+                      style={[styles.queueCategoryIcon, !category && styles.queueCategoryIconEmpty, tint ? { backgroundColor: tint.bg } : null]}
+                      onPress={() => setPickerTarget({ kind: 'row', transaction })}
+                      activeOpacity={0.7}
+                    >
+                      <CategoryIcon size={19} color={tint ? tint.fg : COLORS.lightMuted} strokeWidth={1.8} />
+                    </TouchableOpacity>
+                    <View style={styles.queueCopy}>
+                      <Text style={styles.queueName} numberOfLines={1}>{transaction.description || 'Transaction'}</Text>
+                      <Text style={styles.queueMeta}>{formatDate(transaction.date)} · {accountNameFor(transaction)}</Text>
+                    </View>
+                    <View style={styles.queueRight}>
+                      <Text style={[styles.queueAmount, { color: isIncome ? CHART_GREEN : COLORS.text }]}>{isIncome ? '+' : '-'}{money(transaction.amount)}</Text>
+                      <TouchableOpacity
+                        style={[styles.postButton, !transaction.category_account_id && styles.postButtonDisabled, postingId === transaction.id && styles.postButtonPosting]}
+                        disabled={!transaction.category_account_id || postingId !== null}
+                        onPress={() => void postTransaction(transaction, false)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.postButtonText, !transaction.category_account_id && styles.postButtonTextDisabled]}>
+                          {postingId === transaction.id ? '…' : 'Post'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
                 </View>
-                <View style={styles.transactionBottom}>
-                  <View style={styles.categorySelect}>
-                    <Text style={[styles.categoryText, !transaction.category_account_id && styles.categoryPlaceholder]}>{transaction.category_account_id ? accountName : 'Category'}</Text>
-                    <ChevronDown size={17} color={COLORS.text} />
-                  </View>
-                  <View style={styles.transactionArrow}><Text style={styles.transactionArrowText}>↗</Text></View>
-                </View>
-              </TouchableOpacity>
-            );
-          }) : <Text style={styles.sectionEmptyText}>No recent transactions</Text>}
+              );
+            }) : <Text style={styles.queueEmpty}>You're all caught up. Nothing needs posting.</Text>}
+          </View>
         </View>
 
         <View style={styles.section}>
@@ -805,6 +991,198 @@ export default function DashboardScreen() {
           <CalendarAction icon={<Flag size={18} color={COLORS.text} />} label="Task Manager" empty="No Task" />
         </View>
       </ScrollView>
+
+      <Modal visible={pickerTarget !== null} transparent animationType="fade" onRequestClose={() => setPickerTarget(null)}>
+        <View style={styles.modalBackdrop}>
+          <TouchableOpacity style={styles.modalBackdropTouch} onPress={() => setPickerTarget(null)} activeOpacity={1} />
+          <View style={styles.pickerSheet}>
+            <View style={styles.pickerHandle} />
+            <Text style={styles.pickerTitle}>Choose a category</Text>
+            <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
+              {queueCategories.map((category) => {
+                const selected =
+                  pickerTarget?.kind === 'row'
+                    ? pickerTarget.transaction.category_account_id === category.id
+                    : pickerTarget?.kind === 'overlay'
+                      ? overlayTransaction?.category_account_id === category.id
+                      : pickerTarget?.kind === 'split' && pickerTarget.splitIndex !== undefined
+                        ? splitCategoryIds[pickerTarget.splitIndex] === category.id
+                        : false;
+                const Icon = getCategoryIcon(category.display_name);
+                const tint = categoryTint(category.display_name);
+                return (
+                  <TouchableOpacity
+                    key={category.id}
+                    style={[styles.pickerItem, selected && styles.pickerItemSelected]}
+                    onPress={() => {
+                      const target = pickerTarget;
+                      if (!target) return;
+                      if (target.kind === 'row') {
+                        void (async () => {
+                          const { error: updateError } = await supabase.from('transactions').update({ category_account_id: category.id }).eq('id', target.transaction.id);
+                          if (updateError) return;
+                          setQueue((current) => current.map((item) => (item.id === target.transaction.id ? { ...item, category_account_id: category.id } : item)));
+                        })();
+                        setPickerTarget(null);
+                      } else if (target.kind === 'overlay') {
+                        if (overlayTransaction) {
+                          const updated = { ...overlayTransaction, category_account_id: category.id };
+                          setOverlayTransaction(updated);
+                          setQueue((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+                          void supabase.from('transactions').update({ category_account_id: category.id }).eq('id', updated.id);
+                        }
+                        setPickerTarget(null);
+                      } else if (target.kind === 'split' && target.splitIndex !== undefined) {
+                        setSplitCategoryIds((current) => current.map((value, index) => (index === target.splitIndex ? category.id : value)));
+                        setPickerTarget(null);
+                      }
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.pickerItemIcon, { backgroundColor: tint.bg }]}>
+                      <Icon size={17} color={tint.fg} strokeWidth={1.8} />
+                    </View>
+                    <Text style={styles.pickerItemText}>{category.display_name}</Text>
+                    {selected && <Check size={18} color={COLORS.blue} strokeWidth={2.2} />}
+                  </TouchableOpacity>
+                );
+              })}
+              {pickerTarget?.kind === 'split' && (
+                <TouchableOpacity style={styles.splitSaveButton} onPress={() => void saveSplit()} disabled={splitSaving} activeOpacity={0.8}>
+                  <Text style={styles.splitSaveButtonText}>{splitSaving ? 'Saving…' : 'Save Split'}</Text>
+                </TouchableOpacity>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={overlayTransaction !== null} transparent animationType="slide" onRequestClose={() => setOverlayTransaction(null)}>
+        <View style={styles.modalBackdrop}>
+          <TouchableOpacity style={styles.modalBackdropTouch} onPress={() => setOverlayTransaction(null)} activeOpacity={1} />
+          {overlayTransaction && (
+            <View style={styles.overlaySheet}>
+              <View style={styles.overlayHeader}>
+                <Text style={styles.overlayTitle}>Transaction</Text>
+                <TouchableOpacity style={styles.overlayClose} onPress={() => setOverlayTransaction(null)} activeOpacity={0.8}>
+                  <X size={18} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+              {(() => {
+                const transaction = overlayTransaction;
+                const isIncome = transaction.type === 'income';
+                const splits = splitCategoryIds
+                  .map((categoryId, index) => ({ categoryId, amount: Number(splitAmounts[index] ?? '') }))
+                  .filter((row) => row.categoryId !== null || Number.isFinite(row.amount) && row.amount > 0);
+                const hasSplits = transaction.is_split === true && splits.length > 1;
+                return (
+                  <ScrollView style={styles.overlayBody} showsVerticalScrollIndicator={false}>
+                    <Text style={styles.overlayDescription} numberOfLines={2}>{transaction.description || 'Transaction'}</Text>
+                    <Text style={[styles.overlayAmount, { color: isIncome ? CHART_GREEN : COLORS.text }]}>{isIncome ? '+' : '-'}{money(transaction.amount)}</Text>
+                    <Text style={styles.overlayDate}>{formatDate(transaction.date)} · {accountNameFor(transaction)}</Text>
+
+                    <Text style={styles.overlayFieldLabel}>ACCOUNT</Text>
+                    <View style={styles.overlayAccountBox}>
+                      <Landmark size={17} color={COLORS.blue} strokeWidth={1.8} />
+                      <Text style={styles.overlayAccountText}>{accountNameFor(transaction)}</Text>
+                      <Text style={styles.overlayAccountHint}>Set by Plaid</Text>
+                    </View>
+
+                    <Text style={styles.overlayFieldLabel}>CATEGORY</Text>
+                    {hasSplits ? (
+                      splits.map((row, index) => {
+                        const category = queueCategories.find((item) => item.id === row.categoryId);
+                        const name = category?.display_name ?? 'Choose category';
+                        const Icon = category ? getCategoryIcon(name) : Tag;
+                        const tint = category ? categoryTint(name) : null;
+                        return (
+                          <TouchableOpacity
+                            key={index}
+                            style={styles.overlayCategoryRow}
+                            onPress={() => setPickerTarget({ kind: 'split', transaction, splitIndex: index })}
+                            activeOpacity={0.7}
+                          >
+                            <View style={[styles.pickerItemIcon, tint ? { backgroundColor: tint.bg } : null]}>
+                              <Icon size={16} color={tint ? tint.fg : COLORS.lightMuted} strokeWidth={1.8} />
+                            </View>
+                            <Text style={[styles.overlayCategoryText, !category && styles.overlayPlaceholder]}>{name}</Text>
+                            <TextInput
+                              style={styles.splitAmountInput}
+                              value={splitAmounts[index] ?? ''}
+                              onChangeText={(value) => setSplitAmounts((current) => current.map((item, i) => (i === index ? value : item)))}
+                              keyboardType="decimal-pad"
+                              placeholder="0.00"
+                            />
+                          </TouchableOpacity>
+                        );
+                      })
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.overlayCategoryRow}
+                        onPress={() => setPickerTarget({ kind: 'overlay', transaction })}
+                        activeOpacity={0.7}
+                      >
+                        {(() => {
+                          const category = queueCategories.find((item) => item.id === transaction.category_account_id);
+                          const name = category?.display_name ?? 'Choose category';
+                          const Icon = category ? getCategoryIcon(name) : Tag;
+                          const tint = category ? categoryTint(name) : null;
+                          return (
+                            <View style={[styles.pickerItemIcon, tint ? { backgroundColor: tint.bg } : null]}>
+                              <Icon size={16} color={tint ? tint.fg : COLORS.lightMuted} strokeWidth={1.8} />
+                            </View>
+                          );
+                        })()}
+                        <Text
+                          style={[styles.overlayCategoryText, !transaction.category_account_id && styles.overlayPlaceholder]}
+                        >
+                          {queueCategories.find((item) => item.id === transaction.category_account_id)?.display_name ?? 'Choose category'}
+                        </Text>
+                        <ChevronDown size={17} color={COLORS.muted} />
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity style={styles.splitToggleButton} onPress={openSplitEditor} activeOpacity={0.8}>
+                      <Split size={15} color={COLORS.blue} strokeWidth={1.8} />
+                      <Text style={styles.splitToggleText}>{hasSplits ? 'Edit split' : 'Split across categories'}</Text>
+                    </TouchableOpacity>
+
+                    <Text style={styles.overlayFieldLabel}>NOTES</Text>
+                    <View style={styles.overlayNotesBox}>
+                      <TextInput
+                        style={styles.overlayNotesInput}
+                        value={overlayNotes}
+                        onChangeText={setOverlayNotes}
+                        onBlur={() => { if (overlayNotes !== (transaction.notes ?? '')) void saveNotes(transaction, overlayNotes); }}
+                        multiline
+                        placeholder="Add a note…"
+                      />
+                      {savingNotes && <Text style={styles.savingHint}>Saving…</Text>}
+                    </View>
+                  </ScrollView>
+                );
+              })()}
+              <View style={styles.overlayActions}>
+                <TouchableOpacity
+                  style={[styles.overlayActionButton, !overlayTransaction.category_account_id && styles.overlayActionButtonDisabled]}
+                  disabled={!overlayTransaction.category_account_id || postingId !== null}
+                  onPress={() => void postTransaction(overlayTransaction, false)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.overlayActionText, !overlayTransaction.category_account_id && styles.overlayActionTextDisabled]}>Post & Close</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.overlayActionButton, styles.overlayActionButtonPrimary, !overlayTransaction.category_account_id && styles.overlayActionButtonDisabled]}
+                  disabled={!overlayTransaction.category_account_id || postingId !== null}
+                  onPress={() => void postTransaction(overlayTransaction, true)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.overlayActionText, styles.overlayActionTextPrimary, !overlayTransaction.category_account_id && styles.overlayActionTextDisabled]}>Post & Next</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -930,25 +1308,69 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
-  blueSection: { padding: 16, marginTop: 20, marginHorizontal: -16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: COLORS.paleBlue },
   section: { marginTop: 24 },
+  queueCard: { borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  queueRowWrap: { paddingHorizontal: 12 },
+  queueDivider: { borderTopWidth: 1, borderTopColor: COLORS.border },
+  queueRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11 },
+  queueCategoryIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  queueCategoryIconEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#a9b7c4' },
+  queueCopy: { flex: 1, minWidth: 0 },
+  queueName: { fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
+  queueMeta: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 11.5, color: COLORS.muted },
+  queueRight: { alignItems: 'flex-end', gap: 4 },
+  queueAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 13.5 },
+  postButton: { minWidth: 52, minHeight: 26, paddingHorizontal: 12, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  postButtonDisabled: { backgroundColor: '#e6ebf0' },
+  postButtonPosting: { opacity: 0.6 },
+  postButtonText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.white },
+  postButtonTextDisabled: { color: COLORS.lightMuted },
+  queueEmpty: { paddingVertical: 24, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(16, 24, 39, 0.45)', justifyContent: 'flex-end' },
+  modalBackdropTouch: { flex: 1 },
+  pickerSheet: { maxHeight: '70%', backgroundColor: COLORS.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 24 },
+  pickerHandle: { alignSelf: 'center', marginTop: 10, marginBottom: 6, width: 40, height: 4, borderRadius: 2, backgroundColor: '#d7dee5' },
+  pickerTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, color: COLORS.text, textAlign: 'center', marginBottom: 10 },
+  pickerScroll: { paddingHorizontal: 16 },
+  pickerItem: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 12 },
+  pickerItemSelected: { backgroundColor: COLORS.primarySoft },
+  pickerItemIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  pickerItemText: { flex: 1, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  splitSaveButton: { marginTop: 10, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  splitSaveButtonText: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.white },
+  overlaySheet: { maxHeight: '88%', backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 20 },
+  overlayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingTop: 16, paddingRight: 14 },
+  overlayTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, color: COLORS.text },
+  overlayClose: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#eef2f6' },
+  overlayBody: { paddingHorizontal: 20, paddingTop: 10 },
+  overlayDescription: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.text },
+  overlayAmount: { marginTop: 3, fontFamily: 'Nunito-ExtraBold', fontSize: 21 },
+  overlayDate: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12.5, color: COLORS.muted },
+  overlayFieldLabel: { marginTop: 18, marginBottom: 7, fontFamily: 'Inter-SemiBold', fontSize: 10.5, letterSpacing: 1, color: COLORS.lightMuted },
+  overlayAccountBox: { minHeight: 46, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#f1f4f7', borderWidth: 1, borderColor: COLORS.border },
+  overlayAccountText: { flex: 1, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  overlayAccountHint: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.lightMuted },
+  overlayCategoryRow: { minHeight: 46, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white },
+  overlayCategoryText: { flex: 1, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
+  overlayPlaceholder: { color: COLORS.lightMuted },
+  splitAmountInput: { width: 84, minHeight: 34, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f7f9fb', fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text, textAlign: 'right' },
+  splitToggleButton: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  splitToggleText: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.blue },
+  overlayNotesBox: { minHeight: 64, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white },
+  overlayNotesInput: { fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.text, padding: 0, minHeight: 48, textAlignVertical: 'top' },
+  savingHint: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 10.5, color: COLORS.lightMuted },
+  overlayActions: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 14 },
+  overlayActionButton: { flex: 1, minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.blue },
+  overlayActionButtonPrimary: { backgroundColor: COLORS.blue },
+  overlayActionButtonDisabled: { borderColor: '#dfe5ea', backgroundColor: '#f2f5f8' },
+  overlayActionText: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.blue },
+  overlayActionTextPrimary: { color: COLORS.white },
+  overlayActionTextDisabled: { color: COLORS.lightMuted },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: COLORS.text },
   sectionTitleLight: { color: COLORS.text },
   sectionAction: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.text },
   sectionActionLight: { color: COLORS.blueDark },
-  transactionCard: { padding: 12, marginBottom: 8, borderRadius: 16, backgroundColor: '#f7f9fb', borderWidth: 1, borderColor: COLORS.border },
-  transactionTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  transactionCopy: { flex: 1 },
-  transactionName: { fontFamily: 'Nunito-SemiBold', fontSize: 15, color: COLORS.text },
-  transactionMeta: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
-  transactionAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 14 },
-  transactionBottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  categorySelect: { height: 34, flex: 1, paddingHorizontal: 12, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f3f6f9' },
-  categoryText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text },
-  categoryPlaceholder: { color: COLORS.muted },
-  transactionArrow: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  transactionArrowText: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.text },
   sectionEmptyText: { paddingVertical: 26, fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.muted, textAlign: 'center' },
   budgetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   budgetCard: { width: '48.5%', minHeight: 140, padding: 12, borderRadius: 18, justifyContent: 'space-between', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.blueDark },
