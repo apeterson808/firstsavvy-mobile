@@ -313,14 +313,14 @@ function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
   );
 }
 
-function SnapshotProgressRow({ item, isLast, onPress }: { item: SnapshotItem; isLast: boolean; onPress: () => void }) {
+function SnapshotProgressRow({ item, onPress }: { item: SnapshotItem; onPress: () => void }) {
   const ratio = item.target > 0 ? item.current / item.target : 0;
   const fillRatio = Math.min(Math.max(ratio, 0), 1);
   const progressColor = ratio >= 1 ? COLORS.red : ratio >= 0.8 ? COLORS.yellow : COLORS.blue;
   const targetLabel = item.isAverage ? ' avg' : '';
 
   return (
-    <TouchableOpacity style={[styles.snapshotRow, isLast && styles.snapshotRowLast]} onPress={onPress} activeOpacity={0.75}>
+    <TouchableOpacity style={styles.snapshotRow} onPress={onPress} activeOpacity={0.75}>
       <View style={styles.snapshotTopRow}>
         <Text style={styles.snapshotName} numberOfLines={1}>{item.name}</Text>
         <Text style={[styles.snapshotAmount, ratio >= 1 && styles.snapshotAmountOver]}>
@@ -1035,23 +1035,20 @@ export default function DashboardScreen() {
         </View>
 
         <View style={styles.section}>
-          <SectionHeader title="Budget & Spending" action="View all →" onPress={() => router.push('/(tabs)/rewards')} />
-          {snapshotItems.length > 0 ? (
-            <View style={styles.snapshotCard}>
+          <View style={styles.snapshotCard}>
+            <View style={styles.snapshotHeader}>
+              <SectionHeader title="Budget & Spending" action="View all →" onPress={() => router.push('/(tabs)/rewards')} />
+            </View>
+            {snapshotItems.length > 0 ? (
               <ScrollView style={styles.snapshotScroll} nestedScrollEnabled showsVerticalScrollIndicator>
-                {snapshotItems.map((item, index) => (
-                  <SnapshotProgressRow
-                    key={item.id}
-                    item={item}
-                    isLast={index === snapshotItems.length - 1}
-                    onPress={() => router.push('/(tabs)/rewards')}
-                  />
+                {snapshotItems.map((item) => (
+                  <SnapshotProgressRow key={item.id} item={item} onPress={() => router.push('/(tabs)/rewards')} />
                 ))}
               </ScrollView>
-            </View>
-          ) : (
-            <Text style={styles.sectionEmptyText}>No budgets or spending to show yet.</Text>
-          )}
+            ) : (
+              <Text style={styles.snapshotEmpty}>No budgets or spending to show yet.</Text>
+            )}
+          </View>
         </View>
 
         <View style={styles.section}>
@@ -1490,10 +1487,11 @@ const styles = StyleSheet.create({
   sectionAction: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.text },
   sectionActionLight: { color: COLORS.blueDark },
   sectionEmptyText: { paddingVertical: 26, fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.muted, textAlign: 'center' },
-  snapshotCard: { maxHeight: 208, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
+  snapshotCard: { maxHeight: 264, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
+  snapshotHeader: { paddingHorizontal: 14, paddingTop: 14 },
   snapshotScroll: { maxHeight: 208 },
-  snapshotRow: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: '#e5eaf0' },
-  snapshotRowLast: { borderBottomWidth: 0 },
+  snapshotRow: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
+  snapshotEmpty: { paddingHorizontal: 14, paddingBottom: 18, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center' },
   snapshotTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   snapshotName: { flex: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
   snapshotAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.text },
