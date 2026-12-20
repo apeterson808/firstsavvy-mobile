@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { router } from 'expo-router';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import {
   Bell,
   CalendarDays,
@@ -117,6 +118,13 @@ const SPENDING_STYLE_MULTIPLIER: Record<string, number> = {
   spendy: 1.5,
 };
 
+const CHART_MODE_OPTIONS: { key: DashboardMode; label: string }[] = [
+  { key: 'netWorth', label: 'Net Worth' },
+  { key: 'spending', label: 'Spending' },
+  { key: 'income', label: 'Money In/Out' },
+  { key: 'balance', label: 'Cash Balance' },
+];
+
 function money(value: number, digits = 2): string {
   return `$${Math.abs(value).toLocaleString('en-US', {
     minimumFractionDigits: digits,
@@ -152,6 +160,49 @@ function getBudgetIcon(name: string): typeof CarFront {
   if (normalized.includes('food') || normalized.includes('meal')) return Salad;
   if (normalized.includes('insurance') || normalized.includes('car')) return CarFront;
   return Target;
+}
+
+interface ChartModeBannerProps {
+  mode: DashboardMode;
+  onChange: (mode: DashboardMode) => void;
+}
+
+function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
+  const [bannerWidth, setBannerWidth] = useState(0);
+  const indicatorX = useSharedValue(0);
+  const activeIndex = Math.max(0, CHART_MODE_OPTIONS.findIndex((option) => option.key === mode));
+
+  useEffect(() => {
+    indicatorX.value = withTiming(activeIndex * (bannerWidth / CHART_MODE_OPTIONS.length), { duration: 220 });
+  }, [activeIndex, bannerWidth, indicatorX]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    width: bannerWidth / CHART_MODE_OPTIONS.length,
+    transform: [{ translateX: indicatorX.value }],
+  }));
+
+  return (
+    <View style={styles.modeTabsClip} onLayout={(event) => setBannerWidth(event.nativeEvent.layout.width)}>
+      <Animated.View pointerEvents="none" style={[styles.modeTabIndicator, indicatorStyle]} />
+      <View style={styles.modeTabs}>
+        {CHART_MODE_OPTIONS.map((option) => {
+          const isActive = option.key === mode;
+          return (
+            <TouchableOpacity key={option.key} style={styles.modeTab} onPress={() => onChange(option.key)} activeOpacity={0.85}>
+              <Text
+                style={[styles.modeTabText, isActive && styles.modeTabTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
 
 function IncomeBars({ values, width }: { values: { label: string; income: number; spending: number }[]; width: number }) {
@@ -512,20 +563,7 @@ export default function DashboardScreen() {
         {error && <Text style={styles.errorBanner}>{error}</Text>}
 
         <View style={styles.insightCard}>
-          <View style={styles.modeTabsClip}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeTabs}>
-              {([
-                ['netWorth', 'Net Worth'],
-                ['spending', 'Spending'],
-                ['income', 'Money In/Out'],
-                ['balance', 'Cash Balance'],
-              ] as [DashboardMode, string][]).map(([key, label]) => (
-                <TouchableOpacity key={key} style={[styles.modeTab, mode === key && styles.modeTabActive]} onPress={() => setMode(key)} activeOpacity={0.85}>
-                  <Text style={[styles.modeTabText, mode === key && styles.modeTabTextActive]}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
+          <ChartModeBanner mode={mode} onChange={setMode} />
           {mode === 'netWorth' && (
             <>
               <View style={styles.insightHeadingRow}>
@@ -852,11 +890,11 @@ const styles = StyleSheet.create({
   notificationDot: { position: 'absolute', top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  modeTabs: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingVertical: 12 },
-  modeTabsClip: { overflow: 'hidden', borderTopLeftRadius: 30, borderTopRightRadius: 30 },
-  modeTab: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 15, backgroundColor: '#eef0f2' },
-  modeTabActive: { backgroundColor: COLORS.blue },
-  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
+  modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: '#eef0f2', borderTopLeftRadius: 30, borderTopRightRadius: 30 },
+  modeTabs: { minHeight: 48, flexDirection: 'row' },
+  modeTabIndicator: { position: 'absolute', top: 5, bottom: 5, left: 0, borderRadius: 14, backgroundColor: COLORS.blue, shadowColor: '#4b8db5', shadowOpacity: 0.16, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  modeTab: { flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 7, alignItems: 'center', justifyContent: 'center' },
+  modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.white },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
