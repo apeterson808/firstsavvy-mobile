@@ -106,6 +106,14 @@ interface Budget {
   spent: number;
 }
 
+interface SnapshotItem {
+  id: string;
+  name: string;
+  current: number;
+  target: number;
+  isAverage: boolean;
+}
+
 interface ChildProfile {
   id: string;
   display_name: string | null;
@@ -180,14 +188,6 @@ function formatDate(date: string): string {
 
 function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function getBudgetIcon(name: string): typeof CarFront {
-  const normalized = name.toLowerCase();
-  if (normalized.includes('media') || normalized.includes('internet')) return Monitor;
-  if (normalized.includes('food') || normalized.includes('meal')) return Salad;
-  if (normalized.includes('insurance') || normalized.includes('car')) return CarFront;
-  return Target;
 }
 
 const CATEGORY_TINTS = [
@@ -310,6 +310,27 @@ function ChartModeBanner({ mode, onChange }: ChartModeBannerProps) {
         })}
       </View>
     </View>
+  );
+}
+
+function SnapshotProgressRow({ item, isLast, onPress }: { item: SnapshotItem; isLast: boolean; onPress: () => void }) {
+  const ratio = item.target > 0 ? item.current / item.target : 0;
+  const fillRatio = Math.min(Math.max(ratio, 0), 1);
+  const progressColor = ratio >= 1 ? COLORS.red : ratio >= 0.8 ? COLORS.yellow : COLORS.blue;
+  const targetLabel = item.isAverage ? ' avg' : '';
+
+  return (
+    <TouchableOpacity style={[styles.snapshotRow, isLast && styles.snapshotRowLast]} onPress={onPress} activeOpacity={0.75}>
+      <View style={styles.snapshotTopRow}>
+        <Text style={styles.snapshotName} numberOfLines={1}>{item.name}</Text>
+        <Text style={[styles.snapshotAmount, ratio >= 1 && styles.snapshotAmountOver]}>
+          {money(item.current, 0)} <Text style={styles.snapshotTarget}>/ {money(item.target, 0)}{targetLabel}</Text>
+        </Text>
+      </View>
+      <View style={styles.snapshotTrack}>
+        <View style={[styles.snapshotFill, { width: `${fillRatio * 100}%` as string, backgroundColor: progressColor }]} />
+      </View>
+    </TouchableOpacity>
   );
 }
 
@@ -468,10 +489,10 @@ export default function DashboardScreen() {
         user_chart_of_accounts: { display_name: string } | { display_name: string }[] | null;
       }[];
       const monthStartKey = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
-      const monthSpend: Record<string, number> = {};
+      const monthActivity: Record<string, number> = {};
       for (const transaction of loadedTransactions) {
-        if (!transaction.category_account_id || transaction.date < monthStartKey || transaction.type === 'income') continue;
-        monthSpend[transaction.category_account_id] = (monthSpend[transaction.category_account_id] ?? 0) + Math.abs(transaction.amount);
+        if (!transaction.category_account_id || transaction.date < monthStartKey) continue;
+        monthActivity[transaction.category_account_id] = (monthActivity[transaction.category_account_id] ?? 0) + Math.abs(transaction.amount);
       }
       setBudgets(
         budgetRows.map((budget) => {
@@ -483,7 +504,7 @@ export default function DashboardScreen() {
             name: budget.custom_name || account?.display_name || 'Unnamed',
             accountName: account?.display_name || 'All accounts',
             allocated: Number(budget.allocated_amount) || 0,
-            spent: monthSpend[budget.chart_account_id ?? ''] ?? 0,
+            spent: monthActivity[budget.chart_account_id ?? ''] ?? 0,
           };
         })
       );
@@ -630,6 +651,46 @@ export default function DashboardScreen() {
     }
     return result;
   }, [postedTransactions]);
+
+  const spendingSnapshotItems = useMemo<SnapshotItem[]>(() => {
+    const now = new Date();
+    const currentMonth = monthKey(now);
+    const previousMonths = Array.from({ length: 3 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - index - 1, 1);
+      return monthKey(date);
+    });
+    const currentByCategory: Record<string, number> = {};
+    const previousByCategory: Record<string, number> = {};
+
+    for (const transaction of postedTransactions) {
+      if (!transaction.category_account_id || transaction.type === 'income') continue;
+      const amount = Math.abs(transaction.amount);
+      const transactionMonth = transaction.date.slice(0, 7);
+      if (transactionMonth === currentMonth) {
+        currentByCategory[transaction.category_account_id] = (currentByCategory[transaction.category_account_id] ?? 0) + amount;
+      } else if (previousMonths.includes(transactionMonth)) {
+        previousByCategory[transaction.category_account_id] = (previousByCategory[transaction.category_account_id] ?? 0) + amount;
+      }
+    }
+
+    return Array.from(new Set([...Object.keys(currentByCategory), ...Object.keys(previousByCategory)]))
+      .map((categoryId) => ({
+        id: `average-${categoryId}`,
+        name: accounts.find((account) => account.id === categoryId)?.display_name ?? 'Other spending',
+        current: currentByCategory[categoryId] ?? 0,
+        target: (previousByCategory[categoryId] ?? 0) / previousMonths.length,
+        isAverage: true,
+      }))
+      .filter((item) => item.current > 0 || item.target > 0)
+      .sort((a, b) => b.current - a.current || b.target - a.target);
+  }, [accounts, postedTransactions]);
+
+  const snapshotItems = useMemo<SnapshotItem[]>(
+    () => budgets.length > 0
+      ? budgets.map((budget) => ({ id: budget.id, name: budget.name, current: budget.spent, target: budget.allocated, isAverage: false }))
+      : spendingSnapshotItems,
+    [budgets, spendingSnapshotItems]
+  );
 
   const rangeStartKey = new Date(Date.now() - (rangeDays ?? 3650) * 86400000).toISOString().slice(0, 10);
   const rangeIncome = postedTransactions
@@ -974,35 +1035,23 @@ export default function DashboardScreen() {
         </View>
 
         <View style={styles.section}>
-          <SectionHeader title="Budget Progress" action="View all →" onPress={() => router.push('/(tabs)/rewards')} />
-          {budgets.length > 0 ? (
-            <View style={styles.budgetGrid}>
-              {budgets.slice(0, 4).map((budget, index) => {
-                const ratio = budget.allocated > 0 ? Math.min(budget.spent / budget.allocated, 1) : 0;
-                const Icon = getBudgetIcon(budget.name);
-                const isBlue = index % 2 === 1;
-                return (
-                  <View key={budget.id} style={[styles.budgetCard, isBlue && styles.budgetCardBlue]}>
-                    <View style={styles.budgetTitleRow}>
-                      <Icon size={20} color={isBlue ? COLORS.white : COLORS.blue} strokeWidth={1.8} />
-                      <View style={styles.budgetTitleCopy}>
-                        <Text style={[styles.budgetName, isBlue && styles.budgetTextBlue]} numberOfLines={1}>{budget.name}</Text>
-                        <Text style={[styles.budgetAccount, isBlue && styles.budgetTextBlue]} numberOfLines={1}>{budget.accountName}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.budgetAmountRow}>
-                      <Text style={[styles.budgetAmount, isBlue && styles.budgetTextBlue]}>{money(budget.spent, 0)} / {money(budget.allocated, 0)}</Text>
-                      <View style={styles.miniChart}><View style={[styles.miniChartFill, { height: `${Math.max(ratio * 100, 8)}%` as string, backgroundColor: isBlue ? '#b8dced' : '#f3a0a3' }]} /></View>
-                    </View>
-                    <View style={styles.budgetProgressRow}>
-                      <View style={[styles.budgetProgressTrack, isBlue && styles.budgetProgressTrackBlue]}><View style={[styles.budgetProgressFill, { width: `${ratio * 100}%` as string, backgroundColor: isBlue ? COLORS.white : COLORS.blue }]} /></View>
-                      <Text style={[styles.budgetPercent, isBlue && styles.budgetTextBlue]}>{Math.round(ratio * 100)}%</Text>
-                    </View>
-                  </View>
-                );
-              })}
+          <SectionHeader title="Budget & Spending" action="View all →" onPress={() => router.push('/(tabs)/rewards')} />
+          {snapshotItems.length > 0 ? (
+            <View style={styles.snapshotCard}>
+              <ScrollView style={styles.snapshotScroll} nestedScrollEnabled showsVerticalScrollIndicator>
+                {snapshotItems.map((item, index) => (
+                  <SnapshotProgressRow
+                    key={item.id}
+                    item={item}
+                    isLast={index === snapshotItems.length - 1}
+                    onPress={() => router.push('/(tabs)/rewards')}
+                  />
+                ))}
+              </ScrollView>
             </View>
-          ) : <Text style={styles.sectionEmptyText}>Create a budget to see your progress here.</Text>}
+          ) : (
+            <Text style={styles.sectionEmptyText}>No budgets or spending to show yet.</Text>
+          )}
         </View>
 
         <View style={styles.section}>
@@ -1441,23 +1490,17 @@ const styles = StyleSheet.create({
   sectionAction: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.text },
   sectionActionLight: { color: COLORS.blueDark },
   sectionEmptyText: { paddingVertical: 26, fontFamily: 'Nunito-Regular', fontSize: 15, color: COLORS.muted, textAlign: 'center' },
-  budgetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  budgetCard: { width: '48.5%', minHeight: 140, padding: 12, borderRadius: 18, justifyContent: 'space-between', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.blueDark },
-  budgetCardBlue: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
-  budgetTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  budgetTitleCopy: { flex: 1 },
-  budgetName: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
-  budgetAccount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
-  budgetTextBlue: { color: COLORS.white },
-  budgetAmountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  budgetAmount: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
-  miniChart: { width: 24, height: 28, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: 'rgba(255,255,255,0.16)' },
-  miniChartFill: { width: 20, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
-  budgetProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  budgetProgressTrack: { height: 6, flex: 1, borderRadius: 3, backgroundColor: '#d7dde3', overflow: 'hidden' },
-  budgetProgressTrackBlue: { backgroundColor: 'rgba(255,255,255,0.3)' },
-  budgetProgressFill: { height: 6, borderRadius: 3 },
-  budgetPercent: { width: 30, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'right' },
+  snapshotCard: { maxHeight: 208, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
+  snapshotScroll: { maxHeight: 208 },
+  snapshotRow: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: '#e5eaf0' },
+  snapshotRowLast: { borderBottomWidth: 0 },
+  snapshotTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  snapshotName: { flex: 1, fontFamily: 'Nunito-SemiBold', fontSize: 13.5, color: COLORS.text },
+  snapshotAmount: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.text },
+  snapshotAmountOver: { color: COLORS.red },
+  snapshotTarget: { fontFamily: 'Nunito-Regular', color: COLORS.muted },
+  snapshotTrack: { height: 5, marginTop: 7, borderRadius: 3, backgroundColor: '#e5eaf0', overflow: 'hidden' },
+  snapshotFill: { height: 5, borderRadius: 3 },
   goalSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 15 },
   goalTitle: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
   goalAmount: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted },
