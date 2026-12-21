@@ -44,7 +44,6 @@ import {
   ShoppingCart,
   Sparkles,
   Split,
-  Star,
   StickyNote,
   TrendingUp,
   Tag,
@@ -883,7 +882,6 @@ export default function DashboardScreen() {
           <View style={styles.quickHouseholdHeader}>
             <View>
               <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
-              <Text style={styles.quickHouseholdSubtitle}>Your household</Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
               <Text style={styles.quickHouseholdAction}>View Canvas <Text style={styles.arrowText}>→</Text></Text>
@@ -894,35 +892,25 @@ export default function DashboardScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.quickHouseholdMembers}
           >
-            <TouchableOpacity style={[styles.quickHouseholdMember, styles.quickHouseholdMemberActive]} onPress={() => undefined} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.quickHouseholdMember, styles.quickHouseholdMemberActive]} onPress={() => undefined} accessibilityLabel={displayName} activeOpacity={0.8}>
               <View style={[styles.quickHouseholdAvatarWrap, styles.quickHouseholdAvatarSelected]}>
                 {userAvatarUrl ? <Image source={{ uri: userAvatarUrl }} style={styles.quickHouseholdAvatar} /> : <View style={[styles.quickHouseholdAvatar, styles.quickHouseholdAvatarFallback]}><Text style={styles.quickHouseholdAvatarText}>{initials(displayName)}</Text></View>}
               </View>
-              <Text style={styles.quickHouseholdName} numberOfLines={1}>{displayName}</Text>
-              <Text style={styles.quickHouseholdRole}>You</Text>
             </TouchableOpacity>
             {children.map((child) => {
               const childName = child.display_name ?? child.child_name;
               const pendingCount = pendingByChild[child.id] ?? 0;
-              const isPartner = child.family_role === 'spouse_partner';
               return (
-                <TouchableOpacity key={child.id} style={styles.quickHouseholdMember} onPress={() => router.push(`/(tabs)/kids/${child.id}`)} activeOpacity={0.8}>
+                <TouchableOpacity key={child.id} style={styles.quickHouseholdMember} onPress={() => router.push(`/(tabs)/kids/${child.id}`)} accessibilityLabel={childName} activeOpacity={0.8}>
                   <View style={styles.quickHouseholdAvatarWrap}>
                     {child.avatar_url ? <Image source={{ uri: child.avatar_url }} style={styles.quickHouseholdAvatar} /> : <View style={[styles.quickHouseholdAvatar, styles.quickHouseholdAvatarFallback]}><Text style={styles.quickHouseholdAvatarText}>{initials(childName)}</Text></View>}
                     {pendingCount > 0 && <View style={styles.quickPendingBadge}><Text style={styles.quickPendingBadgeText}>{pendingCount}</Text></View>}
                   </View>
-                  <Text style={styles.quickHouseholdName} numberOfLines={1}>{childName}</Text>
-                  <View style={styles.quickHouseholdMeta}>
-                    <Text style={styles.quickHouseholdRole}>{isPartner ? 'Partner' : 'Child'}</Text>
-                    {!isPartner && <><Star size={10} color="#c39100" fill="#c39100" /><Text style={styles.quickHouseholdStars}>{child.stars_balance ?? 0}</Text></>}
-                  </View>
                 </TouchableOpacity>
               );
             })}
-            <TouchableOpacity style={styles.quickHouseholdMember} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.quickHouseholdMember} onPress={() => router.push('/(tabs)/profiles')} accessibilityLabel="Add family" activeOpacity={0.8}>
               <View style={styles.quickAddFamilyCircle}><Plus size={17} color={COLORS.muted} strokeWidth={1.5} /></View>
-              <Text style={styles.quickHouseholdName}>Add family</Text>
-              <Text style={styles.quickHouseholdRole}>Manage</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -1135,31 +1123,6 @@ export default function DashboardScreen() {
             <View style={styles.goalIcon}><Target size={18} color={COLORS.blue} strokeWidth={1.8} /></View>
             <View style={styles.goalCopy}><Text style={styles.goalName}>Text Place Holder</Text><View style={styles.goalLine}><View style={styles.goalLineFill} /></View></View>
             <Text style={styles.goalRight}>$0 / $21</Text>
-          </View>
-        </View>
-
-        <View style={styles.householdSection}>
-          <SectionHeader title={householdName} action="+ Add Family" onPress={() => router.push('/(tabs)/profiles')} light />
-          <View style={styles.householdDivider} />
-          <View style={styles.householdMembers}>
-            {children.slice(0, 3).map((child) => {
-              const childName = child.display_name ?? child.child_name;
-              const pendingCount = pendingByChild[child.id] ?? 0;
-              return (
-                <TouchableOpacity key={child.id} style={styles.householdMember} onPress={() => router.push(`/(tabs)/kids/${child.id}`)} activeOpacity={0.8}>
-                  <View style={styles.householdAvatarWrap}>
-                    {child.avatar_url ? <Image source={{ uri: child.avatar_url }} style={styles.householdAvatar} /> : <View style={styles.householdAvatar}><Text style={styles.householdInitials}>{initials(childName)}</Text></View>}
-                    {pendingCount > 0 && <View style={styles.pendingBadge}><Text style={styles.pendingBadgeText}>{pendingCount}</Text></View>}
-                  </View>
-                  <Text style={styles.householdName} numberOfLines={1}>{childName}</Text>
-                  {child.family_role !== 'spouse_partner' && <View style={styles.starsRow}><Star size={12} color={COLORS.yellow} fill={COLORS.yellow} /><Text style={styles.starsText}>{child.stars_balance ?? 0}</Text></View>}
-                </TouchableOpacity>
-              );
-            })}
-            <TouchableOpacity style={styles.householdMember} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-              <View style={styles.addFamilyCircle}><Plus size={20} color={COLORS.muted} strokeWidth={1.4} /></View>
-              <Text style={styles.addFamilyText}>Add</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -1461,23 +1424,18 @@ const styles = StyleSheet.create({
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
-  quickHousehold: { marginTop: 12, paddingTop: 14, paddingBottom: 12, borderRadius: 20, backgroundColor: COLORS.paleBlue, borderWidth: 1, borderColor: '#b8d0df' },
+  quickHousehold: { marginTop: 12, marginBottom: 16, paddingTop: 14, paddingBottom: 12, borderRadius: 20, backgroundColor: COLORS.paleBlue, borderWidth: 1, borderColor: '#b8d0df' },
   quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
-  quickHouseholdSubtitle: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 11.5, color: COLORS.muted },
   quickHouseholdAction: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.blueDark },
-  quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 12, alignItems: 'flex-start', justifyContent: 'center', gap: 14 },
-  quickHouseholdMember: { width: 62, alignItems: 'center' },
-  quickHouseholdMemberActive: { width: 66 },
+  quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 12, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  quickHouseholdMember: { width: 40, alignItems: 'center' },
+  quickHouseholdMemberActive: { width: 44 },
   quickHouseholdAvatarWrap: { position: 'relative', width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   quickHouseholdAvatarSelected: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: COLORS.white },
   quickHouseholdAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.blue },
   quickHouseholdAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
   quickHouseholdAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  quickHouseholdName: { maxWidth: 68, marginTop: 5, fontFamily: 'Nunito-SemiBold', fontSize: 11.5, color: COLORS.text, textAlign: 'center' },
-  quickHouseholdMeta: { minHeight: 14, marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  quickHouseholdRole: { fontFamily: 'Nunito-Regular', fontSize: 10.5, color: COLORS.muted },
-  quickHouseholdStars: { fontFamily: 'Nunito-SemiBold', fontSize: 10.5, color: '#c39100' },
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
   quickAddFamilyCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#8395a4' },
@@ -1607,20 +1565,6 @@ const styles = StyleSheet.create({
   goalLine: { height: 5, marginTop: 9, borderRadius: 3, backgroundColor: '#d5dbe1', overflow: 'hidden' },
   goalLineFill: { width: '0%', height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
   goalRight: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
-  householdSection: { padding: 16, marginTop: 24, marginHorizontal: -16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: COLORS.paleBlue },
-  householdDivider: { height: 1, marginHorizontal: 2, marginBottom: 16, backgroundColor: '#b8d0df' },
-  householdMembers: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  householdMember: { width: 60, alignItems: 'center' },
-  householdAvatarWrap: { position: 'relative' },
-  householdAvatar: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  householdInitials: { fontFamily: 'Nunito-SemiBold', fontSize: 16, color: COLORS.white },
-  householdName: { maxWidth: 62, marginTop: 6, fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text, textAlign: 'center' },
-  starsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
-  starsText: { fontFamily: 'Nunito-SemiBold', fontSize: 11, color: '#c39100' },
-  pendingBadge: { position: 'absolute', right: -3, top: -3, minWidth: 19, height: 19, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
-  pendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 9, color: COLORS.white },
-  addFamilyCircle: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#8395a4' },
-  addFamilyText: { marginTop: 6, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
   calendarCard: { padding: 16, marginTop: 16, borderRadius: 20, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#687684', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   calendarDateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 12 },
   todayLabel: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.blue, textAlign: 'center' },
