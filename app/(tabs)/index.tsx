@@ -931,20 +931,12 @@ export default function DashboardScreen() {
         <View style={styles.insightCard}>
           <ChartModeBanner mode={mode} onChange={setMode} />
           {mode === 'netWorth' && (
-            <>
-              <View style={styles.insightHeadingRow}>
-                <View>
-                  <Text style={styles.insightValue}>{netWorthToday < 0 ? '-' : ''}{money(netWorthToday)}</Text>
-                  <Text style={styles.insightChange}>
-                    {monthChange === null
-                      ? 'No change yet'
-                      : `${monthChange >= 0 ? '+' : '-'}${Math.abs(monthChange).toFixed(1)}% from last month`}
-                  </Text>
-                </View>
-                <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
-                  <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
-                </TouchableOpacity>
-              </View>
+            <TouchableOpacity
+              style={styles.insightBody}
+              disabled={netWorthHistory.length <= 1}
+              onPress={() => router.push('/(tabs)/accounts')}
+              activeOpacity={0.9}
+            >
               {netWorthHistory.length > 1 ? (
                 <NetWorthGraph
                   data={{
@@ -963,20 +955,24 @@ export default function DashboardScreen() {
               ) : (
                 <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>Add transactions to see your net worth trend.</Text></View>
               )}
-            </>
+              <View style={styles.insightSummaryRow}>
+                <Text style={styles.insightValue}>{netWorthToday < 0 ? '-' : ''}{money(netWorthToday)}</Text>
+                <Text style={styles.insightChange}>
+                  {monthChange === null
+                    ? 'No change yet'
+                    : `${monthChange >= 0 ? '+' : '-'}${Math.abs(monthChange).toFixed(1)}% from last month`}
+                </Text>
+              </View>
+            </TouchableOpacity>
           )}
 
           {mode === 'balance' && (
-            <>
-              <View style={styles.insightHeadingRow}>
-                <View>
-                  <Text style={styles.insightValue}>{money(cashToday)}</Text>
-                  <Text style={styles.insightChange}>Total cash across your accounts</Text>
-                </View>
-                <TouchableOpacity onPress={() => router.push('/(tabs)/accounts')} activeOpacity={0.8}>
-                  <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
-                </TouchableOpacity>
-              </View>
+            <TouchableOpacity
+              style={styles.insightBody}
+              disabled={cashHistory.length <= 1}
+              onPress={() => router.push('/(tabs)/accounts')}
+              activeOpacity={0.9}
+            >
               {cashHistory.length > 1 ? (
                 <NetWorthGraph
                   data={{
@@ -995,7 +991,11 @@ export default function DashboardScreen() {
               ) : (
                 <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No cash activity in this period yet.</Text></View>
               )}
-            </>
+              <View style={styles.insightSummaryRow}>
+                <Text style={styles.insightValue}>{money(cashToday)}</Text>
+                <Text style={styles.insightChange}>Total cash across your accounts</Text>
+              </View>
+            </TouchableOpacity>
           )}
 
           {mode === 'spending' && (
@@ -1040,11 +1040,8 @@ export default function DashboardScreen() {
 
           {mode === 'income' && (
             <>
-              <View style={styles.insightHeadingRow}>
+              <View style={styles.insightSummaryRow}>
                 <Text style={styles.insightValue}>{money(rangeIncome - rangeSpending)}</Text>
-                <TouchableOpacity onPress={() => router.push('/(tabs)/transactions')} activeOpacity={0.8}>
-                  <Text style={styles.viewDetails}>View Details <Text style={styles.arrowText}>→</Text></Text>
-                </TouchableOpacity>
               </View>
               <View style={styles.legendRow}>
                 <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: CHART_GREEN }]} /><Text style={styles.legendText}>Income</Text></View>
@@ -1458,11 +1455,10 @@ const styles = StyleSheet.create({
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
-  insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  insightBody: { marginTop: 10 },
+  insightSummaryRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 12, paddingHorizontal: 2 },
   insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },
-  insightChange: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
-  viewDetails: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
-  arrowText: { fontSize: 15 },
+  insightChange: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
   rangePillRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4, marginBottom: 10, borderRadius: 18, backgroundColor: '#eef0f2' },
   rangePill: { minWidth: 30, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', borderRadius: 14 },
   rangePillActive: { backgroundColor: COLORS.white, shadowColor: '#85909c', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
