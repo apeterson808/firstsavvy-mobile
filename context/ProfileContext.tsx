@@ -31,6 +31,7 @@ interface ProfileContextType {
   profiles: WorkspaceProfile[];
   activeProfile: WorkspaceProfile | null;
   openProfiles: OpenProfile[];
+  availableProfiles: OpenProfile[];
   activeOpenProfileId: string | null;
   loading: boolean;
   refreshProfiles: () => Promise<void>;
@@ -44,6 +45,7 @@ const ProfileContext = createContext<ProfileContextType>({
   profiles: [],
   activeProfile: null,
   openProfiles: [],
+  availableProfiles: [],
   activeOpenProfileId: null,
   loading: true,
   refreshProfiles: async () => {},
@@ -96,6 +98,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profiles, setProfiles] = useState<WorkspaceProfile[]>([]);
   const [activeProfile, setActiveProfile] = useState<WorkspaceProfile | null>(null);
   const [openProfiles, setOpenProfiles] = useState<OpenProfile[]>([]);
+  const [availableProfiles, setAvailableProfiles] = useState<OpenProfile[]>([]);
   const [activeOpenProfileId, setActiveOpenProfileId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -104,6 +107,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setProfiles([]);
       setActiveProfile(null);
       setOpenProfiles([]);
+      setAvailableProfiles([]);
       setActiveOpenProfileId(null);
       setLoading(false);
       return;
@@ -123,11 +127,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
 
     const rows = (data ?? []) as unknown as MembershipRow[];
-    const valid: WorkspaceProfile[] = rows
+    const allValid: WorkspaceProfile[] = rows
       .map((m) => {
         const p = flattenProfile(m.profile);
         if (!p || p.is_deleted) return null;
-        if (!['personal', 'household'].includes(p.profile_type)) return null;
         return {
           id: p.id,
           display_name: p.display_name,
@@ -137,16 +140,40 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         };
       })
       .filter((p): p is WorkspaceProfile => p !== null);
+    const valid = allValid.filter((p) => ['personal', 'household'].includes(p.profile_type));
+    const workspaceTabs = allValid.map(workspaceTab);
 
     setProfiles(valid);
 
     if (valid.length === 0) {
       setActiveProfile(null);
       setOpenProfiles([]);
+      setAvailableProfiles(workspaceTabs);
       setActiveOpenProfileId(null);
       setLoading(false);
       return;
     }
+
+    const { data: childRows } = await supabase
+      .from('child_profiles')
+      .select('id, child_name, first_name, display_name, avatar_url')
+      .in('parent_profile_id', valid.map((profile) => profile.id))
+      .eq('is_active', true)
+      .order('created_at', { ascending: true });
+    const childTabs = ((childRows ?? []) as {
+      id: string;
+      child_name: string;
+      first_name: string | null;
+      display_name: string | null;
+      avatar_url: string | null;
+    }[]).map((child): OpenProfile => ({
+      id: child.id,
+      kind: 'child',
+      label: child.display_name ?? child.first_name ?? child.child_name,
+      avatarUrl: child.avatar_url,
+      childId: child.id,
+    }));
+    setAvailableProfiles([...workspaceTabs, ...childTabs]);
 
     const savedId = await AsyncStorage.getItem(ACTIVE_KEY).catch(() => null);
     const saved = valid.find((p) => p.id === savedId);
@@ -197,7 +224,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   return (
     <ProfileContext.Provider
-      value={{ profiles, activeProfile, openProfiles, activeOpenProfileId, loading, refreshProfiles: loadProfiles, switchProfile, openProfile, closeProfile, setActiveOpenProfile }}
+      value={{ profiles, activeProfile, openProfiles, availableProfiles, activeOpenProfileId, loading, refreshProfiles: loadProfiles, switchProfile, openProfile, closeProfile, setActiveOpenProfile }}
     >
       {children}
     </ProfileContext.Provider>
