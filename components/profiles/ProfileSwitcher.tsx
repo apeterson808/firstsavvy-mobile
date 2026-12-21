@@ -97,15 +97,15 @@ export default function ProfileSwitcher() {
               </View>
             );
           })}
+          <TouchableOpacity
+            style={styles.launcherButton}
+            onPress={() => setPickerVisible(true)}
+            accessibilityLabel="Open another profile"
+            activeOpacity={0.8}
+          >
+            <Plus size={19} color={COLORS.blueDark} strokeWidth={2.2} />
+          </TouchableOpacity>
         </ScrollView>
-        <TouchableOpacity
-          style={styles.launcherButton}
-          onPress={() => setPickerVisible(true)}
-          accessibilityLabel="Open another profile"
-          activeOpacity={0.8}
-        >
-          <Plus size={21} color={COLORS.blueDark} strokeWidth={2.2} />
-        </TouchableOpacity>
       </View>
 
       <Modal
@@ -162,11 +162,7 @@ export default function ProfileSwitcher() {
 
 const styles = StyleSheet.create({
   wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    backgroundColor: 'transparent',
   },
   tabScroll: { flex: 1 },
   content: {
@@ -205,13 +201,15 @@ const styles = StyleSheet.create({
     borderColor: COLORS.white,
   },
   launcherButton: {
-    width: 48,
-    height: 46,
-    marginRight: 12,
-    borderLeftWidth: 1,
-    borderLeftColor: COLORS.border,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: COLORS.blue,
+    backgroundColor: COLORS.primarySoft,
   },
   modalBackdrop: {
     flex: 1,
