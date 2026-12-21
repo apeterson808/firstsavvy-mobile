@@ -43,6 +43,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Sparkles,
+  Star,
   Split,
   StickyNote,
   TrendingUp,
@@ -55,6 +56,7 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
+import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import {
@@ -383,14 +385,13 @@ function IncomeBars({ values, width }: { values: { label: string; income: number
 
 export default function DashboardScreen() {
   const { user, profile } = useAuth();
-  const { activeProfile } = useProfile();
+  const { activeProfile, openProfile } = useProfile();
   const { width } = useWindowDimensions();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [pendingByChild, setPendingByChild] = useState<Record<string, number>>({});
-  const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
@@ -487,7 +488,6 @@ export default function DashboardScreen() {
       setTransactions(loadedTransactions);
       setChildren(loadedChildren);
       const userSettings = settingsResult.data as { date_of_birth: string | null; avatar_url: string | null } | null;
-      setUserAvatarUrl(userSettings?.avatar_url ?? null);
       setDateOfBirth(userSettings?.date_of_birth ?? null);
       setRetirement((retirementResult.data as RetirementSettings | null) ?? null);
 
@@ -869,6 +869,7 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
       </View>
+      <ProfileSwitcher />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, width >= 900 && styles.contentWide]}
@@ -880,38 +881,50 @@ export default function DashboardScreen() {
 
         <View style={styles.quickHousehold}>
           <View style={styles.quickHouseholdHeader}>
-            <View>
-              <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
+            <View style={styles.quickHouseholdTitleRow}>
+              <View style={styles.quickHouseholdHouseholdAvatar}>
+                <Text style={styles.quickHouseholdHouseholdAvatarText}>{initials(householdName)}</Text>
+              </View>
+              <View>
+                <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
+                <Text style={styles.quickHouseholdSubtitle}>Household</Text>
+              </View>
             </View>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-              <Text style={styles.quickHouseholdAction}>View Canvas <Text style={styles.arrowText}>→</Text></Text>
-            </TouchableOpacity>
           </View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.quickHouseholdMembers}
           >
-            <TouchableOpacity style={[styles.quickHouseholdMember, styles.quickHouseholdMemberActive]} onPress={() => undefined} accessibilityLabel={displayName} activeOpacity={0.8}>
-              <View style={[styles.quickHouseholdAvatarWrap, styles.quickHouseholdAvatarSelected]}>
-                {userAvatarUrl ? <Image source={{ uri: userAvatarUrl }} style={styles.quickHouseholdAvatar} /> : <View style={[styles.quickHouseholdAvatar, styles.quickHouseholdAvatarFallback]}><Text style={styles.quickHouseholdAvatarText}>{initials(displayName)}</Text></View>}
-              </View>
-            </TouchableOpacity>
-            {children.map((child) => {
+            {children.length > 0 ? children.map((child) => {
               const childName = child.display_name ?? child.child_name;
               const pendingCount = pendingByChild[child.id] ?? 0;
               return (
-                <TouchableOpacity key={child.id} style={styles.quickHouseholdMember} onPress={() => router.push(`/(tabs)/kids/${child.id}`)} accessibilityLabel={childName} activeOpacity={0.8}>
+                <TouchableOpacity
+                  key={child.id}
+                  style={styles.quickHouseholdChild}
+                  onPress={() => {
+                    openProfile({ id: child.id, kind: 'child', label: childName, avatarUrl: child.avatar_url, childId: child.id });
+                    router.push({ pathname: '/(tabs)/kids/[id]', params: { id: child.id, kind: 'child' } });
+                  }}
+                  accessibilityLabel={`Open ${childName}`}
+                  activeOpacity={0.8}
+                >
                   <View style={styles.quickHouseholdAvatarWrap}>
                     {child.avatar_url ? <Image source={{ uri: child.avatar_url }} style={styles.quickHouseholdAvatar} /> : <View style={[styles.quickHouseholdAvatar, styles.quickHouseholdAvatarFallback]}><Text style={styles.quickHouseholdAvatarText}>{initials(childName)}</Text></View>}
                     {pendingCount > 0 && <View style={styles.quickPendingBadge}><Text style={styles.quickPendingBadgeText}>{pendingCount}</Text></View>}
                   </View>
+                  <Text style={styles.quickHouseholdChildName} numberOfLines={1}>{childName}</Text>
+                  <View style={styles.quickHouseholdChildMeta}>
+                    <Text style={styles.quickHouseholdChildRole}>Child</Text>
+                    <Star size={10} color="#c39100" fill="#c39100" />
+                    <Text style={styles.quickHouseholdStars}>{child.stars_balance ?? 0}</Text>
+                  </View>
                 </TouchableOpacity>
               );
-            })}
-            <TouchableOpacity style={styles.quickHouseholdMember} onPress={() => router.push('/(tabs)/profiles')} accessibilityLabel="Add family" activeOpacity={0.8}>
-              <View style={styles.quickAddFamilyCircle}><Plus size={17} color={COLORS.muted} strokeWidth={1.5} /></View>
-            </TouchableOpacity>
+            }) : (
+              <Text style={styles.quickHouseholdEmpty}>No child profiles yet.</Text>
+            )}
           </ScrollView>
         </View>
 
@@ -1425,20 +1438,25 @@ const styles = StyleSheet.create({
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   quickHousehold: { marginTop: 12, marginBottom: 16, paddingTop: 14, paddingBottom: 12, borderRadius: 20, backgroundColor: COLORS.paleBlue, borderWidth: 1, borderColor: '#b8d0df' },
-  quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
+  quickHouseholdTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  quickHouseholdHouseholdAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  quickHouseholdHouseholdAvatarText: { fontFamily: 'Nunito-Bold', fontSize: 12, color: COLORS.white },
   quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
-  quickHouseholdAction: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.blueDark },
-  quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 12, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  quickHouseholdMember: { width: 40, alignItems: 'center' },
-  quickHouseholdMemberActive: { width: 44 },
-  quickHouseholdAvatarWrap: { position: 'relative', width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  quickHouseholdAvatarSelected: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: COLORS.white },
-  quickHouseholdAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.blue },
+  quickHouseholdSubtitle: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
+  quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 14, alignItems: 'flex-start', gap: 16 },
+  quickHouseholdChild: { width: 74, alignItems: 'center' },
+  quickHouseholdAvatarWrap: { position: 'relative', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  quickHouseholdAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.blue },
   quickHouseholdAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
   quickHouseholdAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
+  quickHouseholdChildName: { maxWidth: 74, marginTop: 5, fontFamily: 'Nunito-SemiBold', fontSize: 11.5, color: COLORS.text, textAlign: 'center' },
+  quickHouseholdChildMeta: { minHeight: 14, marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  quickHouseholdChildRole: { fontFamily: 'Nunito-Regular', fontSize: 10, color: COLORS.muted },
+  quickHouseholdStars: { fontFamily: 'Nunito-SemiBold', fontSize: 10.5, color: '#c39100' },
+  quickHouseholdEmpty: { paddingVertical: 8, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
-  quickAddFamilyCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#8395a4' },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 18, borderRadius: 30, backgroundColor: COLORS.panel, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
   insightHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },

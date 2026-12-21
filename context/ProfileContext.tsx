@@ -18,20 +18,39 @@ export interface WorkspaceProfile {
   role: string;
 }
 
+export interface OpenProfile {
+  id: string;
+  kind: 'workspace' | 'child';
+  label: string;
+  avatarUrl: string | null;
+  childId?: string;
+  workspaceProfile?: WorkspaceProfile;
+}
+
 interface ProfileContextType {
   profiles: WorkspaceProfile[];
   activeProfile: WorkspaceProfile | null;
+  openProfiles: OpenProfile[];
+  activeOpenProfileId: string | null;
   loading: boolean;
   refreshProfiles: () => Promise<void>;
   switchProfile: (profile: WorkspaceProfile) => Promise<void>;
+  openProfile: (profile: OpenProfile) => void;
+  closeProfile: (id: string) => void;
+  setActiveOpenProfile: (id: string) => void;
 }
 
 const ProfileContext = createContext<ProfileContextType>({
   profiles: [],
   activeProfile: null,
+  openProfiles: [],
+  activeOpenProfileId: null,
   loading: true,
   refreshProfiles: async () => {},
   switchProfile: async () => {},
+  openProfile: () => {},
+  closeProfile: () => {},
+  setActiveOpenProfile: () => {},
 });
 
 const ACTIVE_KEY = 'savvy_active_profile_id';
@@ -56,16 +75,36 @@ function flattenProfile(p: MembershipRow['profile']) {
   return Array.isArray(p) ? (p[0] ?? null) : p;
 }
 
+function workspaceLabel(profile: WorkspaceProfile): string {
+  return profile.profile_type === 'household'
+    ? profile.household_name ?? profile.display_name ?? 'Household'
+    : profile.display_name ?? profile.household_name ?? 'Profile';
+}
+
+function workspaceTab(profile: WorkspaceProfile): OpenProfile {
+  return {
+    id: profile.id,
+    kind: 'workspace',
+    label: workspaceLabel(profile),
+    avatarUrl: null,
+    workspaceProfile: profile,
+  };
+}
+
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<WorkspaceProfile[]>([]);
   const [activeProfile, setActiveProfile] = useState<WorkspaceProfile | null>(null);
+  const [openProfiles, setOpenProfiles] = useState<OpenProfile[]>([]);
+  const [activeOpenProfileId, setActiveOpenProfileId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadProfiles = useCallback(async () => {
     if (!user) {
       setProfiles([]);
       setActiveProfile(null);
+      setOpenProfiles([]);
+      setActiveOpenProfileId(null);
       setLoading(false);
       return;
     }
@@ -103,15 +142,21 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     if (valid.length === 0) {
       setActiveProfile(null);
+      setOpenProfiles([]);
+      setActiveOpenProfileId(null);
       setLoading(false);
       return;
     }
 
     const savedId = await AsyncStorage.getItem(ACTIVE_KEY).catch(() => null);
     const saved = valid.find((p) => p.id === savedId);
+    const household = valid.find((p) => p.profile_type === 'household');
     const owner = valid.find((p) => p.role === 'owner');
     const coOwner = valid.find((p) => p.role === 'co_owner');
-    setActiveProfile(saved ?? owner ?? coOwner ?? valid[0]);
+    const selected = saved ?? household ?? owner ?? coOwner ?? valid[0];
+    setActiveProfile(selected);
+    setOpenProfiles((current) => current.length > 0 ? current : [workspaceTab(selected)]);
+    setActiveOpenProfileId((current) => current ?? selected.id);
     setLoading(false);
   }, [user]);
 
@@ -121,12 +166,38 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const switchProfile = useCallback(async (profile: WorkspaceProfile) => {
     setActiveProfile(profile);
+    setOpenProfiles((current) => {
+      const tab = workspaceTab(profile);
+      const existing = current.some((item) => item.id === profile.id);
+      return existing ? current.map((item) => item.id === profile.id ? tab : item) : [...current, tab];
+    });
+    setActiveOpenProfileId(profile.id);
     await AsyncStorage.setItem(ACTIVE_KEY, profile.id).catch(() => {});
+  }, []);
+
+  const openProfile = useCallback((profile: OpenProfile) => {
+    setOpenProfiles((current) => {
+      const existing = current.some((item) => item.id === profile.id);
+      return existing ? current.map((item) => item.id === profile.id ? profile : item) : [...current, profile];
+    });
+    setActiveOpenProfileId(profile.id);
+    if (profile.workspaceProfile) {
+      setActiveProfile(profile.workspaceProfile);
+    }
+  }, []);
+
+  const closeProfile = useCallback((id: string) => {
+    setOpenProfiles((current) => current.filter((profile) => profile.id !== id));
+    setActiveOpenProfileId((current) => current === id ? null : current);
+  }, []);
+
+  const setActiveOpenProfile = useCallback((id: string) => {
+    setActiveOpenProfileId(id);
   }, []);
 
   return (
     <ProfileContext.Provider
-      value={{ profiles, activeProfile, loading, refreshProfiles: loadProfiles, switchProfile }}
+      value={{ profiles, activeProfile, openProfiles, activeOpenProfileId, loading, refreshProfiles: loadProfiles, switchProfile, openProfile, closeProfile, setActiveOpenProfile }}
     >
       {children}
     </ProfileContext.Provider>

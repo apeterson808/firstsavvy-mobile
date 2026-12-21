@@ -136,6 +136,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
+import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -821,6 +822,7 @@ type Tab = typeof TABS[number];
 interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'reward'; }
 
 function ChildDetail({ childId, profile }: { childId: string; profile: { id: string } }) {
+  const { openProfile } = useProfile();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -878,7 +880,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
   const tabUnderlineX = useRef(new Animated.Value(0)).current;
   const tabBarWidth = useRef(0);
 
-  useEffect(() => { load(); }, [childId]);
+  useEffect(() => { load(); }, [childId, openProfile]);
 
   async function load() {
     try {
@@ -924,6 +926,15 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
 
     const childData = childRes.data;
     setChild(childData);
+    if (childData) {
+      openProfile({
+        id: childData.id,
+        kind: 'child',
+        label: childDisplayName(childData),
+        avatarUrl: childData.avatar_url,
+        childId: childData.id,
+      });
+    }
     setTasks(taskRes.data ?? []);
     setCompletions(completionRes.data ?? []);
     setActivityCompletions(activityRes.data ?? []);
@@ -1975,6 +1986,8 @@ export default function DetailScreen() {
         </Text>
         <View style={{ width: 36 }} />
       </View>
+
+      {!isContact && <ProfileSwitcher />}
 
       {isContact && contact ? (
         <ContactDetail contact={contact} />

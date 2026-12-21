@@ -35,6 +35,7 @@ import FamilyCanvas, {
   type CanvasBusiness,
 } from '@/components/profiles/FamilyCanvas';
 import { Avatar } from '@/components/profiles/CanvasNodes';
+import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { COLORS } from '@/lib/theme';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -54,7 +55,7 @@ interface HouseholdInvitation {
 
 export default function ProfilesScreen() {
   const { user } = useAuth();
-  const { profiles, activeProfile, refreshProfiles, switchProfile } = useProfile();
+  const { profiles, activeProfile, refreshProfiles, switchProfile, openProfile } = useProfile();
 
   const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
   const [loading, setLoading] = useState(true);
@@ -301,13 +302,14 @@ export default function ProfilesScreen() {
   };
 
   const handleOpenChild = (child: CanvasChild) => {
+    openProfile({ id: child.id, kind: 'child', label: child.name, avatarUrl: child.avatarUrl ?? null, childId: child.id });
     router.push({ pathname: '/(tabs)/kids/[id]', params: { id: child.id, kind: 'child' } });
   };
 
   const handleSwitchProfile = async (profile: WorkspaceProfile) => {
     setSwitcherOpen(false);
     await switchProfile(profile);
-    loadData();
+    router.replace('/(tabs)');
   };
 
   const activeProfileId = activeProfile?.id ?? null;
@@ -353,6 +355,7 @@ export default function ProfilesScreen() {
           )}
         </View>
       </View>
+      <ProfileSwitcher />
 
       {pendingCount > 0 && (
         <View style={styles.pendingBanner}>
@@ -375,7 +378,10 @@ export default function ProfilesScreen() {
           activeChildId={null}
           loading={loading}
           onOpenProfile={() => {
-            router.push('/');
+            if (activeProfile) {
+              void switchProfile(activeProfile);
+              router.replace('/(tabs)');
+            }
           }}
           onOpenChild={handleOpenChild}
           onOpenMember={() => router.push('/(tabs)/kids')}
