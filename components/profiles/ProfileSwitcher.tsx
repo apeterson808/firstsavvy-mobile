@@ -168,13 +168,13 @@ const styles = StyleSheet.create({
   content: {
     minWidth: '100%',
     paddingLeft: 16,
-    paddingVertical: 8,
-    gap: 12,
+    paddingVertical: 6,
+    gap: 9,
   },
   tab: {
     position: 'relative',
-    width: 46,
-    height: 46,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
