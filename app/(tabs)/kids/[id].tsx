@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ArrowLeft,
+  Bell,
   Star,
   CircleCheck,
   CircleX,
@@ -1975,17 +1976,34 @@ export default function DetailScreen() {
     );
   }
 
+  const accountName = profile?.display_name ?? 'Your Profile';
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color="#f1f5f9" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isContact ? (contact?.name ?? '') : ''}
-        </Text>
-        <View style={{ width: 36 }} />
-      </View>
+      {isContact ? (
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <ArrowLeft size={20} color="#f1f5f9" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>{contact?.name ?? ''}</Text>
+          <View style={{ width: 36 }} />
+        </View>
+      ) : (
+        <View style={styles.accountHeader}>
+          <View>
+            <Text style={styles.brandTop}>FIRST</Text>
+            <Text style={styles.brandBottom}>SAVVY</Text>
+          </View>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
+              <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.headerAvatar} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
+              <Text style={styles.headerAvatarText}>{initials(accountName)}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       {!isContact && <ProfileSwitcher />}
 
@@ -2016,6 +2034,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
   },
+  accountHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: COLORS.background,
+  },
+  brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
+  brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerIconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
+  headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
   backBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center',
