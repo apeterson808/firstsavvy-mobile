@@ -504,6 +504,15 @@ function DayDetailsPager({ days, selectedDay, itemsByDay, weekError, onSelectDay
     initializedRef.current = true;
   }, [containerWidth, pageWidth, selectedDay]);
 
+  const updatePage = (offsetX: number, measuredWidth: number): void => {
+    const widthForPage = measuredWidth || pageWidth;
+    const index = Math.round(offsetX / widthForPage);
+    if (index < 0 || index >= days.length || index === lastPageRef.current) return;
+    lastPageRef.current = index;
+    onSelectDay(index);
+    onDayChange();
+  };
+
   return (
     <View style={styles.dayPagerViewport} onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}>
       <ScrollView
@@ -513,13 +522,7 @@ function DayDetailsPager({ days, selectedDay, itemsByDay, weekError, onSelectDay
         showsHorizontalScrollIndicator={false}
         nestedScrollEnabled
         style={{ width: pageWidth }}
-        onMomentumScrollEnd={(event) => {
-          const index = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
-          if (index < 0 || index >= days.length || index === lastPageRef.current) return;
-          lastPageRef.current = index;
-          onSelectDay(index);
-          onDayChange();
-        }}
+        onMomentumScrollEnd={(event) => updatePage(event.nativeEvent.contentOffset.x, event.nativeEvent.layoutMeasurement.width)}
       >
         {days.map((day) => {
           const dayItems = itemsByDay[day.key] ?? [];
@@ -1243,6 +1246,7 @@ export default function DashboardScreen() {
           {selectedDayData && (
             <View style={styles.weekStripWrap}>
               <DaySelector
+                key={`selected-day-${selectedDay}`}
                 days={weekDays}
                 selectedDay={selectedDay}
                 onSelectDay={setSelectedDay}
