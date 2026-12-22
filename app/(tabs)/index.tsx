@@ -1466,19 +1466,23 @@ export default function DashboardScreen() {
         </View>
 
         <View style={styles.section}>
-          <SectionHeader title="Goals & Planning" action="View all →" onPress={() => undefined} />
-          <View style={styles.goalSummary}>
-            <View>
-              <Text style={styles.goalTitle}>Total Saved</Text>
-              <Text style={styles.goalAmount}>$0 / $21</Text>
+          <View style={styles.goalCard}>
+            <View style={styles.goalHeader}>
+              <SectionHeader title="Goals & Planning" action="View all →" onPress={() => undefined} />
             </View>
-            <View style={styles.goalPercent}><Text style={styles.goalPercentText}>0%</Text></View>
-          </View>
-          <View style={styles.goalProgressTrack}><View style={styles.goalProgressFill} /></View>
-          <View style={styles.goalRow}>
-            <View style={styles.goalIcon}><Target size={18} color={COLORS.blue} strokeWidth={1.8} /></View>
-            <View style={styles.goalCopy}><Text style={styles.goalName}>Text Place Holder</Text><View style={styles.goalLine}><View style={styles.goalLineFill} /></View></View>
-            <Text style={styles.goalRight}>$0 / $21</Text>
+            <View style={styles.goalSummary}>
+              <View>
+                <Text style={styles.goalTitle}>Total Saved</Text>
+                <Text style={styles.goalAmount}>$0 / $21</Text>
+              </View>
+              <View style={styles.goalPercent}><Text style={styles.goalPercentText}>0%</Text></View>
+            </View>
+            <View style={styles.goalProgressTrack}><View style={styles.goalProgressFill} /></View>
+            <View style={styles.goalRow}>
+              <View style={styles.goalIcon}><Target size={18} color={COLORS.blue} strokeWidth={1.8} /></View>
+              <View style={styles.goalCopy}><Text style={styles.goalName}>Text Place Holder</Text><View style={styles.goalLine}><View style={styles.goalLineFill} /></View></View>
+              <Text style={styles.goalRight}>$0 / $21</Text>
+            </View>
           </View>
         </View>
 
@@ -1903,6 +1907,8 @@ const styles = StyleSheet.create({
   snapshotCard: { maxHeight: 264, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
   snapshotHeader: { paddingHorizontal: 14, paddingTop: 14 },
   snapshotScroll: { maxHeight: 208 },
+  goalCard: { borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
+  goalHeader: { paddingHorizontal: 14, paddingTop: 14 },
   snapshotScrollContent: { paddingBottom: 12 },
   snapshotEmpty: { paddingHorizontal: 14, paddingBottom: 18, fontFamily: 'Nunito-Regular', fontSize: 14, color: COLORS.muted, textAlign: 'center' },
   snapshotRow: { minHeight: 40, paddingHorizontal: 14, paddingVertical: 4, justifyContent: 'center' },
