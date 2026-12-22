@@ -6,7 +6,7 @@ import { useProfile, type OpenProfile } from '@/context/ProfileContext';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import { COLORS } from '@/lib/theme';
 
-const TAB_BAND = '#dfe7ef';
+const TAB_BAND = COLORS.background;
 const TAB_INACTIVE = '#c9d6e2';
 const TAB_LINE = '#b8c7d5';
 
