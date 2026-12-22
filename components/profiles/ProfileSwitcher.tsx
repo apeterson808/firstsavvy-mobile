@@ -76,7 +76,7 @@ export default function ProfileSwitcher() {
           {openProfiles.map((profile) => {
             const isActive = profile.id === activeOpenProfileId;
             return (
-              <View key={`${profile.kind}-${profile.id}`} style={styles.tab}>
+              <View key={`${profile.kind}-${profile.id}`} style={[styles.tab, isActive && styles.tabActive]}>
                 <TouchableOpacity
                   style={styles.avatarButton}
                   onPress={() => selectProfile(profile)}
@@ -85,7 +85,6 @@ export default function ProfileSwitcher() {
                 >
                   <Avatar uri={profile.avatarUrl} name={profile.label} size={38} />
                 </TouchableOpacity>
-                {isActive && <View style={styles.activeIndicator} />}
                 <TouchableOpacity
                   style={styles.closeButton}
                   onPress={() => closeOpenProfile(profile)}
@@ -179,6 +178,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tabActive: {
+    borderRadius: 14,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: COLORS.text,
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
   avatarButton: {
     width: 42,
     height: 42,
@@ -186,14 +196,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.input,
-  },
-  activeIndicator: {
-    position: 'absolute',
-    bottom: -1,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.text,
   },
   closeButton: {
     position: 'absolute',
