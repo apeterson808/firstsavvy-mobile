@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       if (session?.user) await fetchProfile(session.user.id);
       setLoading(false);
-    });
+    }).catch(() => setLoading(false));
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         (async () => {
           await fetchProfile(session.user.id);
-        })();
+        })().catch(() => {});
       } else {
         setProfile(null);
       }
@@ -70,12 +70,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function fetchProfile(userId: string) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, user_id, display_name')
-      .eq('user_id', userId)
-      .maybeSingle();
-    setProfile(data);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, user_id, display_name')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) return;
+      setProfile(data);
+    } catch {
+      // Network unavailable (e.g. sandboxed preview): keep the app usable,
+      // session refresh will retry once connectivity returns.
+    }
   }
 
   async function signOut() {
