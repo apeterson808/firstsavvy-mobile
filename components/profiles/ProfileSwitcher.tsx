@@ -6,6 +6,10 @@ import { useProfile, type OpenProfile } from '@/context/ProfileContext';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import { COLORS } from '@/lib/theme';
 
+const TAB_BAND = '#dfe7ef';
+const TAB_INACTIVE = '#c9d6e2';
+const TAB_LINE = '#b8c7d5';
+
 function openProfileRoute(profile: OpenProfile): void {
   if (profile.kind === 'child' && profile.childId) {
     router.push({ pathname: '/(tabs)/kids/[id]', params: { id: profile.childId, kind: 'child' } });
@@ -67,8 +71,8 @@ export default function ProfileSwitcher() {
   return (
     <>
       <View style={styles.wrap}>
+        <View style={styles.bottomLine} pointerEvents="none" />
         <ScrollView
-          style={styles.tabScroll}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.content}
@@ -76,23 +80,31 @@ export default function ProfileSwitcher() {
           {openProfiles.map((profile) => {
             const isActive = profile.id === activeOpenProfileId;
             return (
-              <View key={`${profile.kind}-${profile.id}`} style={[styles.tab, isActive && styles.tabActive]}>
+              <View
+                key={`${profile.kind}-${profile.id}`}
+                style={[styles.tab, isActive && styles.tabActive]}
+              >
                 <TouchableOpacity
-                  style={styles.avatarButton}
+                  style={styles.tabLabelButton}
                   onPress={() => selectProfile(profile)}
                   accessibilityLabel={`Open ${profile.label}`}
                   activeOpacity={0.8}
                 >
-                  <Avatar uri={profile.avatarUrl} name={profile.label} size={38} />
+                  <Text
+                    style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                    numberOfLines={1}
+                  >
+                    {profile.label}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.closeButton}
                   onPress={() => closeOpenProfile(profile)}
                   accessibilityLabel={`Close ${profile.label}`}
-                  hitSlop={{ top: 5, bottom: 5, left: 5, right: 5 }}
-                  activeOpacity={0.8}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  activeOpacity={0.7}
                 >
-                  <X size={10} color={COLORS.white} strokeWidth={2.5} />
+                  <X size={11} color={isActive ? COLORS.blueDark : COLORS.textSubtle} strokeWidth={2.5} />
                 </TouchableOpacity>
               </View>
             );
@@ -103,7 +115,7 @@ export default function ProfileSwitcher() {
             accessibilityLabel="Open another profile"
             activeOpacity={0.8}
           >
-            <Plus size={19} color={COLORS.blueDark} strokeWidth={2.2} />
+            <Plus size={16} color={COLORS.blueDark} strokeWidth={2.2} />
           </TouchableOpacity>
         </ScrollView>
       </View>
@@ -162,64 +174,69 @@ export default function ProfileSwitcher() {
 
 const styles = StyleSheet.create({
   wrap: {
-    backgroundColor: 'transparent',
+    backgroundColor: TAB_BAND,
   },
-  tabScroll: { flex: 1 },
   content: {
     minWidth: '100%',
-    paddingLeft: 16,
-    paddingVertical: 6,
-    gap: 9,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    gap: 5,
+    alignItems: 'flex-end',
   },
   tab: {
-    position: 'relative',
-    width: 44,
-    height: 44,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    minWidth: 116,
+    maxWidth: 150,
+    height: 34,
+    paddingLeft: 12,
+    paddingRight: 6,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    backgroundColor: TAB_INACTIVE,
   },
   tabActive: {
-    borderRadius: 14,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.text,
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    backgroundColor: COLORS.background,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderColor: TAB_LINE,
+    borderBottomWidth: 0,
   },
-  avatarButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
+  tabLabelButton: {
+    flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
-    backgroundColor: COLORS.input,
+  },
+  tabLabel: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 12.5,
+    color: COLORS.textSubtle,
+  },
+  tabLabelActive: {
+    color: COLORS.blueDark,
   },
   closeButton: {
-    position: 'absolute',
-    top: -1,
-    right: -1,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.blueDark,
-    borderWidth: 1.5,
-    borderColor: COLORS.white,
   },
   launcherButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    height: 34,
+    minWidth: 40,
+    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: COLORS.blue,
-    backgroundColor: COLORS.primarySoft,
+  },
+  bottomLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2,
+    backgroundColor: TAB_LINE,
   },
   modalBackdrop: {
     flex: 1,
