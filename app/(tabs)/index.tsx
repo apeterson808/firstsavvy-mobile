@@ -126,6 +126,38 @@ interface ChildProfile {
   family_role: string | null;
 }
 
+interface WeekTask {
+  id: string;
+  title: string;
+  due_date: string | null;
+  points_value: number;
+  status: string;
+  assigned_to_child_id: string | null;
+}
+
+interface WeekEvent {
+  id: string;
+  title: string;
+  event_date: string;
+  start_time: string | null;
+  all_day: boolean | null;
+}
+
+interface WeekMeal {
+  id: string;
+  custom_meal_name: string | null;
+  meal_type: string;
+  scheduled_date: string;
+}
+
+interface DayItem {
+  id: string;
+  kind: 'task' | 'meal' | 'event';
+  icon: React.ReactNode;
+  name: string;
+  meta: string;
+}
+
 interface RetirementSettings {
   retirement_age: number | null;
   monthly_savings: number | null;
@@ -191,6 +223,17 @@ function formatDate(date: string): string {
 
 function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function formatTime(value: string): string {
+  const [hours, minutes] = value.split(':').map(Number);
+  const parsed = new Date();
+  parsed.setHours(hours || 0, minutes || 0);
+  return parsed.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
 const CATEGORY_TINTS = [
@@ -411,6 +454,16 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [weekTasks, setWeekTasks] = useState<WeekTask[]>([]);
+  const [weekEvents, setWeekEvents] = useState<WeekEvent[]>([]);
+  const [weekMeals, setWeekMeals] = useState<WeekMeal[]>([]);
+  const [weekError, setWeekError] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(0);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickAddKind, setQuickAddKind] = useState<'task' | 'meal'>('task');
+  const [quickAddTitle, setQuickAddTitle] = useState('');
+  const [quickAddSaving, setQuickAddSaving] = useState(false);
+  const [quickAddError, setQuickAddError] = useState<string | null>(null);
 
   const profileId = activeProfile?.id ?? profile?.id ?? null;
   const profileName = activeProfile?.display_name ?? profile?.display_name ?? '';
@@ -421,6 +474,11 @@ export default function DashboardScreen() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, user?.id]);
+
+  useEffect(() => {
+    void loadWeek();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId]);
 
   async function load(): Promise<void> {
     if (!user || !profileId) {
@@ -543,6 +601,46 @@ export default function DashboardScreen() {
     }
   }
 
+  async function loadWeek(): Promise<void> {
+    if (!profileId) return;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    const startKey = dateKey(start);
+    const endKey = dateKey(end);
+    const [taskRes, eventRes, mealRes] = await Promise.all([
+      supabase
+        .from('tasks')
+        .select('id, title, due_date, points_value, status, assigned_to_child_id')
+        .eq('profile_id', profileId)
+        .eq('is_active', true)
+        .neq('status', 'approved')
+        .gte('due_date', start.toISOString())
+        .lt('due_date', end.toISOString()),
+      supabase
+        .from('calendar_events')
+        .select('id, title, event_date, start_time, all_day')
+        .eq('profile_id', profileId)
+        .gte('event_date', startKey)
+        .lt('event_date', endKey),
+      supabase
+        .from('meal_plan_entries')
+        .select('id, custom_meal_name, meal_type, scheduled_date')
+        .eq('profile_id', profileId)
+        .gte('scheduled_date', startKey)
+        .lt('scheduled_date', endKey),
+    ]);
+    if (taskRes.error || eventRes.error || mealRes.error) {
+      setWeekError(true);
+      return;
+    }
+    setWeekError(false);
+    setWeekTasks((taskRes.data ?? []) as WeekTask[]);
+    setWeekEvents((eventRes.data ?? []) as WeekEvent[]);
+    setWeekMeals((mealRes.data ?? []) as WeekMeal[]);
+  }
+
   const trackedAccounts = useMemo(() => accounts.filter((account) => account.class === 'asset' || account.class === 'liability'), [accounts]);
 
   const netWorthToday = useMemo(
@@ -579,6 +677,46 @@ export default function DashboardScreen() {
   const needsCategorizeCount = queue.filter((transaction) => !transaction.category_account_id).length;
 
   const rangeDays = range === 'All' ? null : RANGE_DAYS[range] ?? 365;
+
+  const weekDays = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, index) => {
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() + index);
+        const key = dateKey(date);
+        return {
+          key,
+          date,
+          tasks: weekTasks.filter((task) => task.due_date !== null && dateKey(new Date(task.due_date)) === key),
+          events: weekEvents.filter((event) => event.event_date === key),
+          meals: weekMeals.filter((meal) => meal.scheduled_date === key),
+        };
+      }),
+    [weekTasks, weekEvents, weekMeals]
+  );
+
+  const selectedDayData = weekDays[selectedDay] ?? null;
+
+  const selectedDayItems = useMemo<DayItem[]>(() => {
+    if (!selectedDayData) return [];
+    const rows: DayItem[] = [];
+    for (const task of selectedDayData.tasks) {
+      const child = children.find((item) => item.id === task.assigned_to_child_id);
+      const childName = child ? child.display_name ?? child.child_name : null;
+      const stars = task.points_value ? `${task.points_value} stars` : null;
+      const meta = [childName, stars].filter(Boolean).join(' · ') || 'Task';
+      rows.push({ id: `task-${task.id}`, kind: 'task', icon: <Flag size={15} color={COLORS.blue} strokeWidth={1.8} />, name: task.title, meta });
+    }
+    for (const meal of selectedDayData.meals) {
+      const mealType = meal.meal_type ? meal.meal_type.charAt(0).toUpperCase() + meal.meal_type.slice(1) : 'Meal';
+      rows.push({ id: `meal-${meal.id}`, kind: 'meal', icon: <Utensils size={15} color="#c07f1d" strokeWidth={1.8} />, name: meal.custom_meal_name || mealType, meta: mealType });
+    }
+    for (const event of selectedDayData.events) {
+      rows.push({ id: `event-${event.id}`, kind: 'event', icon: <CalendarDays size={15} color="#7c93a8" strokeWidth={1.8} />, name: event.title || 'Event', meta: event.all_day || !event.start_time ? 'All day' : formatTime(event.start_time) });
+    }
+    return rows;
+  }, [selectedDayData, children]);
 
   const netWorthHistory = useMemo(
     () => buildHistory(trackedAccounts, postedTransactions, netWorthStartKey),
@@ -622,6 +760,38 @@ export default function DashboardScreen() {
   }, [dateOfBirth, netWorthToday, postedTransactions, retirement]);
 
   const monthChange = changeFromLastMonth(netWorthHistory);
+
+  async function saveQuickAdd(): Promise<void> {
+    if (!profileId || !selectedDayData) return;
+    const title = quickAddTitle.trim();
+    if (!title) {
+      setQuickAddError(quickAddKind === 'task' ? 'Give the task a name.' : 'Give the meal a name.');
+      return;
+    }
+    setQuickAddSaving(true);
+    setQuickAddError(null);
+    const dayKey = selectedDayData.key;
+    const result = quickAddKind === 'task'
+      ? await supabase.from('tasks').insert({
+          profile_id: profileId,
+          title,
+          created_by_user_id: user?.id ?? null,
+          due_date: new Date(`${dayKey}T17:00:00`).toISOString(),
+        })
+      : await supabase.from('meal_plan_entries').insert({
+          profile_id: profileId,
+          custom_meal_name: title,
+          scheduled_date: dayKey,
+          meal_type: 'dinner',
+        });
+    setQuickAddSaving(false);
+    if (result.error) {
+      setQuickAddError('Could not save. Try again.');
+      return;
+    }
+    setQuickAddOpen(false);
+    void loadWeek();
+  }
 
   const spendingTransactions = useMemo(
     () =>
@@ -920,6 +1090,70 @@ export default function DashboardScreen() {
               <Text style={styles.quickHouseholdEmpty}>No child profiles yet.</Text>
             )}
           </ScrollView>
+          {selectedDayData && (
+            <View style={styles.weekStripWrap}>
+              <View style={styles.weekStrip}>
+                {weekDays.map((day, index) => {
+                  const count = day.tasks.length + day.events.length + day.meals.length;
+                  const isToday = index === 0;
+                  return (
+                    <TouchableOpacity
+                      key={day.key}
+                      style={[styles.weekDayTile, index === selectedDay && styles.weekDayTileActive]}
+                      onPress={() => setSelectedDay(index)}
+                      activeOpacity={0.8}
+                      accessibilityLabel={isToday ? 'Today' : day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                    >
+                      <Text style={[styles.weekDayLabel, index === selectedDay && styles.weekDayLabelActive]}>{isToday ? 'TODAY' : day.date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</Text>
+                      <Text style={[styles.weekDayNumber, index === selectedDay && styles.weekDayNumberActive]}>{day.date.getDate()}</Text>
+                      <View style={styles.weekDayDots}>
+                        {day.tasks.slice(0, 2).map((task) => <View key={`t-${task.id}`} style={styles.weekDotTask} />)}
+                        {day.meals.slice(0, 2).map((meal) => <View key={`m-${meal.id}`} style={styles.weekDotMeal} />)}
+                        {day.events.slice(0, 2).map((event) => <View key={`e-${event.id}`} style={styles.weekDotEvent} />)}
+                        {count > 6 && <View style={styles.weekDotMore} />}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <View style={styles.dayPreview}>
+                <View style={styles.dayPreviewHeader}>
+                  <Text style={styles.dayPreviewTitle}>
+                    {selectedDay === 0 ? 'Today' : selectedDayData.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                  </Text>
+                  {selectedDayItems.length > 0 && <Text style={styles.dayPreviewCount}>{selectedDayItems.length}</Text>}
+                </View>
+                {weekError ? (
+                  <Text style={styles.dayPreviewEmpty}>Couldn’t load the schedule. Pull to refresh.</Text>
+                ) : selectedDayItems.length > 0 ? (
+                  <View style={styles.dayPreviewList}>
+                    {selectedDayItems.slice(0, 4).map((item) => (
+                      <View key={item.id} style={styles.dayPreviewRow}>
+                        <View style={styles.dayPreviewIcon}>{item.icon}</View>
+                        <View style={styles.dayPreviewCopy}>
+                          <Text style={styles.dayPreviewName} numberOfLines={1}>{item.name}</Text>
+                          <Text style={styles.dayPreviewMeta} numberOfLines={1}>{item.meta}</Text>
+                        </View>
+                      </View>
+                    ))}
+                    {selectedDayItems.length > 4 && <Text style={styles.dayPreviewMore}>+ {selectedDayItems.length - 4} more</Text>}
+                  </View>
+                ) : (
+                  <Text style={styles.dayPreviewEmpty}>Nothing planned yet.</Text>
+                )}
+                <View style={styles.quickAddRow}>
+                  <TouchableOpacity style={styles.quickAddButton} onPress={() => { setQuickAddKind('task'); setQuickAddTitle(''); setQuickAddError(null); setQuickAddOpen(true); }} activeOpacity={0.8}>
+                    <Plus size={14} color={COLORS.blue} strokeWidth={2.2} />
+                    <Text style={styles.quickAddText}>Task</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.quickAddButton} onPress={() => { setQuickAddKind('meal'); setQuickAddTitle(''); setQuickAddError(null); setQuickAddOpen(true); }} activeOpacity={0.8}>
+                    <Utensils size={14} color="#c07f1d" strokeWidth={2} />
+                    <Text style={[styles.quickAddText, styles.quickAddTextMeal]}>Meal</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.insightCard}>
@@ -1130,17 +1364,6 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        <View style={styles.calendarCard}>
-          <SectionHeader title="Calendar" action="View all →" onPress={() => undefined} />
-          <View style={styles.calendarDateRow}>
-            <ChevronLeft size={16} color={COLORS.text} />
-            <View><Text style={styles.todayLabel}>TODAY</Text><Text style={styles.calendarDate}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text></View>
-            <ChevronRight size={16} color={COLORS.text} />
-          </View>
-          <CalendarAction icon={<Utensils size={18} color={COLORS.text} />} label="Plan a meal" empty="No meals" />
-          <CalendarAction icon={<CalendarDays size={18} color={COLORS.text} />} label="Create an event" empty="No events" />
-          <CalendarAction icon={<Flag size={18} color={COLORS.text} />} label="Task Manager" empty="No Task" />
-        </View>
       </ScrollView>
 
       <Modal visible={pickerTarget !== null} transparent animationType="fade" onRequestClose={() => setPickerTarget(null)}>
@@ -1334,6 +1557,41 @@ export default function DashboardScreen() {
           )}
         </View>
       </Modal>
+
+      <Modal visible={quickAddOpen} transparent animationType="slide" onRequestClose={() => setQuickAddOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <TouchableOpacity style={styles.modalBackdropTouch} onPress={() => setQuickAddOpen(false)} activeOpacity={1} />
+          <View style={styles.overlaySheet}>
+            <View style={styles.overlayHeader}>
+              <Text style={styles.overlayTitle}>{quickAddKind === 'task' ? 'Add Task' : 'Plan a Meal'}</Text>
+              <TouchableOpacity style={styles.overlayClose} onPress={() => setQuickAddOpen(false)} activeOpacity={0.8}>
+                <X size={18} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.quickAddBody}>
+              <Text style={styles.overlayFieldLabel}>{quickAddKind === 'task' ? 'TASK' : 'MEAL'} · {selectedDayData?.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) ?? ''}</Text>
+              <View style={styles.quickAddInputWrap}>
+                <TextInput
+                  style={styles.quickAddInput}
+                  value={quickAddTitle}
+                  onChangeText={setQuickAddTitle}
+                  placeholder={quickAddKind === 'task' ? 'e.g. Take out trash' : 'e.g. Tacos'}
+                  autoFocus
+                />
+              </View>
+              {quickAddError && <Text style={styles.quickAddError}>{quickAddError}</Text>}
+              <TouchableOpacity
+                style={[styles.splitSaveButton, quickAddSaving && styles.postButtonPosting]}
+                disabled={quickAddSaving}
+                onPress={() => void saveQuickAdd()}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.splitSaveButtonText}>{quickAddSaving ? 'Saving…' : 'Add'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1383,21 +1641,6 @@ function SectionHeader({ title, action, onPress, light = false }: SectionHeaderP
     <View style={styles.sectionHeader}>
       <Text style={[styles.sectionTitle, light && styles.sectionTitleLight]}>{title}</Text>
       <TouchableOpacity onPress={onPress} activeOpacity={0.8}><Text style={[styles.sectionAction, light && styles.sectionActionLight]}>{action}</Text></TouchableOpacity>
-    </View>
-  );
-}
-
-interface CalendarActionProps {
-  icon: React.ReactNode;
-  label: string;
-  empty: string;
-}
-
-function CalendarAction({ icon, label, empty }: CalendarActionProps) {
-  return (
-    <View style={styles.calendarActionWrap}>
-      <TouchableOpacity style={styles.calendarAction} activeOpacity={0.8}>{icon}<Text style={styles.calendarActionText}>{label}</Text></TouchableOpacity>
-      <Text style={styles.calendarEmpty}>{empty}</Text>
     </View>
   );
 }
@@ -1569,12 +1812,37 @@ const styles = StyleSheet.create({
   goalLine: { height: 5, marginTop: 9, borderRadius: 3, backgroundColor: '#d5dbe1', overflow: 'hidden' },
   goalLineFill: { width: '0%', height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
   goalRight: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
-  calendarCard: { padding: 16, marginTop: 16, borderRadius: 20, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#687684', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  calendarDateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 12 },
-  todayLabel: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.blue, textAlign: 'center' },
-  calendarDate: { marginTop: 1, fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
-  calendarActionWrap: { marginBottom: 10 },
-  calendarAction: { height: 38, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#f0f4f8', borderWidth: 1, borderColor: COLORS.border },
-  calendarActionText: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text },
-  calendarEmpty: { marginTop: 4, fontFamily: 'Nunito-Regular', fontSize: 12, fontStyle: 'italic', color: COLORS.muted },
+  weekStripWrap: { paddingHorizontal: 12, paddingTop: 12 },
+  weekStrip: { flexDirection: 'row', gap: 4 },
+  weekDayTile: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 12, backgroundColor: 'rgba(255, 255, 255, 0.55)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.6)' },
+  weekDayTileActive: { backgroundColor: COLORS.white, borderColor: '#8fb4ca', shadowColor: '#5c7b91', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  weekDayLabel: { fontFamily: 'Inter-SemiBold', fontSize: 8.5, letterSpacing: 0.6, color: COLORS.muted },
+  weekDayLabelActive: { color: COLORS.blueDark },
+  weekDayNumber: { marginTop: 2, fontFamily: 'Nunito-ExtraBold', fontSize: 15, color: COLORS.text },
+  weekDayNumberActive: { color: COLORS.blue },
+  weekDayDots: { minHeight: 8, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  weekDotTask: { width: 5, height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
+  weekDotMeal: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#e0a63c' },
+  weekDotEvent: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#7c93a8' },
+  weekDotMore: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#b6c6d3' },
+  dayPreview: { marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: COLORS.white, borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.7)' },
+  dayPreviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  dayPreviewTitle: { flex: 1, fontFamily: 'Nunito-ExtraBold', fontSize: 13.5, color: COLORS.text },
+  dayPreviewCount: { minWidth: 20, paddingHorizontal: 6, height: 18, borderRadius: 9, textAlign: 'center', textAlignVertical: 'center', fontFamily: 'Inter-Bold', fontSize: 10.5, color: COLORS.white, backgroundColor: COLORS.blue, overflow: 'hidden' },
+  dayPreviewList: { marginTop: 8, gap: 2 },
+  dayPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 4 },
+  dayPreviewIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f1f5f8' },
+  dayPreviewCopy: { flex: 1, minWidth: 0 },
+  dayPreviewName: { fontFamily: 'Nunito-SemiBold', fontSize: 12.5, color: COLORS.text },
+  dayPreviewMeta: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 10.5, color: COLORS.muted },
+  dayPreviewMore: { paddingLeft: 37, paddingVertical: 3, fontFamily: 'Nunito-Regular', fontSize: 10.5, color: COLORS.muted },
+  dayPreviewEmpty: { marginTop: 8, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
+  quickAddRow: { marginTop: 10, flexDirection: 'row', gap: 8 },
+  quickAddButton: { flex: 1, height: 34, borderRadius: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: COLORS.paleBlue, borderWidth: 1, borderColor: '#b8d0df' },
+  quickAddText: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.blueDark },
+  quickAddTextMeal: { color: '#a06a10' },
+  quickAddBody: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24 },
+  quickAddInputWrap: { marginTop: 2, minHeight: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f7f9fb', justifyContent: 'center' },
+  quickAddInput: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.text, padding: 0 },
+  quickAddError: { marginTop: 8, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.red },
 });
