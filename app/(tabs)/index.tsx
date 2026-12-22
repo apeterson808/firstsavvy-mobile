@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -433,107 +432,139 @@ function IncomeBars({ values, width }: { values: { label: string; income: number
   );
 }
 
-const DAY_DIAL_GAP = 5;
+type WeekDay = {
+  key: string;
+  date: Date;
+  isPast: boolean;
+  isToday: boolean;
+  tasks: WeekTask[];
+  events: WeekEvent[];
+  meals: WeekMeal[];
+};
 
-interface DayDialProps {
-  days: {
-    key: string;
-    date: Date;
-    isPast: boolean;
-    isToday: boolean;
-    tasks: WeekTask[];
-    events: WeekEvent[];
-    meals: WeekMeal[];
-  }[];
+interface DaySelectorProps {
+  days: WeekDay[];
   selectedDay: number;
   onSelectDay: (index: number) => void;
-  onDialTick: () => void;
+  onDayChange: () => void;
 }
 
-function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
+function DaySelector({ days, selectedDay, onSelectDay, onDayChange }: DaySelectorProps) {
+  const firstVisibleIndex = Math.min(Math.max(selectedDay - 3, 0), Math.max(days.length - 7, 0));
+  const visibleDays = days.slice(firstVisibleIndex, firstVisibleIndex + 7);
+
+  return (
+    <View style={styles.dateSelectorRow}>
+      {visibleDays.map((day, visibleIndex) => {
+        const index = firstVisibleIndex + visibleIndex;
+        const isSelected = index === selectedDay;
+        return (
+          <TouchableOpacity
+            key={day.key}
+            style={[styles.dateTile, isSelected && styles.dateTileActive]}
+            onPress={() => {
+              if (isSelected) return;
+              onSelectDay(index);
+              onDayChange();
+            }}
+            activeOpacity={0.78}
+            accessibilityLabel={day.isToday ? 'Today' : day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+          >
+            <Text style={[styles.dateTileNumber, isSelected && styles.dateTileNumberActive]}>{day.date.getDate()}</Text>
+            <Text style={[styles.dateTileWeekday, isSelected && styles.dateTileWeekdayActive]}>{day.isToday ? 'TODAY' : day.date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+interface DayDetailsPagerProps {
+  days: WeekDay[];
+  selectedDay: number;
+  itemsByDay: Record<string, DayItem[]>;
+  weekError: boolean;
+  onSelectDay: (index: number) => void;
+  onDayChange: () => void;
+  onQuickAdd: (kind: 'task' | 'meal') => void;
+}
+
+function DayDetailsPager({ days, selectedDay, itemsByDay, weekError, onSelectDay, onDayChange, onQuickAdd }: DayDetailsPagerProps) {
   const scrollRef = useRef<ScrollViewInstance | null>(null);
-  const lastCenterRef = useRef(selectedDay);
+  const lastPageRef = useRef(selectedDay);
   const initializedRef = useRef(false);
   const [containerWidth, setContainerWidth] = useState(0);
   const fallbackWidth = Math.min(Math.max(useWindowDimensions().width - 68, 280), 720);
-  const width = containerWidth || fallbackWidth;
-  const tileWidth = Math.max(74, Math.min(88, (width - DAY_DIAL_GAP * 4) / 3.8));
-  const tileInterval = tileWidth + DAY_DIAL_GAP;
-  const sideInset = (width - tileWidth) / 2;
+  const pageWidth = containerWidth || fallbackWidth;
 
   useEffect(() => {
-    if (containerWidth <= 0 || initializedRef.current) return;
+    if (containerWidth <= 0) return;
+    scrollRef.current?.scrollTo({ x: selectedDay * pageWidth, animated: initializedRef.current });
+    lastPageRef.current = selectedDay;
     initializedRef.current = true;
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ x: selectedDay * tileInterval, animated: false });
-    });
-  }, [containerWidth, selectedDay, tileInterval]);
-
-  const updateCenter = (offsetX: number) => {
-    const index = Math.round(offsetX / tileInterval);
-    if (index !== lastCenterRef.current && index >= 0 && index < days.length) {
-      lastCenterRef.current = index;
-      onSelectDay(index);
-      onDialTick();
-    }
-  };
+  }, [containerWidth, pageWidth, selectedDay]);
 
   return (
-    <View style={{ width }} onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}>
+    <View style={styles.dayPagerViewport} onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}>
       <ScrollView
         ref={scrollRef}
         horizontal
-        decelerationRate="fast"
-        snapToInterval={tileInterval}
-        snapToAlignment="start"
+        pagingEnabled
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: sideInset, gap: DAY_DIAL_GAP }}
-        onScroll={(event) => updateCenter(event.nativeEvent.contentOffset.x)}
-        onMomentumScrollEnd={(event) => updateCenter(event.nativeEvent.contentOffset.x)}
-        scrollEventThrottle={16}
+        nestedScrollEnabled
+        style={{ width: pageWidth }}
+        onMomentumScrollEnd={(event) => {
+          const index = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
+          if (index < 0 || index >= days.length || index === lastPageRef.current) return;
+          lastPageRef.current = index;
+          onSelectDay(index);
+          onDayChange();
+        }}
       >
-        {days.map((day, index) => {
-          const distance = Math.abs(index - lastCenterRef.current);
-          const summary = [...day.tasks, ...day.meals, ...day.events].slice(0, 2).map((item) =>
-            'title' in item ? (item as WeekTask).title : 'custom_meal_name' in item ? (item as WeekMeal).custom_meal_name || 'Meal' : (item as WeekEvent).title
-          );
+        {days.map((day) => {
+          const dayItems = itemsByDay[day.key] ?? [];
           return (
-            <TouchableOpacity
-              key={day.key}
-              style={[styles.dialTile, { width: tileWidth }, index === selectedDay && styles.dialTileActive, distance > 2 && styles.dialTileFar]}
-              onPress={() => {
-                scrollRef.current?.scrollTo({ x: index * tileInterval, animated: true });
-                lastCenterRef.current = index;
-                onSelectDay(index);
-              }}
-              activeOpacity={0.8}
-              accessibilityLabel={day.isToday ? 'Today' : day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-            >
-              <View style={styles.dialTileHeader}>
-                <Text style={[styles.dialTileNumber, index === selectedDay && styles.dialTileNumberActive]}>{day.date.getDate()}</Text>
-                <Text style={[styles.dialTileWeekday, index === selectedDay && styles.dialTileWeekdayActive]}>{day.isToday ? 'TODAY' : day.date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</Text>
-              </View>
-              <View style={styles.dialTileItems}>
-                {summary.length > 0 ? summary.map((label, itemIndex) => (
-                  <Text key={`${day.key}-${itemIndex}`} style={[styles.dialTileItem, index === selectedDay && styles.dialTileItemActive]} numberOfLines={1}>{label ?? 'Event'}</Text>
-                )) : (
-                  <Text style={[styles.dialTileItemEmpty, index === selectedDay && styles.dialTileItemActive]}>—</Text>
+            <View key={day.key} style={{ width: pageWidth }}>
+              <View style={styles.dayPreview}>
+                <View style={styles.dayPreviewHeader}>
+                  <Text style={styles.dayPreviewTitle}>
+                    {day.isToday ? 'Today' : day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                  </Text>
+                  {dayItems.length > 0 && <Text style={styles.dayPreviewCount}>{dayItems.length}</Text>}
+                </View>
+                {weekError ? (
+                  <Text style={styles.dayPreviewEmpty}>Couldn’t load the schedule. Pull to refresh.</Text>
+                ) : dayItems.length > 0 ? (
+                  <View style={styles.dayPreviewList}>
+                    {dayItems.slice(0, 4).map((item) => (
+                      <View key={item.id} style={styles.dayPreviewRow}>
+                        <View style={styles.dayPreviewIcon}>{item.icon}</View>
+                        <View style={styles.dayPreviewCopy}>
+                          <Text style={styles.dayPreviewName} numberOfLines={1}>{item.name}</Text>
+                          <Text style={styles.dayPreviewMeta} numberOfLines={1}>{item.meta}</Text>
+                        </View>
+                      </View>
+                    ))}
+                    {dayItems.length > 4 && <Text style={styles.dayPreviewMore}>+ {dayItems.length - 4} more</Text>}
+                  </View>
+                ) : (
+                  <Text style={styles.dayPreviewEmpty}>Nothing planned yet.</Text>
                 )}
+                <View style={styles.quickAddRow}>
+                  <TouchableOpacity style={styles.quickAddButton} onPress={() => onQuickAdd('task')} activeOpacity={0.8}>
+                    <Plus size={14} color={COLORS.blue} strokeWidth={2.2} />
+                    <Text style={styles.quickAddText}>Task</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.quickAddButton} onPress={() => onQuickAdd('meal')} activeOpacity={0.8}>
+                    <Utensils size={14} color="#c07f1d" strokeWidth={2} />
+                    <Text style={[styles.quickAddText, styles.quickAddTextMeal]}>Meal</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </TouchableOpacity>
+            </View>
           );
         })}
       </ScrollView>
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(184, 208, 223, 0.72)', 'rgba(184, 208, 223, 0)']}
-        style={[styles.dialEdgeFade, { left: 0 }]}
-      />
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(184, 208, 223, 0)', 'rgba(184, 208, 223, 0.72)']}
-        style={[styles.dialEdgeFade, { right: 0 }]}
-      />
     </View>
   );
 }
@@ -814,25 +845,28 @@ export default function DashboardScreen() {
 
   const selectedDayData = weekDays[selectedDay] ?? null;
 
-  const selectedDayItems = useMemo<DayItem[]>(() => {
-    if (!selectedDayData) return [];
-    const rows: DayItem[] = [];
-    for (const task of selectedDayData.tasks) {
-      const child = children.find((item) => item.id === task.assigned_to_child_id);
-      const childName = child ? child.display_name ?? child.child_name : null;
-      const stars = task.points_value ? `${task.points_value} stars` : null;
-      const meta = [childName, stars].filter(Boolean).join(' · ') || 'Task';
-      rows.push({ id: `task-${task.id}`, kind: 'task', icon: <Flag size={15} color={COLORS.blue} strokeWidth={1.8} />, name: task.title, meta });
+  const itemsByDay = useMemo<Record<string, DayItem[]>>(() => {
+    const result: Record<string, DayItem[]> = {};
+    for (const day of weekDays) {
+      const rows: DayItem[] = [];
+      for (const task of day.tasks) {
+        const child = children.find((item) => item.id === task.assigned_to_child_id);
+        const childName = child ? child.display_name ?? child.child_name : null;
+        const stars = task.points_value ? `${task.points_value} stars` : null;
+        const meta = [childName, stars].filter(Boolean).join(' · ') || 'Task';
+        rows.push({ id: `task-${task.id}`, kind: 'task', icon: <Flag size={15} color={COLORS.blue} strokeWidth={1.8} />, name: task.title, meta });
+      }
+      for (const meal of day.meals) {
+        const mealType = meal.meal_type ? meal.meal_type.charAt(0).toUpperCase() + meal.meal_type.slice(1) : 'Meal';
+        rows.push({ id: `meal-${meal.id}`, kind: 'meal', icon: <Utensils size={15} color="#c07f1d" strokeWidth={1.8} />, name: meal.custom_meal_name || mealType, meta: mealType });
+      }
+      for (const event of day.events) {
+        rows.push({ id: `event-${event.id}`, kind: 'event', icon: <CalendarDays size={15} color="#7c93a8" strokeWidth={1.8} />, name: event.title || 'Event', meta: event.all_day || !event.start_time ? 'All day' : formatTime(event.start_time) });
+      }
+      result[day.key] = rows;
     }
-    for (const meal of selectedDayData.meals) {
-      const mealType = meal.meal_type ? meal.meal_type.charAt(0).toUpperCase() + meal.meal_type.slice(1) : 'Meal';
-      rows.push({ id: `meal-${meal.id}`, kind: 'meal', icon: <Utensils size={15} color="#c07f1d" strokeWidth={1.8} />, name: meal.custom_meal_name || mealType, meta: mealType });
-    }
-    for (const event of selectedDayData.events) {
-      rows.push({ id: `event-${event.id}`, kind: 'event', icon: <CalendarDays size={15} color="#7c93a8" strokeWidth={1.8} />, name: event.title || 'Event', meta: event.all_day || !event.start_time ? 'All day' : formatTime(event.start_time) });
-    }
-    return rows;
-  }, [selectedDayData, children]);
+    return result;
+  }, [children, weekDays]);
 
   const netWorthHistory = useMemo(
     () => buildHistory(trackedAccounts, postedTransactions, netWorthStartKey),
@@ -1208,50 +1242,30 @@ export default function DashboardScreen() {
           </ScrollView>
           {selectedDayData && (
             <View style={styles.weekStripWrap}>
-              <DayDial
+              <DaySelector
                 days={weekDays}
                 selectedDay={selectedDay}
                 onSelectDay={setSelectedDay}
-                onDialTick={() => {
+                onDayChange={() => {
                   if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
                 }}
               />
-              <View style={styles.dayPreview}>
-                <View style={styles.dayPreviewHeader}>
-                  <Text style={styles.dayPreviewTitle}>
-                    {selectedDay === 0 ? 'Today' : selectedDayData.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-                  </Text>
-                  {selectedDayItems.length > 0 && <Text style={styles.dayPreviewCount}>{selectedDayItems.length}</Text>}
-                </View>
-                {weekError ? (
-                  <Text style={styles.dayPreviewEmpty}>Couldn’t load the schedule. Pull to refresh.</Text>
-                ) : selectedDayItems.length > 0 ? (
-                  <View style={styles.dayPreviewList}>
-                    {selectedDayItems.slice(0, 4).map((item) => (
-                      <View key={item.id} style={styles.dayPreviewRow}>
-                        <View style={styles.dayPreviewIcon}>{item.icon}</View>
-                        <View style={styles.dayPreviewCopy}>
-                          <Text style={styles.dayPreviewName} numberOfLines={1}>{item.name}</Text>
-                          <Text style={styles.dayPreviewMeta} numberOfLines={1}>{item.meta}</Text>
-                        </View>
-                      </View>
-                    ))}
-                    {selectedDayItems.length > 4 && <Text style={styles.dayPreviewMore}>+ {selectedDayItems.length - 4} more</Text>}
-                  </View>
-                ) : (
-                  <Text style={styles.dayPreviewEmpty}>Nothing planned yet.</Text>
-                )}
-                <View style={styles.quickAddRow}>
-                  <TouchableOpacity style={styles.quickAddButton} onPress={() => { setQuickAddKind('task'); setQuickAddTitle(''); setQuickAddError(null); setQuickAddOpen(true); }} activeOpacity={0.8}>
-                    <Plus size={14} color={COLORS.blue} strokeWidth={2.2} />
-                    <Text style={styles.quickAddText}>Task</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.quickAddButton} onPress={() => { setQuickAddKind('meal'); setQuickAddTitle(''); setQuickAddError(null); setQuickAddOpen(true); }} activeOpacity={0.8}>
-                    <Utensils size={14} color="#c07f1d" strokeWidth={2} />
-                    <Text style={[styles.quickAddText, styles.quickAddTextMeal]}>Meal</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+              <DayDetailsPager
+                days={weekDays}
+                selectedDay={selectedDay}
+                itemsByDay={itemsByDay}
+                weekError={weekError}
+                onSelectDay={setSelectedDay}
+                onDayChange={() => {
+                  if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+                }}
+                onQuickAdd={(kind) => {
+                  setQuickAddKind(kind);
+                  setQuickAddTitle('');
+                  setQuickAddError(null);
+                  setQuickAddOpen(true);
+                }}
+              />
             </View>
           )}
         </View>
@@ -1913,20 +1927,15 @@ const styles = StyleSheet.create({
   goalLineFill: { width: '0%', height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
   goalRight: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   weekStripWrap: { paddingHorizontal: 12, paddingTop: 12 },
-  dialTile: { paddingVertical: 8, paddingHorizontal: 7, borderRadius: 14, backgroundColor: 'rgba(255, 255, 255, 0.7)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.6)' },
-  dialTileActive: { backgroundColor: COLORS.white, borderColor: '#8fb4ca', shadowColor: '#5c7b91', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  dialTileFar: { opacity: 0.9 },
-  dialTileHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'stretch' },
-  dialTileWeekday: { fontFamily: 'Inter-SemiBold', fontSize: 8.5, letterSpacing: 0.5, color: COLORS.muted },
-  dialTileWeekdayActive: { color: COLORS.blueDark },
-  dialTileNumber: { fontFamily: 'Nunito-ExtraBold', fontSize: 14, color: COLORS.text },
-  dialTileNumberActive: { color: COLORS.blue },
-  dialTileItems: { minHeight: 26, marginTop: 5, gap: 2, alignSelf: 'stretch' },
-  dialTileItem: { fontFamily: 'Nunito-SemiBold', fontSize: 9.5, color: COLORS.text },
-  dialTileItemActive: { color: COLORS.blueDark },
-  dialTileItemEmpty: { fontFamily: 'Nunito-Regular', fontSize: 10, color: 'rgba(140, 160, 178, 0.7)' },
-  dialEdgeFade: { position: 'absolute', top: 0, bottom: 0, width: 14 },
-  dayPreview: { marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: COLORS.white, borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.7)' },
+  dateSelectorRow: { flexDirection: 'row', gap: 4 },
+  dateTile: { flex: 1, minHeight: 48, paddingVertical: 5, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.28)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.45)' },
+  dateTileActive: { backgroundColor: COLORS.white, borderColor: '#8fb4ca', shadowColor: '#5c7b91', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  dateTileNumber: { fontFamily: 'Nunito-ExtraBold', fontSize: 14, lineHeight: 17, color: COLORS.text },
+  dateTileNumberActive: { color: COLORS.blue },
+  dateTileWeekday: { marginTop: 1, fontFamily: 'Inter-SemiBold', fontSize: 7.5, letterSpacing: 0.45, color: COLORS.muted },
+  dateTileWeekdayActive: { color: COLORS.blueDark },
+  dayPagerViewport: { marginTop: 10, overflow: 'hidden' },
+  dayPreview: { padding: 12, borderRadius: 14, backgroundColor: COLORS.white, borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.7)' },
   dayPreviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   dayPreviewTitle: { flex: 1, fontFamily: 'Nunito-ExtraBold', fontSize: 13.5, color: COLORS.text },
   dayPreviewCount: { minWidth: 20, paddingHorizontal: 6, height: 18, borderRadius: 9, textAlign: 'center', textAlignVertical: 'center', fontFamily: 'Inter-Bold', fontSize: 10.5, color: COLORS.white, backgroundColor: COLORS.blue, overflow: 'hidden' },
