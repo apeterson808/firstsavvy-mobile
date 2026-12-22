@@ -433,7 +433,6 @@ function IncomeBars({ values, width }: { values: { label: string; income: number
   );
 }
 
-const DAY_DIAL_TILE = 116;
 const DAY_DIAL_GAP = 5;
 
 interface DayDialProps {
@@ -454,11 +453,24 @@ interface DayDialProps {
 function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   const lastCenterRef = useRef(selectedDay);
-  const width = Math.min(Math.max(useWindowDimensions().width - 44, 280), 720);
-  const sideInset = (width - DAY_DIAL_TILE) / 2;
+  const initializedRef = useRef(false);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const fallbackWidth = Math.min(Math.max(useWindowDimensions().width - 68, 280), 720);
+  const width = containerWidth || fallbackWidth;
+  const tileWidth = Math.max(92, Math.min(108, (width - 16) / 3));
+  const tileInterval = tileWidth + DAY_DIAL_GAP;
+  const sideInset = (width - tileWidth) / 2;
+
+  useEffect(() => {
+    if (containerWidth <= 0 || initializedRef.current) return;
+    initializedRef.current = true;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ x: selectedDay * tileInterval, animated: false });
+    });
+  }, [containerWidth, selectedDay, tileInterval]);
 
   const updateCenter = (offsetX: number) => {
-    const index = Math.round(offsetX / (DAY_DIAL_TILE + DAY_DIAL_GAP));
+    const index = Math.round(offsetX / tileInterval);
     if (index !== lastCenterRef.current && index >= 0 && index < days.length) {
       lastCenterRef.current = index;
       onSelectDay(index);
@@ -467,15 +479,17 @@ function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
   };
 
   return (
-    <View style={{ width }}>
+    <View style={{ width }} onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}>
       <ScrollView
         ref={scrollRef}
         horizontal
         decelerationRate="fast"
-        snapToInterval={DAY_DIAL_TILE + DAY_DIAL_GAP}
+        snapToInterval={tileInterval}
+        snapToAlignment="start"
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: sideInset, gap: DAY_DIAL_GAP }}
         onScroll={(event) => updateCenter(event.nativeEvent.contentOffset.x)}
+        onMomentumScrollEnd={(event) => updateCenter(event.nativeEvent.contentOffset.x)}
         scrollEventThrottle={16}
       >
         {days.map((day, index) => {
@@ -486,9 +500,9 @@ function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
           return (
             <TouchableOpacity
               key={day.key}
-              style={[styles.dialTile, index === selectedDay && styles.dialTileActive, distance > 2 && styles.dialTileFar]}
+              style={[styles.dialTile, { width: tileWidth }, index === selectedDay && styles.dialTileActive, distance > 2 && styles.dialTileFar]}
               onPress={() => {
-                scrollRef.current?.scrollTo({ x: index * (DAY_DIAL_TILE + DAY_DIAL_GAP), animated: true });
+                scrollRef.current?.scrollTo({ x: index * tileInterval, animated: true });
                 lastCenterRef.current = index;
                 onSelectDay(index);
               }}
@@ -1897,7 +1911,7 @@ const styles = StyleSheet.create({
   goalLineFill: { width: '0%', height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
   goalRight: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   weekStripWrap: { paddingHorizontal: 12, paddingTop: 12 },
-  dialTile: { width: DAY_DIAL_TILE, alignItems: 'center', paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(255, 255, 255, 0.55)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.6)' },
+  dialTile: { alignItems: 'center', paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(255, 255, 255, 0.55)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.6)' },
   dialTileActive: { backgroundColor: COLORS.white, borderColor: '#8fb4ca', shadowColor: '#5c7b91', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   dialTileFar: { opacity: 0.55, transform: [{ scale: 0.92 }] },
   dialTileWeekday: { fontFamily: 'Inter-SemiBold', fontSize: 9, letterSpacing: 0.6, color: COLORS.muted },
