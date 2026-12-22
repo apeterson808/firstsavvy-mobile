@@ -457,7 +457,7 @@ function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
   const [containerWidth, setContainerWidth] = useState(0);
   const fallbackWidth = Math.min(Math.max(useWindowDimensions().width - 68, 280), 720);
   const width = containerWidth || fallbackWidth;
-  const tileWidth = Math.max(92, Math.min(108, (width - 16) / 3));
+  const tileWidth = Math.max(74, Math.min(88, (width - DAY_DIAL_GAP * 4) / 3.8));
   const tileInterval = tileWidth + DAY_DIAL_GAP;
   const sideInset = (width - tileWidth) / 2;
 
@@ -509,8 +509,10 @@ function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
               activeOpacity={0.8}
               accessibilityLabel={day.isToday ? 'Today' : day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
             >
-              <Text style={[styles.dialTileWeekday, index === selectedDay && styles.dialTileWeekdayActive]}>{day.isToday ? 'TODAY' : day.date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</Text>
-              <Text style={[styles.dialTileNumber, index === selectedDay && styles.dialTileNumberActive]}>{day.date.getDate()}</Text>
+              <View style={styles.dialTileHeader}>
+                <Text style={[styles.dialTileNumber, index === selectedDay && styles.dialTileNumberActive]}>{day.date.getDate()}</Text>
+                <Text style={[styles.dialTileWeekday, index === selectedDay && styles.dialTileWeekdayActive]}>{day.isToday ? 'TODAY' : day.date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</Text>
+              </View>
               <View style={styles.dialTileItems}>
                 {summary.length > 0 ? summary.map((label, itemIndex) => (
                   <Text key={`${day.key}-${itemIndex}`} style={[styles.dialTileItem, index === selectedDay && styles.dialTileItemActive]} numberOfLines={1}>{label ?? 'Event'}</Text>
@@ -524,12 +526,12 @@ function DayDial({ days, selectedDay, onSelectDay, onDialTick }: DayDialProps) {
       </ScrollView>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(184, 208, 223, 0.95)', 'rgba(184, 208, 223, 0)']}
+        colors={['rgba(184, 208, 223, 0.72)', 'rgba(184, 208, 223, 0)']}
         style={[styles.dialEdgeFade, { left: 0 }]}
       />
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(184, 208, 223, 0.95)', 'rgba(184, 208, 223, 0)']}
+        colors={['rgba(184, 208, 223, 0)', 'rgba(184, 208, 223, 0.72)']}
         style={[styles.dialEdgeFade, { right: 0 }]}
       />
     </View>
@@ -1911,18 +1913,19 @@ const styles = StyleSheet.create({
   goalLineFill: { width: '0%', height: 5, borderRadius: 3, backgroundColor: COLORS.blue },
   goalRight: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   weekStripWrap: { paddingHorizontal: 12, paddingTop: 12 },
-  dialTile: { alignItems: 'center', paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(255, 255, 255, 0.55)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.6)' },
+  dialTile: { paddingVertical: 8, paddingHorizontal: 7, borderRadius: 14, backgroundColor: 'rgba(255, 255, 255, 0.7)', borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.6)' },
   dialTileActive: { backgroundColor: COLORS.white, borderColor: '#8fb4ca', shadowColor: '#5c7b91', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  dialTileFar: { opacity: 0.55, transform: [{ scale: 0.92 }] },
-  dialTileWeekday: { fontFamily: 'Inter-SemiBold', fontSize: 9, letterSpacing: 0.6, color: COLORS.muted },
+  dialTileFar: { opacity: 0.9 },
+  dialTileHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'stretch' },
+  dialTileWeekday: { fontFamily: 'Inter-SemiBold', fontSize: 8.5, letterSpacing: 0.5, color: COLORS.muted },
   dialTileWeekdayActive: { color: COLORS.blueDark },
-  dialTileNumber: { marginTop: 2, fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
+  dialTileNumber: { fontFamily: 'Nunito-ExtraBold', fontSize: 14, color: COLORS.text },
   dialTileNumberActive: { color: COLORS.blue },
-  dialTileItems: { minHeight: 26, marginTop: 4, paddingHorizontal: 6, gap: 2, alignSelf: 'stretch', alignItems: 'center' },
-  dialTileItem: { maxWidth: '100%', fontFamily: 'Nunito-SemiBold', fontSize: 9.5, color: COLORS.text },
+  dialTileItems: { minHeight: 26, marginTop: 5, gap: 2, alignSelf: 'stretch' },
+  dialTileItem: { fontFamily: 'Nunito-SemiBold', fontSize: 9.5, color: COLORS.text },
   dialTileItemActive: { color: COLORS.blueDark },
   dialTileItemEmpty: { fontFamily: 'Nunito-Regular', fontSize: 10, color: 'rgba(140, 160, 178, 0.7)' },
-  dialEdgeFade: { position: 'absolute', top: 0, bottom: 0, width: 30 },
+  dialEdgeFade: { position: 'absolute', top: 0, bottom: 0, width: 14 },
   dayPreview: { marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: COLORS.white, borderWidth: 1, borderColor: 'rgba(184, 208, 223, 0.7)' },
   dayPreviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   dayPreviewTitle: { flex: 1, fontFamily: 'Nunito-ExtraBold', fontSize: 13.5, color: COLORS.text },
