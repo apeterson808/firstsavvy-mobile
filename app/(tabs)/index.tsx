@@ -883,7 +883,6 @@ export default function DashboardScreen() {
           <View style={styles.quickHouseholdHeader}>
             <View>
               <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
-              <Text style={styles.quickHouseholdSubtitle}>Household</Text>
             </View>
           </View>
           <ScrollView
@@ -1432,7 +1431,6 @@ const styles = StyleSheet.create({
   quickHousehold: { marginTop: 12, marginBottom: 16, paddingTop: 14, paddingBottom: 12, borderRadius: 20, backgroundColor: COLORS.paleBlue, borderWidth: 1, borderColor: '#b8d0df' },
   quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
-  quickHouseholdSubtitle: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
   quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 14, alignItems: 'flex-start', gap: 16 },
   quickHouseholdChild: { width: 74, alignItems: 'center' },
   quickHouseholdAvatarWrap: { position: 'relative', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

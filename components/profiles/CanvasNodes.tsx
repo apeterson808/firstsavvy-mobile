@@ -103,7 +103,7 @@ export function PersonNode({
         </View>
       )}
       {data.active && <View style={styles.activeDot} />}
-      <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? COLORS.text : undefined} />
+      <Avatar uri={data.avatarUrl} name={data.name} size={50} />
       <Text style={styles.nodeName} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.78}>
         {data.name}
       </Text>
@@ -155,8 +155,8 @@ export function CoupleNode({
         {
           width: COUPLE_NODE_W,
           height: COUPLE_NODE_H,
-          borderColor: active ? COLORS.blue : COLORS.border,
-          shadowColor: active ? COLORS.blue : COLORS.text,
+          borderColor: active ? COLORS.text : COLORS.border,
+          shadowColor: active ? COLORS.text : COLORS.text,
           shadowOpacity: active ? 0.25 : 0.06,
         },
       ]}

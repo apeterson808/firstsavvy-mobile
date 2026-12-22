@@ -83,8 +83,9 @@ export default function ProfileSwitcher() {
                   accessibilityLabel={`Open ${profile.label}`}
                   activeOpacity={0.8}
                 >
-                  <Avatar uri={profile.avatarUrl} name={profile.label} size={38} ringColor={isActive ? COLORS.text : undefined} />
+                  <Avatar uri={profile.avatarUrl} name={profile.label} size={38} />
                 </TouchableOpacity>
+                {isActive && <View style={styles.activeIndicator} />}
                 <TouchableOpacity
                   style={styles.closeButton}
                   onPress={() => closeOpenProfile(profile)}
@@ -185,6 +186,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.input,
+  },
+  activeIndicator: {
+    position: 'absolute',
+    bottom: -1,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.text,
   },
   closeButton: {
     position: 'absolute',
