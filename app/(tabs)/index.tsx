@@ -881,14 +881,9 @@ export default function DashboardScreen() {
 
         <View style={styles.quickHousehold}>
           <View style={styles.quickHouseholdHeader}>
-            <View style={styles.quickHouseholdTitleRow}>
-              <View style={styles.quickHouseholdHouseholdAvatar}>
-                <Text style={styles.quickHouseholdHouseholdAvatarText}>{initials(householdName)}</Text>
-              </View>
-              <View>
-                <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
-                <Text style={styles.quickHouseholdSubtitle}>Household</Text>
-              </View>
+            <View>
+              <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
+              <Text style={styles.quickHouseholdSubtitle}>Household</Text>
             </View>
           </View>
           <ScrollView
@@ -1436,9 +1431,6 @@ const styles = StyleSheet.create({
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   quickHousehold: { marginTop: 12, marginBottom: 16, paddingTop: 14, paddingBottom: 12, borderRadius: 20, backgroundColor: COLORS.paleBlue, borderWidth: 1, borderColor: '#b8d0df' },
   quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
-  quickHouseholdTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  quickHouseholdHouseholdAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  quickHouseholdHouseholdAvatarText: { fontFamily: 'Nunito-Bold', fontSize: 12, color: COLORS.white },
   quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
   quickHouseholdSubtitle: { marginTop: 1, fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
   quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 14, alignItems: 'flex-start', gap: 16 },

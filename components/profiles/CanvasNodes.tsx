@@ -91,8 +91,8 @@ export function PersonNode({
         {
           width,
           height,
-          borderColor: data.active ? COLORS.blue : COLORS.border,
-          shadowColor: data.active ? COLORS.blue : COLORS.text,
+          borderColor: data.active ? COLORS.text : COLORS.border,
+          shadowColor: data.active ? COLORS.text : COLORS.text,
           shadowOpacity: data.active ? 0.25 : 0.06,
         },
       ]}
@@ -103,7 +103,7 @@ export function PersonNode({
         </View>
       )}
       {data.active && <View style={styles.activeDot} />}
-      <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? COLORS.blue : undefined} />
+      <Avatar uri={data.avatarUrl} name={data.name} size={50} ringColor={data.active ? COLORS.text : undefined} />
       <Text style={styles.nodeName} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.78}>
         {data.name}
       </Text>
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.text,
   },
   addNode: { alignItems: 'center', justifyContent: 'center', gap: 5 },
   addNodeCircle: {

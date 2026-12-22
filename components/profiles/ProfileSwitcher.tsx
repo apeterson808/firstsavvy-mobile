@@ -78,12 +78,12 @@ export default function ProfileSwitcher() {
             return (
               <View key={`${profile.kind}-${profile.id}`} style={styles.tab}>
                 <TouchableOpacity
-                  style={[styles.avatarButton, isActive && styles.avatarButtonActive]}
+                  style={styles.avatarButton}
                   onPress={() => selectProfile(profile)}
                   accessibilityLabel={`Open ${profile.label}`}
                   activeOpacity={0.8}
                 >
-                  <Avatar uri={profile.avatarUrl} name={profile.label} size={38} ringColor={isActive ? COLORS.blue : undefined} />
+                  <Avatar uri={profile.avatarUrl} name={profile.label} size={38} ringColor={isActive ? COLORS.text : undefined} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.closeButton}
@@ -186,7 +186,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.input,
   },
-  avatarButtonActive: { backgroundColor: COLORS.primarySoft },
   closeButton: {
     position: 'absolute',
     top: -1,
@@ -257,7 +256,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.white,
   },
-  profileOptionActive: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.blue },
+  profileOptionActive: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.text },
   profileCopy: { flex: 1, minWidth: 0 },
   profileName: { fontFamily: 'Nunito-SemiBold', fontSize: 15, color: COLORS.text },
   profileType: { marginTop: 2, fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
