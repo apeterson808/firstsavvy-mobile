@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import {
   LayoutDashboard,
@@ -61,9 +61,47 @@ function isActive(item: MenuItem, pathname: string): boolean {
   return pathname.startsWith(item.href.split('?')[0]);
 }
 
+const PANEL_WIDTH = 264;
+
 export function SideMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const slide = useRef(new Animated.Value(-PANEL_WIDTH)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const [rendered, setRendered] = useState(visible);
+
+  useEffect(() => {
+    if (visible) {
+      setRendered(true);
+      Animated.parallel([
+        Animated.timing(slide, {
+          toValue: 0,
+          duration: 240,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(backdropOpacity, {
+          toValue: 1,
+          duration: 240,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(slide, {
+          toValue: -PANEL_WIDTH,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(backdropOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start(() => setRendered(false));
+    }
+  }, [visible, slide, backdropOpacity]);
 
   const activeItem = useMemo(
     () => MENU_ITEMS.find((item) => isActive(item, pathname)) ?? null,
@@ -87,10 +125,12 @@ export function SideMenu({ visible, onClose }: { visible: boolean; onClose: () =
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={styles.backdropTouch} onPress={onClose} accessibilityLabel="Close menu" />
-        <View style={styles.panel}>
+    <Modal visible={rendered} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.backdrop} pointerEvents="box-none">
+        <Animated.View style={[styles.backdropTouchWrap, { opacity: backdropOpacity }]}>
+          <Pressable style={styles.backdropTouch} onPress={onClose} accessibilityLabel="Close menu" />
+        </Animated.View>
+        <Animated.View style={[styles.panel, { transform: [{ translateX: slide }] }]}>
           <View style={styles.brandRow}>
             <View style={styles.brandText}>
               <Text style={styles.brandTop}>FIRST</Text>
@@ -157,21 +197,28 @@ export function SideMenu({ visible, onClose }: { visible: boolean; onClose: () =
               );
             })}
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
+  backdrop: { flex: 1, flexDirection: 'row', backgroundColor: 'transparent' },
+  backdropTouchWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)' },
   backdropTouch: { flex: 1 },
   panel: {
-    width: 264,
+    width: PANEL_WIDTH,
+    height: '100%',
     backgroundColor: COLORS.sidebar,
     paddingTop: 18,
     paddingBottom: 24,
     paddingHorizontal: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 4, height: 0 },
+    elevation: 12,
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 18 },
   brandText: { flexDirection: 'column' },
