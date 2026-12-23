@@ -388,9 +388,15 @@ export function SpendingPanel() {
           {dailyPoints.map((point) => {
             const x = 8 + ((point.day - 1) / Math.max(dailyPoints.length - 1, 1)) * (chartWidth - 16);
             const y = chartHeight - 16 - (point.current / Math.max(chartMax, 1)) * (chartHeight - 28);
-            return <Circle key={point.day} cx={x} cy={y} r={selectedDay === point.day ? 5 : 2.5} fill={COLORS.white} stroke={COLORS.blue} strokeWidth={2} onPress={() => setSelectedDay(point.day)} />;
+            return <Circle key={point.day} cx={x} cy={y} r={selectedDay === point.day ? 5 : 2.5} fill={COLORS.white} stroke={COLORS.blue} strokeWidth={2} />;
           })}
         </Svg>
+        <View style={[StyleSheet.absoluteFill, styles.chartTapLayer]} pointerEvents="box-none">
+          {dailyPoints.map((point) => {
+            const sliceWidth = chartWidth / dailyPoints.length;
+            return <Pressable key={point.day} style={{ position: 'absolute', left: sliceWidth * (point.day - 1), width: sliceWidth, height: '100%' }} onPress={() => setSelectedDay(point.day)} accessibilityLabel={`Select day ${point.day}`} />;
+          })}
+        </View>
         <View style={styles.chartFooter}>
           <Text style={styles.chartFooterText}>Tap a day to inspect spending</Text>
           <Text style={styles.chartFooterValue}>{currency(selectedDayPoint?.current ?? totalSpent)}</Text>
@@ -514,6 +520,7 @@ const styles = StyleSheet.create({
   legendDotMuted: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.lightMuted, marginLeft: 5 },
   legendText: { fontFamily: 'Inter-Regular', fontSize: 9, color: COLORS.muted },
   chartFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -2 },
+  chartTapLayer: { zIndex: 1 },
   chartFooterText: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted },
   chartFooterValue: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blueDark },
   donutRow: { alignItems: 'center', justifyContent: 'center', minHeight: 150, position: 'relative' },
