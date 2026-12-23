@@ -1231,9 +1231,6 @@ export default function DashboardScreen() {
                     {pendingCount > 0 && <View style={styles.quickPendingBadge}><Text style={styles.quickPendingBadgeText}>{pendingCount}</Text></View>}
                   </View>
                   <Text style={styles.quickHouseholdChildName} numberOfLines={1}>{childName}</Text>
-                  <View style={styles.quickHouseholdChildMeta}>
-                    <Text style={styles.quickHouseholdChildRole}>Child</Text>
-                  </View>
                 </TouchableOpacity>
               );
             }) : (
@@ -1800,8 +1797,6 @@ const styles = StyleSheet.create({
   quickHouseholdAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
   quickHouseholdAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
   quickHouseholdChildName: { maxWidth: 74, marginTop: 5, fontFamily: 'Nunito-SemiBold', fontSize: 11.5, color: COLORS.text, textAlign: 'center' },
-  quickHouseholdChildMeta: { minHeight: 14, marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  quickHouseholdChildRole: { fontFamily: 'Nunito-Regular', fontSize: 10, color: COLORS.muted },
   quickHouseholdEmpty: { paddingVertical: 8, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
