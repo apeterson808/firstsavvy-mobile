@@ -105,6 +105,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="networth"
+        options={{
+          title: 'Net Worth',
+          tabBarIcon: ({ color, size }) => <PieChart color={color} size={size - 2} />,
+          href: null,
+        }}
+      />
+      <Tabs.Screen
         name="kids"
         options={{
           title: 'Contacts',
