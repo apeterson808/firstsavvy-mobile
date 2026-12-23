@@ -46,7 +46,6 @@ import {
   ShoppingBag,
   ShoppingCart,
   Sparkles,
-  Star,
   Split,
   StickyNote,
   TrendingUp,
@@ -1234,8 +1233,6 @@ export default function DashboardScreen() {
                   <Text style={styles.quickHouseholdChildName} numberOfLines={1}>{childName}</Text>
                   <View style={styles.quickHouseholdChildMeta}>
                     <Text style={styles.quickHouseholdChildRole}>Child</Text>
-                    <Star size={10} color="#c39100" fill="#c39100" />
-                    <Text style={styles.quickHouseholdStars}>{child.stars_balance ?? 0}</Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -1805,7 +1802,6 @@ const styles = StyleSheet.create({
   quickHouseholdChildName: { maxWidth: 74, marginTop: 5, fontFamily: 'Nunito-SemiBold', fontSize: 11.5, color: COLORS.text, textAlign: 'center' },
   quickHouseholdChildMeta: { minHeight: 14, marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 3 },
   quickHouseholdChildRole: { fontFamily: 'Nunito-Regular', fontSize: 10, color: COLORS.muted },
-  quickHouseholdStars: { fontFamily: 'Nunito-SemiBold', fontSize: 10.5, color: '#c39100' },
   quickHouseholdEmpty: { paddingVertical: 8, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
