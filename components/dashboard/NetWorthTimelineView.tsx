@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
-import { CalendarDays, ChevronDown } from 'lucide-react-native';
-import { supabase } from '@/lib/supabase';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { CalendarDays, ChevronDown, ChevronLeft } from 'lucide-react-native';
 import { COLORS } from '@/lib/theme';
-import { useAuth } from '@/context/AuthContext';
-import { useProfile } from '@/context/ProfileContext';
 import {
   historyStartKey,
-  type SeriesPoint,
   type AccountLike,
+  type SeriesPoint,
   type TxLike,
 } from '@/components/dashboard/NetWorthGraph';
 import {
@@ -22,11 +18,20 @@ import {
   type TimelineData,
 } from '@/components/dashboard/NetWorthTimelineChart';
 
-interface Account extends AccountLike {
-  display_name: string;
+export interface NetWorthTimelineAccount extends AccountLike {
+  start_date?: string | null;
+  purchase_date?: string | null;
+}
+
+export interface NetWorthTimelineRetirement {
+  retirement_age: number | null;
+  monthly_savings: number | null;
+  monthly_retirement_spending: number | null;
+  assumed_growth_rate: number | null;
 }
 
 const MAX_PROJECTION_AGE = 100;
+
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -85,80 +90,19 @@ function buildProjectionTo100(args: {
   return { series, todayKey };
 }
 
-export default function NetWorthPage() {
-  const { user } = useAuth();
-  const { activeProfile } = useProfile();
-  const profileId = activeProfile?.id ?? null;
+interface NetWorthTimelineViewProps {
+  accounts: NetWorthTimelineAccount[];
+  transactions: TxLike[];
+  dateOfBirth: string | null;
+  retirement: NetWorthTimelineRetirement | null;
+  onBack: () => void;
+}
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [transactions, setTransactions] = useState<TxLike[]>([]);
-  const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
-  const [retirement, setRetirement] = useState<{
-    retirement_age: number | null;
-    monthly_savings: number | null;
-    monthly_retirement_spending: number | null;
-    assumed_growth_rate: number | null;
-  } | null>(null);
+// Mint-style net worth timeline rendered inside the dashboard shell: the app
+// header, profile switcher, and bottom navigation stay visible; only this
+// content area swaps in when the dashboard's net worth chart is tapped.
+export function NetWorthTimelineView({ accounts, transactions, dateOfBirth, retirement, onBack }: NetWorthTimelineViewProps) {
   const [inspected, setInspected] = useState<InspectedValue | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load(): Promise<void> {
-      if (!user || !profileId) {
-        if (!cancelled) {
-          setLoading(false);
-          setError('Sign in to see your net worth.');
-        }
-        return;
-      }
-      setError(null);
-      const historyStart = new Date();
-      historyStart.setFullYear(historyStart.getFullYear() - 3);
-      const historyStartKey = historyStart.toISOString().slice(0, 10);
-      const [accountResult, txResult, settingsResult, retirementResult] = await Promise.all([
-        supabase
-          .from('user_chart_of_accounts')
-          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, start_date, purchase_date')
-          .eq('profile_id', profileId)
-          .eq('is_active', true)
-          .limit(200),
-        supabase
-          .from('transactions')
-          .select('date, amount, type, status, bank_account_id, category_account_id, is_transfer_pair')
-          .eq('profile_id', profileId)
-          .eq('status', 'posted')
-          .neq('type', 'transfer')
-          .gte('date', historyStartKey)
-          .order('date', { ascending: false })
-          .limit(10000),
-        supabase.from('user_settings').select('date_of_birth').eq('id', user.id).maybeSingle(),
-        supabase
-          .from('retirement_settings')
-          .select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate')
-          .eq('user_id', user.id)
-          .maybeSingle(),
-      ]);
-      if (cancelled) return;
-      const firstError = accountResult.error ?? txResult.error ?? settingsResult.error ?? retirementResult.error;
-      if (firstError) {
-        setError('We could not load your net worth. Pull down to refresh and try again.');
-        setLoading(false);
-        return;
-      }
-      setAccounts((accountResult.data ?? []) as Account[]);
-      setTransactions((txResult.data ?? []) as TxLike[]);
-      const settings = settingsResult.data as { date_of_birth: string | null } | null;
-      setDateOfBirth(settings?.date_of_birth ?? null);
-      setRetirement((retirementResult.data as typeof retirement) ?? null);
-      setLoading(false);
-    }
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [user, profileId]);
 
   const trackedAccounts = useMemo(
     () => accounts.filter((account) => account.class === 'asset' || account.class === 'liability'),
@@ -303,26 +247,8 @@ export default function NetWorthPage() {
     };
   }, [monthlyHistory, projectionSeries]);
 
-  const chartWidth = Math.min(Math.max(useWindowDimensions().width - 48, 280), 720);
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={COLORS.blue} size="large" />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>{error}</Text>
-        <Text style={styles.backLink} onPress={() => router.back()}>
-          Go back
-        </Text>
-      </View>
-    );
-  }
+  const windowWidth = useWindowDimensions().width;
+  const chartWidth = Math.min(Math.max(windowWidth - 48, 280), 720);
 
   const currentNet = inspected?.net ?? netWorthToday;
   const isActual = inspected?.isActual ?? true;
@@ -330,13 +256,10 @@ export default function NetWorthPage() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.75}>
-          <Text style={styles.backLink}>Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Net Worth</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.8}>
+        <ChevronLeft size={17} color={COLORS.blue} strokeWidth={2.2} />
+        <Text style={styles.backButtonText}>Back to Dashboard</Text>
+      </TouchableOpacity>
 
       <View style={styles.filterPanel}>
         <View style={styles.filterField}>
@@ -407,31 +330,21 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
-  center: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  header: {
+  backButton: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#e8f4f1',
     marginBottom: 12,
   },
-  backLink: {
+  backButtonText: {
     fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
+    fontSize: 13,
     color: COLORS.blue,
-  },
-  headerSpacer: {
-    width: 40,
-  },
-  title: {
-    fontFamily: 'Nunito-Bold',
-    fontSize: 18,
-    color: COLORS.text,
   },
   filterPanel: {
     backgroundColor: '#f4f7f8',
@@ -556,13 +469,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.muted,
     textAlign: 'center',
-  },
-  errorText: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 14,
-    color: COLORS.muted,
-    textAlign: 'center',
-    marginBottom: 12,
   },
   noticeCard: {
     backgroundColor: COLORS.warningSoft,

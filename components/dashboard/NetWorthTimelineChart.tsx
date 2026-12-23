@@ -172,16 +172,14 @@ export function NetWorthTimelineChart({
   const visibleStart = effectiveCenter - spanMs / 2;
   const visibleEnd = effectiveCenter + spanMs / 2;
 
-  // The scale is anchored to the selected span, not the drag position. This
-  // keeps the dollar grid stable while a person moves through the timeline.
+  // The scale follows the visible time window (not today's position), so the
+  // projected graph stays on the chart while scrolling into retirement.
   const scale = useMemo(() => {
-    const anchorStart = todayMs - spanMs / 2;
-    const anchorEnd = todayMs + spanMs / 2;
     let maxValue = 0;
     let minValue = 0;
     for (const month of data.months) {
       const ms = toMs(month.key);
-      if (ms < anchorStart - 45 * MS_PER_DAY || ms > anchorEnd + 45 * MS_PER_DAY) continue;
+      if (ms < visibleStart - 45 * MS_PER_DAY || ms > visibleEnd + 45 * MS_PER_DAY) continue;
       maxValue = Math.max(maxValue, month.assets, month.net);
       minValue = Math.min(minValue, -month.liabilities, month.net);
     }
@@ -192,7 +190,7 @@ export function NetWorthTimelineChart({
       bottom: Math.floor((minValue - pad) / step) * step,
       step,
     };
-  }, [data.months, spanMs, todayMs]);
+  }, [data.months, visibleEnd, visibleStart]);
 
   const yFor = (value: number): number => PLOT_TOP + (1 - (value - scale.bottom) / Math.max(scale.top - scale.bottom, 1)) * plotHeight;
   const xFor = (ms: number): number => PLOT_LEFT + ((ms - visibleStart) / spanMs) * plotWidth;

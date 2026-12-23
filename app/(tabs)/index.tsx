@@ -59,6 +59,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
+import { NetWorthTimelineView } from '@/components/dashboard/NetWorthTimelineView';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import {
@@ -609,6 +610,7 @@ export default function DashboardScreen() {
   const [quickAddTitle, setQuickAddTitle] = useState('');
   const [quickAddSaving, setQuickAddSaving] = useState(false);
   const [quickAddError, setQuickAddError] = useState<string | null>(null);
+  const [netWorthOpen, setNetWorthOpen] = useState(false);
 
   const profileId = activeProfile?.id ?? profile?.id ?? null;
   const profileName = activeProfile?.display_name ?? profile?.display_name ?? '';
@@ -640,7 +642,7 @@ export default function DashboardScreen() {
       const [accountResult, txResult, queueResult, childResult, budgetResult, settingsResult, retirementResult] = await Promise.all([
         supabase
           .from('user_chart_of_accounts')
-          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color, icon')
+          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color, icon, start_date, purchase_date')
           .eq('profile_id', profileId)
           .eq('is_active', true)
           .order('current_balance', { ascending: false, nullsFirst: false })
@@ -1192,6 +1194,15 @@ export default function DashboardScreen() {
         </View>
       </View>
       <ProfileSwitcher />
+      {netWorthOpen ? (
+        <NetWorthTimelineView
+          accounts={accounts}
+          transactions={transactions}
+          dateOfBirth={dateOfBirth}
+          retirement={retirement}
+          onBack={() => setNetWorthOpen(false)}
+        />
+      ) : (
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, width >= 900 && styles.contentWide]}
@@ -1274,7 +1285,7 @@ export default function DashboardScreen() {
             <TouchableOpacity
               style={styles.insightBody}
               disabled={netWorthHistory.length <= 1}
-              onPress={() => router.push('/(tabs)/networth')}
+              onPress={() => setNetWorthOpen(true)}
               activeOpacity={0.9}
             >
               {netWorthHistory.length > 1 ? (
@@ -1481,6 +1492,7 @@ export default function DashboardScreen() {
         </View>
 
       </ScrollView>
+      )}
 
       <Modal visible={pickerTarget !== null} transparent animationType="fade" onRequestClose={() => setPickerTarget(null)}>
         <View style={styles.modalBackdrop}>
