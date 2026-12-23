@@ -11,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import {
   AlertCircle,
   ChevronDown,
@@ -29,12 +29,27 @@ import { useProfile } from '@/context/ProfileContext';
 import { COLORS } from '@/lib/theme';
 
 const WEB_APP_URL = 'https://first-savvy.vercel.app';
+const CHART_LINE = '#52A5CE';
+const CHART_PAST = '#94a3b8';
 const CATEGORY_COLORS = ['#69add3', '#53b98f', '#ef5960', '#f4d05c', '#4679e8', '#d99ab1', '#8aa6b8'];
-const COMPARISON_OPTIONS = [
-  { value: 3, label: '3-month average' },
-  { value: 6, label: '6-month average' },
-  { value: 12, label: '12-month average' },
-] as const;
+
+type ComparisonKey = 'avg3' | 'avg6' | 'avg12' | 'avgAll' | 'prior';
+
+const COMPARISON_OPTIONS: { value: ComparisonKey; label: string }[] = [
+  { value: 'avg3', label: 'Avg (3 mo)' },
+  { value: 'avg6', label: 'Avg (6 mo)' },
+  { value: 'avg12', label: 'Avg (12 mo)' },
+  { value: 'avgAll', label: 'Avg (All time)' },
+  { value: 'prior', label: 'Prior month' },
+];
+
+const COMPARISON_LABELS: Record<ComparisonKey, string> = {
+  avg3: 'Avg (3 mo)',
+  avg6: 'Avg (6 mo)',
+  avg12: 'Avg (12 mo)',
+  avgAll: 'Avg (All time)',
+  prior: 'Prior month',
+};
 
 interface Transaction {
   id: string;
@@ -55,6 +70,7 @@ interface Account {
   class: string | null;
   current_balance: number | null;
   institution_name: string | null;
+  is_active: boolean | null;
 }
 
 interface Budget {
@@ -71,10 +87,12 @@ interface CategorySummary {
   color: string;
 }
 
-interface DailyPoint {
+interface ChartPoint {
   day: number;
-  current: number;
-  comparison: number;
+  spending: number | null;
+  dailySpending: number | null;
+  pastSpending: number;
+  dailyPastSpending: number;
 }
 
 type Picker = 'month' | 'account' | 'comparison' | null;
@@ -84,7 +102,11 @@ function currency(value: number): string {
 }
 
 function preciseCurrency(value: number): string {
-  return `${value < 0 ? '-' : ''}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function moneyAxis(value: number): string {
+  return value >= 1000 ? `$${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k` : `$${Math.round(value)}`;
 }
 
 function monthStart(offset: number): Date {
@@ -96,13 +118,12 @@ function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function transactionDate(value: string): Date {
-  return new Date(`${value.slice(0, 10)}T00:00:00`);
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function isExpense(transaction: Transaction): boolean {
-  const type = (transaction.type ?? '').toLowerCase();
-  return type !== 'income' && type !== 'deposit' && type !== 'transfer';
+function daysInMonthOf(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
 }
 
 function isBankAccount(account: Account): boolean {
@@ -113,27 +134,92 @@ function isBankAccount(account: Account): boolean {
   );
 }
 
-function linePath(points: { value: number; day: number }[], width: number, height: number, maxValue: number): string {
-  const left = 8;
-  const right = width - 8;
-  const top = 12;
-  const bottom = height - 16;
-  return points
-    .map((point, index) => {
-      const x = left + ((point.day - 1) / Math.max(points.length - 1, 1)) * (right - left);
-      const y = bottom - (point.value / Math.max(maxValue, 1)) * (bottom - top);
-      return `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(' ');
-}
+function buildChart(
+  transactions: Transaction[],
+  accounts: Account[],
+  monthOffset: number,
+  comparison: ComparisonKey,
+  accountId: string
+): ChartPoint[] {
+  const today = new Date();
+  const targetDate = monthStart(monthOffset);
+  const lastDay = daysInMonthOf(targetDate);
+  const isCurrentMonth = monthOffset === 0;
+  const currentDay = isCurrentMonth ? today.getDate() : lastDay;
 
-function areaPath(points: { value: number; day: number }[], width: number, height: number, maxValue: number): string {
-  if (points.length === 0) return '';
-  const line = linePath(points, width, height, maxValue);
-  const left = 8;
-  const right = width - 8;
-  const bottom = height - 16;
-  return `${line} L ${right} ${bottom} L ${left} ${bottom} Z`;
+  const activeAccountIds = accounts.filter((account) => account.is_active !== false).map((account) => account.id);
+  const matchesAccount = (transaction: Transaction): boolean =>
+    accountId === 'all'
+      ? activeAccountIds.includes(transaction.bank_account_id ?? '')
+      : transaction.bank_account_id === accountId;
+
+  let comparisonMonths: number[];
+  if (comparison === 'avg3') comparisonMonths = [1, 2, 3];
+  else if (comparison === 'avg6') comparisonMonths = [1, 2, 3, 4, 5, 6];
+  else if (comparison === 'avg12') comparisonMonths = Array.from({ length: 12 }, (_, index) => index + 1);
+  else if (comparison === 'prior') comparisonMonths = [1];
+  else {
+    const monthsSet = new Set<number>();
+    transactions.forEach((transaction) => {
+      if (!transaction.date || !matchesAccount(transaction)) return;
+      const transactionDate = new Date(`${transaction.date.slice(0, 10)}T00:00:00`);
+      if (Number.isNaN(transactionDate.getTime())) return;
+      const monthsAgo =
+        (targetDate.getFullYear() - transactionDate.getFullYear()) * 12 +
+        (targetDate.getMonth() - transactionDate.getMonth());
+      if (monthsAgo > 0) monthsSet.add(monthsAgo);
+    });
+    comparisonMonths = Array.from(monthsSet);
+  }
+
+  const data: ChartPoint[] = [];
+  let cumulative = 0;
+  let pastCumulative = 0;
+
+  for (let day = 1; day <= lastDay; day += 1) {
+    const dayKey = dateKey(new Date(targetDate.getFullYear(), targetDate.getMonth(), day));
+    const daySpending = transactions
+      .filter(
+        (transaction) =>
+          transaction.date === dayKey &&
+          transaction.status === 'posted' &&
+          transaction.type === 'expense' &&
+          matchesAccount(transaction)
+      )
+      .reduce((sum, transaction) => sum + Math.abs(transaction.amount ?? 0), 0);
+    cumulative += daySpending;
+
+    let totalPastDay = 0;
+    let validMonthCount = 0;
+    for (const monthsAgo of comparisonMonths) {
+      const pastDate = new Date(targetDate.getFullYear(), targetDate.getMonth() - monthsAgo, 1);
+      if (day > daysInMonthOf(pastDate)) continue;
+      const pastDayKey = dateKey(new Date(pastDate.getFullYear(), pastDate.getMonth(), day));
+      totalPastDay += transactions
+        .filter(
+          (transaction) =>
+            transaction.date === pastDayKey &&
+            transaction.status === 'posted' &&
+            transaction.type === 'expense' &&
+            matchesAccount(transaction)
+        )
+        .reduce((sum, transaction) => sum + Math.abs(transaction.amount ?? 0), 0);
+      validMonthCount += 1;
+    }
+
+    const avgPastDay = validMonthCount > 0 ? totalPastDay / validMonthCount : 0;
+    pastCumulative += avgPastDay;
+
+    data.push({
+      day,
+      spending: day <= currentDay ? cumulative : null,
+      dailySpending: day <= currentDay ? daySpending : null,
+      pastSpending: pastCumulative,
+      dailyPastSpending: avgPastDay,
+    });
+  }
+
+  return data;
 }
 
 export function SpendingPanel() {
@@ -146,7 +232,7 @@ export function SpendingPanel() {
   const [categoryNames, setCategoryNames] = useState<Record<string, string>>({});
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedAccount, setSelectedAccount] = useState('all');
-  const [comparisonMonths, setComparisonMonths] = useState(3);
+  const [comparison, setComparison] = useState<ComparisonKey>('avg3');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [picker, setPicker] = useState<Picker>(null);
@@ -169,7 +255,7 @@ export function SpendingPanel() {
         .limit(1000),
       supabase
         .from('user_chart_of_accounts')
-        .select('id, display_name, account_type, account_detail, class, current_balance, institution_name')
+        .select('id, display_name, account_type, account_detail, class, current_balance, institution_name, is_active')
         .eq('profile_id', activeProfile.id)
         .eq('is_active', true),
       supabase
@@ -201,16 +287,31 @@ export function SpendingPanel() {
 
   const bankAccounts = useMemo(() => accounts.filter(isBankAccount), [accounts]);
   const targetMonth = useMemo(() => monthStart(monthOffset), [monthOffset]);
-  const targetMonthKey = monthKey(targetMonth);
+  const targetMonthKeyValue = monthKey(targetMonth);
   const monthLabel = targetMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
+  const chartData = useMemo(
+    () => buildChart(transactions, accounts, monthOffset, comparison, selectedAccount),
+    [accounts, comparison, monthOffset, selectedAccount, transactions]
+  );
+
+  const visiblePoints = chartData.filter((point) => point.spending !== null);
+  const lastPoint = visiblePoints.at(-1) ?? null;
+  const totalSpent = lastPoint?.spending ?? 0;
+  const comparisonTotal = lastPoint?.pastSpending ?? 0;
+  const difference = totalSpent - comparisonTotal;
+  const comparisonLabel = COMPARISON_LABELS[comparison];
+
   const monthTransactions = useMemo(
-    () => transactions.filter((transaction) => {
-      if (!isExpense(transaction)) return false;
-      if (monthKey(transactionDate(transaction.date)) !== targetMonthKey) return false;
-      return selectedAccount === 'all' || transaction.bank_account_id === selectedAccount;
-    }),
-    [selectedAccount, targetMonthKey, transactions]
+    () =>
+      transactions.filter(
+        (transaction) =>
+          transaction.type === 'expense' &&
+          transaction.status === 'posted' &&
+          monthKey(new Date(`${transaction.date.slice(0, 10)}T00:00:00`)) === targetMonthKeyValue &&
+          (selectedAccount === 'all' || transaction.bank_account_id === selectedAccount)
+      ),
+    [selectedAccount, targetMonthKeyValue, transactions]
   );
 
   const categorySummaries = useMemo<CategorySummary[]>(() => {
@@ -231,51 +332,44 @@ export function SpendingPanel() {
       .sort((a, b) => b.amount - a.amount);
   }, [budgets, categoryNames, monthTransactions]);
 
-  const totalSpent = monthTransactions.reduce((sum, transaction) => sum + Math.abs(transaction.amount ?? 0), 0);
   const totalBudget = categorySummaries.reduce((sum, category) => sum + category.budget, 0);
-  const filteredTransactions = monthTransactions.filter((transaction) =>
-    selectedCategory === null || (transaction.category_account_id ?? 'uncategorized') === selectedCategory
+  const filteredTransactions = monthTransactions.filter(
+    (transaction) =>
+      (selectedDay === null || Number(transaction.date.slice(8, 10)) === selectedDay) &&
+      (selectedCategory === null || (transaction.category_account_id ?? 'uncategorized') === selectedCategory)
   );
 
-  const dailyPoints = useMemo<DailyPoint[]>(() => {
-    const daysInMonth = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
-    const currentByDay = new Map<number, number>();
-    monthTransactions.forEach((transaction) => {
-      const day = transactionDate(transaction.date).getDate();
-      currentByDay.set(day, (currentByDay.get(day) ?? 0) + Math.abs(transaction.amount ?? 0));
-    });
-
-    const comparisonTotals = Array.from({ length: comparisonMonths }, (_, index) => {
-      const comparisonDate = new Date(targetMonth.getFullYear(), targetMonth.getMonth() - index - 1, 1);
-      const key = monthKey(comparisonDate);
-      return transactions
-        .filter((transaction) => {
-          if (!isExpense(transaction)) return false;
-          if (monthKey(transactionDate(transaction.date)) !== key) return false;
-          return selectedAccount === 'all' || transaction.bank_account_id === selectedAccount;
-        })
-        .reduce((sum, transaction) => sum + Math.abs(transaction.amount ?? 0), 0);
-    });
-
-    let currentTotal = 0;
-    let comparisonTotal = 0;
-    return Array.from({ length: daysInMonth }, (_, index) => {
-      const day = index + 1;
-      currentTotal += currentByDay.get(day) ?? 0;
-      comparisonTotal = comparisonTotals.length > 0
-        ? comparisonTotals.reduce((sum, total) => sum + total, 0) / comparisonTotals.length * (day / daysInMonth)
-        : 0;
-      return { day, current: currentTotal, comparison: comparisonTotal };
-    });
-  }, [comparisonMonths, monthTransactions, selectedAccount, targetMonth, transactions]);
-
-  const comparisonTotal = dailyPoints.at(-1)?.comparison ?? 0;
-  const comparisonDifference = totalSpent - comparisonTotal;
   const chartWidth = Math.max(280, viewportWidth - 56);
   const chartHeight = 190;
-  const chartMax = Math.max(...dailyPoints.flatMap((point) => [point.current, point.comparison]), 1);
-  const selectedDayPoint = selectedDay ? dailyPoints.find((point) => point.day === selectedDay) : null;
-  const comparisonLabel = COMPARISON_OPTIONS.find((option) => option.value === comparisonMonths)?.label ?? '3-month average';
+  const plotLeft = 6;
+  const plotRight = chartWidth - 40;
+  const plotTop = 10;
+  const plotBottom = chartHeight - 24;
+  const chartMax = Math.max(
+    ...chartData.flatMap((point) => [point.spending ?? 0, point.pastSpending]),
+    1
+  );
+  const xFor = (day: number): number => plotLeft + ((day - 1) / Math.max(chartData.length - 1, 1)) * (plotRight - plotLeft);
+  const yFor = (value: number): number => plotBottom - (value / chartMax) * (plotBottom - plotTop);
+
+  const gridValues = [0, 0.25, 0.5, 0.75, 1].map((fraction) => chartMax * fraction);
+  const xTicks = [1, 5, 10, 15, 20, 25, 30].filter((day) => day <= chartData.length);
+  const selectedPoint = selectedDay ? chartData.find((point) => point.day === selectedDay) ?? null : null;
+  const readoutPoint = selectedPoint ?? lastPoint;
+  const readoutDate = readoutPoint
+    ? `${targetMonth.toLocaleDateString('en-US', { month: 'short' })} ${readoutPoint.day}`
+    : null;
+
+  const spendingLinePath = visiblePoints
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${xFor(point.day).toFixed(2)} ${yFor(point.spending ?? 0).toFixed(2)}`)
+    .join(' ');
+  const spendingAreaPath =
+    visiblePoints.length > 1
+      ? `${spendingLinePath} L ${xFor(visiblePoints.at(-1)!.day).toFixed(2)} ${plotBottom} L ${xFor(visiblePoints[0].day).toFixed(2)} ${plotBottom} Z`
+      : '';
+  const pastLinePath = chartData
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${xFor(point.day).toFixed(2)} ${yFor(point.pastSpending).toFixed(2)}`)
+    .join(' ');
 
   function selectMonth(nextOffset: number): void {
     setMonthOffset(Math.max(0, Math.min(11, nextOffset)));
@@ -342,65 +436,85 @@ export function SpendingPanel() {
           <Text style={styles.filterText} numberOfLines={1}>{selectedAccount === 'all' ? 'All accounts' : accounts.find((account) => account.id === selectedAccount)?.display_name ?? 'Account'}</Text>
           <ChevronDown size={14} color={COLORS.muted} />
         </TouchableOpacity>
-      </View>
-      <TouchableOpacity style={styles.comparisonButton} onPress={() => setPicker('comparison')} activeOpacity={0.8}>
-        <Text style={styles.comparisonText}>Compared with {comparisonLabel.toLowerCase()}</Text>
-        <ChevronDown size={14} color={COLORS.muted} />
-      </TouchableOpacity>
-
-      <View style={styles.summaryCard}>
-        <View style={styles.summaryTopRow}>
-          <View>
-            <Text style={styles.cardEyebrow}>TOTAL SPENT</Text>
-            <Text style={styles.totalValue}>{currency(totalSpent)}</Text>
-          </View>
-          <View style={styles.summaryTrend}>
-            <TrendingDown size={16} color={comparisonDifference <= 0 ? COLORS.green : COLORS.red} />
-            <Text style={[styles.trendText, { color: comparisonDifference <= 0 ? COLORS.green : COLORS.red }]}>
-              {comparisonDifference <= 0 ? 'Below' : 'Above'} average
-            </Text>
-          </View>
-        </View>
-        <Text style={styles.summaryMeta}>{preciseCurrency(Math.abs(comparisonDifference))} {comparisonDifference <= 0 ? 'less' : 'more'} than the comparison period</Text>
-        {totalBudget > 0 && (
-          <View style={styles.budgetBlock}>
-            <View style={styles.budgetHeader}>
-              <Text style={styles.budgetLabel}>Budget progress</Text>
-              <Text style={styles.budgetValue}>{Math.round((totalSpent / totalBudget) * 100)}%</Text>
-            </View>
-            <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.min((totalSpent / totalBudget) * 100, 100)}%` }]} /></View>
-          </View>
-        )}
+        <TouchableOpacity style={styles.filterButton} onPress={() => setPicker('comparison')} activeOpacity={0.8}>
+          <Text style={styles.filterText} numberOfLines={1}>{comparisonLabel}</Text>
+          <ChevronDown size={14} color={COLORS.muted} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <View>
             <Text style={styles.cardEyebrow}>SPENDING TREND</Text>
-            <Text style={styles.cardTitle}>{selectedDayPoint ? `${monthLabel} ${selectedDayPoint.day}` : 'Cumulative spending'}</Text>
+            <Text style={styles.cardTitle}>{monthLabel}</Text>
           </View>
-          <View style={styles.legend}><View style={styles.legendDot} /><Text style={styles.legendText}>You</Text><View style={styles.legendDotMuted} /><Text style={styles.legendText}>Average</Text></View>
+          <View style={styles.legend}>
+            <View style={styles.legendDot} /><Text style={styles.legendText}>You</Text>
+            <View style={styles.legendDotMuted} /><Text style={styles.legendText}>{comparisonLabel}</Text>
+          </View>
         </View>
-        <Svg width={chartWidth} height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-          <Path d={areaPath(dailyPoints.map((point) => ({ day: point.day, value: point.current })), chartWidth, chartHeight, chartMax)} fill={COLORS.blueSoft} opacity={0.65} />
-          <Path d={linePath(dailyPoints.map((point) => ({ day: point.day, value: point.comparison })), chartWidth, chartHeight, chartMax)} stroke={COLORS.lightMuted} strokeWidth={2} strokeDasharray="5 5" fill="none" />
-          <Path d={linePath(dailyPoints.map((point) => ({ day: point.day, value: point.current })), chartWidth, chartHeight, chartMax)} stroke={COLORS.blue} strokeWidth={3} fill="none" />
-          {dailyPoints.map((point) => {
-            const x = 8 + ((point.day - 1) / Math.max(dailyPoints.length - 1, 1)) * (chartWidth - 16);
-            const y = chartHeight - 16 - (point.current / Math.max(chartMax, 1)) * (chartHeight - 28);
-            return <Circle key={point.day} cx={x} cy={y} r={selectedDay === point.day ? 5 : 2.5} fill={COLORS.white} stroke={COLORS.blue} strokeWidth={2} />;
-          })}
-        </Svg>
-        <View style={[StyleSheet.absoluteFill, styles.chartTapLayer]} pointerEvents="box-none">
-          {dailyPoints.map((point) => {
-            const sliceWidth = chartWidth / dailyPoints.length;
-            return <Pressable key={point.day} style={{ position: 'absolute', left: sliceWidth * (point.day - 1), width: sliceWidth, height: '100%' }} onPress={() => setSelectedDay(point.day)} accessibilityLabel={`Select day ${point.day}`} />;
-          })}
-        </View>
-        <View style={styles.chartFooter}>
-          <Text style={styles.chartFooterText}>Tap a day to inspect spending</Text>
-          <Text style={styles.chartFooterValue}>{currency(selectedDayPoint?.current ?? totalSpent)}</Text>
-        </View>
+        {chartData.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No spending data</Text>
+            <Text style={styles.emptyText}>Spending will appear once transactions are available.</Text>
+          </View>
+        ) : (
+          <>
+            <Svg width={chartWidth} height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
+              <Defs>
+                <LinearGradient id="spendGradient" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="5%" stopColor={CHART_LINE} stopOpacity={0.3} />
+                  <Stop offset="95%" stopColor={CHART_LINE} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              {gridValues.map((value, index) => {
+                const y = yFor(value);
+                return <Line key={`grid-${index}`} x1={plotLeft} y1={y} x2={plotRight} y2={y} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />;
+              })}
+              {spendingAreaPath !== '' && <Path d={spendingAreaPath} fill="url(#spendGradient)" />}
+              <Path d={pastLinePath} stroke={CHART_PAST} strokeWidth={1.5} strokeDasharray="5 5" fill="none" />
+              <Path d={spendingLinePath} stroke={CHART_LINE} strokeWidth={2} fill="none" />
+              {readoutPoint && readoutPoint.spending !== null && (
+                <Circle cx={xFor(readoutPoint.day)} cy={yFor(readoutPoint.spending)} r={4} fill={CHART_LINE} stroke={COLORS.white} strokeWidth={2} />
+              )}
+              {xTicks.map((day) => (
+                <SvgText key={`x-${day}`} x={xFor(day)} y={chartHeight - 8} fontSize={10} fill={COLORS.muted} textAnchor="middle">{day}</SvgText>
+              ))}
+              {gridValues.map((value, index) => (
+                <SvgText key={`y-${index}`} x={chartWidth - 4} y={yFor(value) + 3} fontSize={10} fill={COLORS.muted} textAnchor="end">{moneyAxis(value)}</SvgText>
+              ))}
+            </Svg>
+            <View style={[StyleSheet.absoluteFill, styles.chartTapLayer]} pointerEvents="box-none">
+              {chartData.map((point) => {
+                const sliceWidth = (plotRight - plotLeft) / Math.max(chartData.length - 1, 1);
+                const left = plotLeft + sliceWidth * (point.day - 1) - sliceWidth / 2;
+                return (
+                  <Pressable
+                    key={point.day}
+                    style={{ position: 'absolute', left: Math.max(left, 0), width: sliceWidth, top: 0, bottom: 24 }}
+                    onPress={() => setSelectedDay(point.day === selectedDay ? null : point.day)}
+                    accessibilityLabel={`Select day ${point.day}`}
+                  />
+                );
+              })}
+            </View>
+            <View style={styles.chartFooter}>
+              <Text style={styles.chartFooterText}>{readoutDate ?? 'Tap a day'}</Text>
+              <View style={styles.chartFooterValues}>
+                <Text style={styles.chartFooterMain}>{preciseCurrency(readoutPoint?.spending ?? 0)}</Text>
+                <Text style={styles.chartFooterPast}>{comparisonLabel}: {preciseCurrency(readoutPoint?.pastSpending ?? 0)}</Text>
+                <Text style={[styles.chartFooterDiff, { color: difference >= 0 ? COLORS.red : COLORS.green }]}>
+                  {difference >= 0 ? '+' : '-'}{preciseCurrency(difference)}
+                </Text>
+              </View>
+            </View>
+            {selectedDay !== null && (
+              <TouchableOpacity style={styles.clearDayButton} onPress={() => setSelectedDay(null)} activeOpacity={0.8}>
+                <Text style={styles.clearDayText}>Clear day filter</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
       </View>
 
       <View style={styles.card}>
@@ -438,8 +552,21 @@ export function SpendingPanel() {
       </View>
 
       <View style={styles.activityHeader}>
-        <View><Text style={styles.cardEyebrow}>ACTIVITY</Text><Text style={styles.cardTitle}>{selectedCategory ? categorySummaries.find((category) => category.id === selectedCategory)?.name : 'Recent spending'}</Text></View>
-        {selectedCategory && <TouchableOpacity onPress={() => setSelectedCategory(null)}><Text style={styles.clearText}>Clear</Text></TouchableOpacity>}
+        <View>
+          <Text style={styles.cardEyebrow}>ACTIVITY</Text>
+          <Text style={styles.cardTitle}>
+            {selectedCategory
+              ? categorySummaries.find((category) => category.id === selectedCategory)?.name ?? 'Spending'
+              : selectedDay
+                ? `${targetMonth.toLocaleDateString('en-US', { month: 'short' })} ${selectedDay}`
+                : monthLabel}
+          </Text>
+        </View>
+        {(selectedCategory || selectedDay) && (
+          <TouchableOpacity onPress={() => { setSelectedCategory(null); setSelectedDay(null); }}>
+            <Text style={styles.clearText}>Clear</Text>
+          </TouchableOpacity>
+        )}
       </View>
       <View style={styles.activityCard}>
         {filteredTransactions.length === 0 ? (
@@ -447,7 +574,10 @@ export function SpendingPanel() {
         ) : filteredTransactions.slice(0, 12).map((transaction, index) => (
           <View key={transaction.id} style={[styles.transactionRow, index > 0 && styles.transactionBorder]}>
             <View style={styles.transactionIcon}><TrendingDown size={15} color={COLORS.red} /></View>
-            <View style={styles.transactionCopy}><Text style={styles.transactionName} numberOfLines={1}>{transaction.description ?? 'Transaction'}</Text><Text style={styles.transactionDate}>{transactionDate(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text></View>
+            <View style={styles.transactionCopy}>
+              <Text style={styles.transactionName} numberOfLines={1}>{transaction.description ?? 'Transaction'}</Text>
+              <Text style={styles.transactionDate}>{new Date(`${transaction.date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
+            </View>
             <Text style={styles.transactionAmount}>-{preciseCurrency(Math.abs(transaction.amount ?? 0))}</Text>
           </View>
         ))}
@@ -456,18 +586,27 @@ export function SpendingPanel() {
       <Modal visible={picker !== null} transparent animationType="fade" onRequestClose={() => setPicker(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setPicker(null)}>
           <Pressable style={styles.modalCard} onPress={(event) => event.stopPropagation()}>
-            <View style={styles.modalHeader}><Text style={styles.modalTitle}>{picker === 'month' ? 'Choose month' : picker === 'account' ? 'Choose account' : 'Choose comparison'}</Text><TouchableOpacity onPress={() => setPicker(null)}><X size={20} color={COLORS.muted} /></TouchableOpacity></View>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{picker === 'month' ? 'Choose month' : picker === 'account' ? 'Choose account' : 'Compare with'}</Text>
+              <TouchableOpacity onPress={() => setPicker(null)}><X size={20} color={COLORS.muted} /></TouchableOpacity>
+            </View>
             {picker === 'month' && Array.from({ length: 12 }, (_, index) => (
-              <TouchableOpacity key={index} style={[styles.optionRow, monthOffset === index && styles.optionRowActive]} onPress={() => selectMonth(index)}><Text style={[styles.optionText, monthOffset === index && styles.optionTextActive]}>{monthStart(index).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text></TouchableOpacity>
+              <TouchableOpacity key={index} style={[styles.optionRow, monthOffset === index && styles.optionRowActive]} onPress={() => selectMonth(index)}>
+                <Text style={[styles.optionText, monthOffset === index && styles.optionTextActive]}>{monthStart(index).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text>
+              </TouchableOpacity>
             ))}
             {picker === 'account' && [
               { id: 'all', label: 'All accounts' },
               ...bankAccounts.map((account) => ({ id: account.id, label: account.display_name ?? account.institution_name ?? 'Account' })),
             ].map((option) => (
-              <TouchableOpacity key={option.id} style={[styles.optionRow, selectedAccount === option.id && styles.optionRowActive]} onPress={() => { setSelectedAccount(option.id); setSelectedDay(null); setSelectedCategory(null); setPicker(null); }}><Text style={[styles.optionText, selectedAccount === option.id && styles.optionTextActive]}>{option.label}</Text></TouchableOpacity>
+              <TouchableOpacity key={option.id} style={[styles.optionRow, selectedAccount === option.id && styles.optionRowActive]} onPress={() => { setSelectedAccount(option.id); setSelectedDay(null); setSelectedCategory(null); setPicker(null); }}>
+                <Text style={[styles.optionText, selectedAccount === option.id && styles.optionTextActive]}>{option.label}</Text>
+              </TouchableOpacity>
             ))}
             {picker === 'comparison' && COMPARISON_OPTIONS.map((option) => (
-              <TouchableOpacity key={option.value} style={[styles.optionRow, comparisonMonths === option.value && styles.optionRowActive]} onPress={() => { setComparisonMonths(option.value); setPicker(null); }}><Text style={[styles.optionText, comparisonMonths === option.value && styles.optionTextActive]}>{option.label}</Text></TouchableOpacity>
+              <TouchableOpacity key={option.value} style={[styles.optionRow, comparison === option.value && styles.optionRowActive]} onPress={() => { setComparison(option.value); setPicker(null); }}>
+                <Text style={[styles.optionText, comparison === option.value && styles.optionTextActive]}>{option.label}</Text>
+              </TouchableOpacity>
             ))}
           </Pressable>
         </Pressable>
@@ -494,35 +633,26 @@ const styles = StyleSheet.create({
   linkButton: { backgroundColor: COLORS.blueDark, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
   linkButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.white },
   filterRow: { flexDirection: 'row', gap: 8 },
-  filterButton: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, paddingHorizontal: 10, borderRadius: 10, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  filterButton: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 10, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   monthArrowWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  filterText: { flex: 1, fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.text, textAlign: 'center' },
-  comparisonButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 },
-  comparisonText: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted },
-  summaryCard: { backgroundColor: COLORS.blueDark, borderRadius: 20, padding: 18 },
-  summaryTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  cardEyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 10, letterSpacing: 1, color: COLORS.lightMuted },
-  totalValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 32, lineHeight: 38, color: COLORS.white, marginTop: 5 },
-  summaryTrend: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8 },
-  trendText: { fontFamily: 'Inter-SemiBold', fontSize: 10 },
-  summaryMeta: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.sidebarMuted, marginTop: 6 },
-  budgetBlock: { marginTop: 18 },
-  budgetHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  budgetLabel: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.sidebarMuted },
-  budgetValue: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.white },
-  progressTrack: { height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 4, backgroundColor: COLORS.green },
+  filterText: { flexShrink: 1, fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.text, textAlign: 'center' },
   card: { backgroundColor: COLORS.white, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, padding: 15 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 },
+  cardEyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 10, letterSpacing: 1, color: COLORS.lightMuted },
   cardTitle: { fontFamily: 'Nunito-Bold', fontSize: 17, lineHeight: 22, color: COLORS.text, marginTop: 3 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  legendDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.blue },
-  legendDotMuted: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.lightMuted, marginLeft: 5 },
+  legendDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: CHART_LINE },
+  legendDotMuted: { width: 7, height: 7, borderRadius: 4, backgroundColor: CHART_PAST, marginLeft: 5 },
   legendText: { fontFamily: 'Inter-Regular', fontSize: 9, color: COLORS.muted },
-  chartFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -2 },
   chartTapLayer: { zIndex: 1 },
-  chartFooterText: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted },
-  chartFooterValue: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blueDark },
+  chartFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#eef2f5' },
+  chartFooterText: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.muted },
+  chartFooterValues: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  chartFooterMain: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: CHART_LINE },
+  chartFooterPast: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted },
+  chartFooterDiff: { fontFamily: 'Inter-SemiBold', fontSize: 12 },
+  clearDayButton: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: COLORS.blueSoft },
+  clearDayText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
   donutRow: { alignItems: 'center', justifyContent: 'center', minHeight: 150, position: 'relative' },
   donutCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   donutTotal: { fontFamily: 'Nunito-ExtraBold', fontSize: 20, color: COLORS.text },

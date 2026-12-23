@@ -4,6 +4,7 @@ import {
   Image,
   Modal,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   type ScrollViewInstance,
@@ -216,10 +217,6 @@ function initials(name: string): string {
     .join('')
     .slice(0, 2)
     .toUpperCase();
-}
-
-function formatMonth(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'long' });
 }
 
 function formatDate(date: string): string {
@@ -585,9 +582,7 @@ export default function DashboardScreen() {
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
   const [range, setRange] = useState<RangeKey>('YTD');
-  const [spendingMonth, setSpendingMonth] = useState<Date>(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const [spendingAccountId, setSpendingAccountId] = useState<string | null>(null);
-  const [comparisonIsAverage, setComparisonIsAverage] = useState(true);
+  const [selectedSpendingDay, setSelectedSpendingDay] = useState<string | null>(null);
   const [queue, setQueue] = useState<Transaction[]>([]);
   const [postingId, setPostingId] = useState<string | null>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
@@ -948,29 +943,41 @@ export default function DashboardScreen() {
     void loadWeek();
   }
 
-  const spendingTransactions = useMemo(
-    () =>
-      postedTransactions.filter((transaction) => {
-        const matchesMonth = transaction.date.slice(0, 7) === monthKey(spendingMonth);
-        const matchesAccount = !spendingAccountId || transaction.category_account_id === spendingAccountId || transaction.bank_account_id === spendingAccountId;
-        return matchesMonth && transaction.type !== 'income' && matchesAccount;
-      }),
-    [postedTransactions, spendingAccountId, spendingMonth]
-  );
-
-  const spendingSeries = useMemo(() => {
-    const daysInMonth = new Date(spendingMonth.getFullYear(), spendingMonth.getMonth() + 1, 0).getDate();
-    const values = Array.from({ length: daysInMonth }, () => 0);
-    for (const transaction of spendingTransactions) {
-      const day = Number(transaction.date.slice(8, 10)) - 1;
-      if (day >= 0 && day < values.length) values[day] += Math.abs(transaction.amount);
+  const spendingRangeSeries = useMemo(() => {
+    const today = new Date();
+    const todayKey = dateKey(today);
+    let start: Date;
+    if (range === 'MTD') {
+      start = new Date(today.getFullYear(), today.getMonth(), 1);
+    } else if (range === 'YTD') {
+      start = new Date(today.getFullYear(), 0, 1);
+    } else if (range === 'All') {
+      const dates = postedTransactions.map((transaction) => new Date(`${transaction.date.slice(0, 10)}T00:00:00`).getTime()).filter((time) => !Number.isNaN(time));
+      start = dates.length > 0 ? new Date(Math.min(...dates)) : new Date(today.getFullYear(), today.getMonth(), 1);
+    } else {
+      const days = range === '30D' ? 29 : range === '3M' ? 91 : range === '6M' ? 182 : 364;
+      start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
     }
+    const startKey = dateKey(start);
+    const dailyByDay = new Map<string, number>();
+    for (const transaction of postedTransactions) {
+      if (transaction.type !== 'expense') continue;
+      const day = transaction.date.slice(0, 10);
+      if (day < startKey || day > todayKey) continue;
+      dailyByDay.set(day, (dailyByDay.get(day) ?? 0) + Math.abs(transaction.amount));
+    }
+
+    const series: { day: number; key: string; label: string; spending: number }[] = [];
     let running = 0;
-    return values.map((value) => {
-      running += value;
-      return running;
-    });
-  }, [spendingMonth, spendingTransactions]);
+    for (let date = new Date(start); dateKey(date) <= todayKey; date.setDate(date.getDate() + 1)) {
+      const key = dateKey(date);
+      running += dailyByDay.get(key) ?? 0;
+      series.push({ day: series.length, key, label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), spending: running });
+    }
+    return series;
+  }, [postedTransactions, range]);
+
+  const spendingRangeTotal = spendingRangeSeries.at(-1)?.spending ?? 0;
 
   const incomeBars = useMemo(() => {
     const result: { label: string; income: number; spending: number }[] = [];
@@ -1045,19 +1052,8 @@ export default function DashboardScreen() {
   const rangeSpending = postedTransactions
     .filter((transaction) => transaction.type !== 'income' && transaction.date >= rangeStartKey)
     .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
-  const spendingTotal = spendingTransactions.reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
-  const selectedAccountLabel = spendingAccountId
-    ? accounts.find((account) => account.id === spendingAccountId)?.display_name ?? 'All Accounts'
-    : 'All Accounts';
   const displayName = profileName || 'Your Profile';
   const householdName = activeProfile?.household_name || 'Household';
-
-  function cycleAccountFilter(): void {
-    if (accounts.length === 0) return;
-    const currentIndex = spendingAccountId ? accounts.findIndex((account) => account.id === spendingAccountId) : -1;
-    const nextIndex = currentIndex + 1;
-    setSpendingAccountId(nextIndex >= accounts.length ? null : accounts[nextIndex].id);
-  }
 
   function accountNameFor(transaction: Transaction): string {
     return accounts.find((account) => account.id === transaction.bank_account_id)?.display_name ?? 'Account';
@@ -1331,41 +1327,26 @@ export default function DashboardScreen() {
 
           {mode === 'spending' && (
             <>
-              <View style={styles.filterRow}>
-                <TouchableOpacity style={styles.filterButton} onPress={() => setSpendingMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} activeOpacity={0.8}>
-                  <ChevronLeft size={18} color={COLORS.text} />
-                  <Text style={styles.filterButtonText}>{formatMonth(spendingMonth)}</Text>
-                  <ChevronRight size={18} color={COLORS.text} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.filterButton} onPress={cycleAccountFilter} activeOpacity={0.8}>
-                  <Text style={styles.filterButtonText} numberOfLines={1}>{selectedAccountLabel}</Text>
-                  <ChevronDown size={17} color={COLORS.text} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.filterButton} onPress={() => setComparisonIsAverage((current) => !current)} activeOpacity={0.8}>
-                  <Text style={styles.filterButtonText}>{comparisonIsAverage ? 'vs. Avg (3 mo)' : 'vs. Prior mo'}</Text>
-                  <ChevronDown size={17} color={COLORS.text} />
+              <View style={styles.insightSummaryRow}>
+                <Text style={styles.insightValue}>{money(spendingRangeTotal)}</Text>
+                <Text style={styles.insightChange}>spent{selectedSpendingDay ? ` · ${selectedSpendingDay}` : ''}</Text>
+                <TouchableOpacity onPress={() => router.push('/(tabs)/banking?tab=spending')}>
+                  <Text style={styles.detailsLink}>{width >= 500 ? 'View details →' : 'Details →'}</Text>
                 </TouchableOpacity>
               </View>
-              <View style={styles.spendingSummary}>
-                <View style={styles.spendingSummaryDate}>
-                  <Text style={styles.summaryMain}>{formatMonth(spendingMonth)} {new Date().getDate()}</Text>
-                  <Text style={styles.summarySecondary}>Avg (3 mo)</Text>
-                  <Text style={styles.summaryOver}>Over</Text>
-                </View>
-                <View style={styles.summaryColumn}>
-                  <Text style={styles.summaryHeader}>TODAY</Text>
-                  <Text style={styles.summaryBlue}>{money(0)}</Text>
-                  <Text style={styles.summarySecondary}>{money(spendingTotal / 3)}</Text>
-                  <Text style={styles.summaryRed}>{money(spendingTotal)}</Text>
-                </View>
-                <View style={styles.summaryColumn}>
-                  <Text style={styles.summaryHeader}>MTD</Text>
-                  <Text style={styles.summaryBlue}>{money(spendingTotal)}</Text>
-                  <Text style={styles.summarySecondary}>{money(spendingTotal / 3)}</Text>
-                  <Text style={styles.summaryRed}>{money(spendingTotal)}</Text>
-                </View>
-              </View>
-              {spendingSeries.length > 1 ? <SpendingView values={spendingSeries} width={chartWidth} /> : <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this month yet.</Text></View>}
+              {spendingRangeSeries.length > 1 ? (
+                <SpendingView
+                  values={spendingRangeSeries.map((point) => point.spending)}
+                  width={chartWidth}
+                  selectedKey={selectedSpendingDay}
+                  keys={spendingRangeSeries.map((point) => point.key)}
+                  labels={spendingRangeSeries.map((point) => point.label)}
+                  onSelect={(index) => setSelectedSpendingDay(index === null ? null : spendingRangeSeries[index]?.key ?? null)}
+                />
+              ) : (
+                <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this period yet.</Text></View>
+              )}
+              {renderRangePills()}
             </>
           )}
 
@@ -1703,7 +1684,16 @@ export default function DashboardScreen() {
   );
 }
 
-function SpendingView({ values, width }: { values: number[]; width: number }) {
+interface SpendingViewProps {
+  values: number[];
+  keys: string[];
+  labels: string[];
+  selectedKey: string | null;
+  onSelect: (index: number | null) => void;
+  width: number;
+}
+
+function SpendingView({ values, keys, labels, selectedKey, onSelect, width }: SpendingViewProps) {
   const height = 190;
   const max = Math.max(...values, 1);
   const stepWidth = width / Math.max(values.length - 1, 1);
@@ -1720,17 +1710,44 @@ function SpendingView({ values, width }: { values: number[]; width: number }) {
     }
   });
   const areaPoints = [`0,${height}`, ...points, `${width},${height}`].join(' ');
+  const selectedIndex = selectedKey ? keys.indexOf(selectedKey) : -1;
+  const selectedValue = selectedIndex >= 0 ? values[selectedIndex] : null;
+  const previousValue = selectedIndex > 0 ? values[selectedIndex - 1] : selectedIndex === 0 ? 0 : null;
+  const selectedDaily = selectedValue !== null && previousValue !== null ? selectedValue - previousValue : null;
 
   return (
-    <View style={styles.chartRow}>
-      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-        <Polygon points={areaPoints} fill="rgba(245, 158, 11, 0.16)" />
-        <Polyline points={points.join(' ')} fill="none" stroke="#f59e0b" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      </Svg>
-      <View style={styles.spendingAxisLabels}>
-        <Text style={styles.chartAxisLabel}>{money(max, 0)}</Text>
-        <Text style={styles.chartAxisLabel}>{money(max / 2, 0)}</Text>
-        <Text style={styles.chartAxisLabel}>$0</Text>
+    <View>
+      <View style={styles.chartRow}>
+        <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+          <Polygon points={areaPoints} fill="rgba(245, 158, 11, 0.16)" />
+          <Polyline points={points.join(' ')} fill="none" stroke="#f59e0b" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        </Svg>
+        <View style={styles.spendingAxisLabels}>
+          <Text style={styles.chartAxisLabel}>{money(max, 0)}</Text>
+          <Text style={styles.chartAxisLabel}>{money(max / 2, 0)}</Text>
+          <Text style={styles.chartAxisLabel}>$0</Text>
+        </View>
+      </View>
+      <View style={[StyleSheet.absoluteFill, styles.chartTapLayer]} pointerEvents="box-none">
+        {values.map((_, index) => (
+          <Pressable
+            key={keys[index] ?? index}
+            style={{ position: 'absolute', left: stepWidth * index - stepWidth / 2, width: stepWidth, top: 0, bottom: 0 }}
+            onPress={() => onSelect(index === selectedIndex ? null : index)}
+            accessibilityLabel={labels[index] ?? `Point ${index + 1}`}
+          />
+        ))}
+      </View>
+      <View style={styles.chartReadoutRow}>
+        <Text style={styles.chartReadoutDate}>
+          {selectedIndex >= 0 ? labels[selectedIndex] : 'Tap a day for detail'}
+        </Text>
+        <View style={styles.chartReadoutValues}>
+          {selectedIndex >= 0 && (
+            <Text style={styles.chartReadoutDaily}>Today {money(selectedDaily ?? 0)}</Text>
+          )}
+          <Text style={styles.chartReadoutTotal}>{money(selectedValue ?? values.at(-1) ?? 0)}</Text>
+        </View>
       </View>
     </View>
   );
@@ -1809,15 +1826,13 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
   filterButton: { minHeight: 38, flex: 1, paddingHorizontal: 8, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   filterButtonText: { flexShrink: 1, fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text, textAlign: 'center' },
-  spendingSummary: { minHeight: 100, padding: 14, marginBottom: 12, borderRadius: 20, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#f4f5f6', borderWidth: 1, borderColor: COLORS.border, shadowColor: '#a7afb9', shadowOpacity: 0.12, shadowRadius: 11, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
-  spendingSummaryDate: { flex: 1, justifyContent: 'space-between' },
-  summaryColumn: { width: 56, alignItems: 'flex-end', justifyContent: 'space-between' },
-  summaryMain: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.text },
-  summaryHeader: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: COLORS.text },
-  summaryBlue: { fontFamily: 'Nunito-Regular', fontSize: 13, color: '#3f72e5' },
-  summarySecondary: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.lightMuted },
-  summaryOver: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.red },
-  summaryRed: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.red },
+  detailsLink: { fontFamily: 'Nunito-SemiBold', fontSize: 12, color: '#3f9dd6' },
+  chartTapLayer: { zIndex: 1 },
+  chartReadoutRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 6, paddingHorizontal: 2 },
+  chartReadoutDate: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
+  chartReadoutValues: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chartReadoutDaily: { fontFamily: 'Nunito-Regular', fontSize: 11, color: COLORS.muted },
+  chartReadoutTotal: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: '#b45309' },
   legendRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginBottom: 6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
