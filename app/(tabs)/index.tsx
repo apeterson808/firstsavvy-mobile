@@ -582,7 +582,6 @@ export default function DashboardScreen() {
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
   const [range, setRange] = useState<RangeKey>('YTD');
-  const [selectedSpendingDay, setSelectedSpendingDay] = useState<string | null>(null);
   const [queue, setQueue] = useState<Transaction[]>([]);
   const [postingId, setPostingId] = useState<string | null>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
@@ -1329,7 +1328,7 @@ export default function DashboardScreen() {
             <>
               <View style={styles.insightSummaryRow}>
                 <Text style={styles.insightValue}>{money(spendingRangeTotal)}</Text>
-                <Text style={styles.insightChange}>spent{selectedSpendingDay ? ` · ${selectedSpendingDay}` : ''}</Text>
+                <Text style={styles.insightChange}>spent</Text>
                 <TouchableOpacity onPress={() => router.push('/(tabs)/banking?tab=spending')}>
                   <Text style={styles.detailsLink}>{width >= 500 ? 'View details →' : 'Details →'}</Text>
                 </TouchableOpacity>
@@ -1338,10 +1337,9 @@ export default function DashboardScreen() {
                 <SpendingView
                   values={spendingRangeSeries.map((point) => point.spending)}
                   width={chartWidth}
-                  selectedKey={selectedSpendingDay}
                   keys={spendingRangeSeries.map((point) => point.key)}
                   labels={spendingRangeSeries.map((point) => point.label)}
-                  onSelect={(index) => setSelectedSpendingDay(index === null ? null : spendingRangeSeries[index]?.key ?? null)}
+                  onOpen={() => router.push('/(tabs)/banking?tab=spending')}
                 />
               ) : (
                 <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this period yet.</Text></View>
@@ -1688,12 +1686,11 @@ interface SpendingViewProps {
   values: number[];
   keys: string[];
   labels: string[];
-  selectedKey: string | null;
-  onSelect: (index: number | null) => void;
+  onOpen: () => void;
   width: number;
 }
 
-function SpendingView({ values, keys, labels, selectedKey, onSelect, width }: SpendingViewProps) {
+function SpendingView({ values, keys, labels, onOpen, width }: SpendingViewProps) {
   const height = 190;
   const max = Math.max(...values, 1);
   const stepWidth = width / Math.max(values.length - 1, 1);
@@ -1710,10 +1707,6 @@ function SpendingView({ values, keys, labels, selectedKey, onSelect, width }: Sp
     }
   });
   const areaPoints = [`0,${height}`, ...points, `${width},${height}`].join(' ');
-  const selectedIndex = selectedKey ? keys.indexOf(selectedKey) : -1;
-  const selectedValue = selectedIndex >= 0 ? values[selectedIndex] : null;
-  const previousValue = selectedIndex > 0 ? values[selectedIndex - 1] : selectedIndex === 0 ? 0 : null;
-  const selectedDaily = selectedValue !== null && previousValue !== null ? selectedValue - previousValue : null;
 
   return (
     <View>
@@ -1733,20 +1726,15 @@ function SpendingView({ values, keys, labels, selectedKey, onSelect, width }: Sp
           <Pressable
             key={keys[index] ?? index}
             style={{ position: 'absolute', left: stepWidth * index - stepWidth / 2, width: stepWidth, top: 0, bottom: 0 }}
-            onPress={() => onSelect(index === selectedIndex ? null : index)}
+            onPress={onOpen}
             accessibilityLabel={labels[index] ?? `Point ${index + 1}`}
           />
         ))}
       </View>
       <View style={styles.chartReadoutRow}>
-        <Text style={styles.chartReadoutDate}>
-          {selectedIndex >= 0 ? labels[selectedIndex] : 'Tap a day for detail'}
-        </Text>
+        <Text style={styles.chartReadoutDate}>Tap the chart for details</Text>
         <View style={styles.chartReadoutValues}>
-          {selectedIndex >= 0 && (
-            <Text style={styles.chartReadoutDaily}>Today {money(selectedDaily ?? 0)}</Text>
-          )}
-          <Text style={styles.chartReadoutTotal}>{money(selectedValue ?? values.at(-1) ?? 0)}</Text>
+          <Text style={styles.chartReadoutTotal}>{money(values.at(-1) ?? 0)}</Text>
         </View>
       </View>
     </View>
