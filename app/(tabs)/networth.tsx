@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
+import { CalendarDays, ChevronDown } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -12,6 +13,8 @@ import {
   type TxLike,
 } from '@/components/dashboard/NetWorthGraph';
 import {
+  ASSET_GREEN,
+  LIABILITY_PINK,
   NetWorthTimelineChart,
   formatMoney,
   type InspectedValue,
@@ -24,8 +27,6 @@ interface Account extends AccountLike {
 }
 
 const MAX_PROJECTION_AGE = 100;
-const MS_PER_DAY = 86400000;
-
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -64,7 +65,7 @@ function buildProjectionTo100(args: {
     rate > 0 ? (Math.pow(1 + rate, months) - 1) / rate : months;
 
   const series: SeriesPoint[] = [];
-  for (let months = 0; months <= totalMonths; months += 12) {
+  for (let months = 0; months <= totalMonths; months += 1) {
     const date = new Date(now.getFullYear(), now.getMonth() + months, now.getDate());
     let value: number;
     if (months <= monthsToRetire) {
@@ -285,7 +286,13 @@ export default function NetWorthPage() {
     if (projectionSeries) {
       for (const point of projectionSeries.series) {
         if (point.date <= (monthlyHistory[monthlyHistory.length - 1]?.key ?? '')) continue;
-        months.push({ key: point.date, assets: point.value, liabilities: 0, net: point.value, isActual: false });
+        months.push({
+          key: point.date,
+          assets: Math.max(point.value, 0),
+          liabilities: Math.max(-point.value, 0),
+          net: point.value,
+          isActual: false,
+        });
       }
     }
     return {
@@ -319,59 +326,74 @@ export default function NetWorthPage() {
 
   const currentNet = inspected?.net ?? netWorthToday;
   const isActual = inspected?.isActual ?? true;
-  const dateLabel = inspected
-    ? new Date(`${inspected.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : '';
+  const dateLabel = new Date(`${inspected?.date ?? dateKey(new Date())}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.backLink} onPress={() => router.back()}>
-          Back
-        </Text>
+        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.75}>
+          <Text style={styles.backLink}>Back</Text>
+        </TouchableOpacity>
         <Text style={styles.title}>Net Worth</Text>
-        <View style={{ width: 40 }} />
+        <View style={styles.headerSpacer} />
       </View>
 
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryDate}>{isActual ? dateLabel : `${dateLabel} (projected)`}</Text>
-        <Text style={[styles.summaryNet, { color: currentNet >= 0 ? COLORS.text : COLORS.red }]}>{formatMoney(currentNet)}</Text>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <View style={[styles.dot, { backgroundColor: '#10b981' }]} />
-            <Text style={styles.summaryLabel}>Assets</Text>
-            <Text style={styles.summaryValue}>{inspected ? formatMoney(inspected.assets) : formatMoney(todayAssets)}</Text>
-          </View>
-          <View style={styles.summaryItem}>
-            <View style={[styles.dot, { backgroundColor: '#ec6c9c' }]} />
-            <Text style={styles.summaryLabel}>Liabilities</Text>
-            <Text style={styles.summaryValue}>{inspected ? formatMoney(inspected.liabilities) : formatMoney(todayLiabilities)}</Text>
+      <View style={styles.filterPanel}>
+        <View style={styles.filterField}>
+          <Text style={styles.filterLabel}>From</Text>
+          <View style={styles.filterSelect}>
+            <Text style={styles.filterValue}>All Accounts</Text>
+            <ChevronDown size={16} color={COLORS.muted} />
           </View>
         </View>
+        <View style={styles.filterField}>
+          <Text style={styles.filterLabel}>During</Text>
+          <View style={styles.filterSelect}>
+            <Text style={styles.filterValue}>1 year</Text>
+            <ChevronDown size={16} color={COLORS.muted} />
+          </View>
+        </View>
+        <TouchableOpacity style={styles.calendarButton} activeOpacity={0.75}>
+          <CalendarDays size={20} color={COLORS.blueDark} />
+        </TouchableOpacity>
       </View>
 
       {timeline ? (
-        <NetWorthTimelineChart
-          data={timeline}
-          width={chartWidth}
-          height={280}
-          onInspect={setInspected}
-        />
+        <View style={styles.chartCard}>
+          <NetWorthTimelineChart
+            data={timeline}
+            width={chartWidth}
+            height={330}
+            initialSpanMs={365.25 * 86400000}
+            onInspect={setInspected}
+          />
+        </View>
       ) : (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyText}>Add an account or record a transaction to start your net worth timeline.</Text>
         </View>
       )}
 
-      {!dateOfBirth && (
-        <View style={styles.noticeCard}>
-          <Text style={styles.noticeText}>
-            Add your birth date in settings to see the projection to age 100.
-          </Text>
-        </View>
-      )}
+      <View style={styles.legendRow}>
+        <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: LIABILITY_PINK }]} /><Text style={styles.legendText}>Debts</Text></View>
+        <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: ASSET_GREEN }]} /><Text style={styles.legendText}>Assets</Text></View>
+        <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#111827' }]} /><Text style={styles.legendText}>Net worth</Text></View>
+      </View>
 
-      <Text style={styles.hint}>Drag to move through time. Pinch to zoom. The center line shows the selected date.</Text>
+      <View style={styles.detailCard}>
+        <View style={styles.detailHeader}>
+          <Text style={styles.detailDate}>{dateLabel}</Text>
+          <Text style={styles.detailStatus}>{isActual ? 'Actual' : 'Projected'}</Text>
+        </View>
+        <Text style={[styles.detailNet, { color: currentNet >= 0 ? COLORS.text : COLORS.red }]}>{formatMoney(currentNet)}</Text>
+        <View style={styles.detailRow}>
+          <View><Text style={styles.detailLabel}>Assets</Text><Text style={styles.detailValue}>{formatMoney(inspected?.assets ?? todayAssets)}</Text></View>
+          <View><Text style={styles.detailLabel}>Debts</Text><Text style={styles.detailValue}>{formatMoney(inspected?.liabilities ?? todayLiabilities)}</Text></View>
+        </View>
+      </View>
+
+      {!dateOfBirth && <View style={styles.noticeCard}><Text style={styles.noticeText}>Add your birth date in settings to see the projection to age 100.</Text></View>}
+      <Text style={styles.hint}>Drag to move through time. Pinch to zoom.</Text>
     </ScrollView>
   );
 }
@@ -379,7 +401,7 @@ export default function NetWorthPage() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.white,
   },
   content: {
     padding: 16,
@@ -402,6 +424,8 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-SemiBold',
     fontSize: 14,
     color: COLORS.blue,
+  },
+  headerSpacer: {
     width: 40,
   },
   title: {
@@ -409,53 +433,119 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: COLORS.text,
   },
-  summaryCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  filterPanel: {
+    backgroundColor: '#f4f7f8',
+    borderRadius: 12,
     padding: 14,
-    marginBottom: 12,
-    alignItems: 'center',
-  },
-  summaryDate: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 12,
-    color: COLORS.muted,
-    marginBottom: 2,
-  },
-  summaryNet: {
-    fontFamily: 'Nunito-ExtraBold',
-    fontSize: 26,
-    marginBottom: 10,
-  },
-  summaryRow: {
     flexDirection: 'row',
-    gap: 24,
+    alignItems: 'flex-end',
+    gap: 12,
+    marginBottom: 14,
   },
-  summaryItem: {
+  filterField: {
+    flex: 1,
+  },
+  filterLabel: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 11,
+    color: COLORS.muted,
+    marginBottom: 5,
+  },
+  filterSelect: {
+    height: 38,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#aeb9bf',
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  filterValue: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 12,
+    color: COLORS.text,
+  },
+  calendarButton: {
+    height: 38,
+    width: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chartCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 18,
+    paddingVertical: 12,
+  },
+  legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  legendDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
   },
-  summaryLabel: {
-    fontFamily: 'Inter-Medium',
+  legendText: {
+    fontFamily: 'Inter-Regular',
     fontSize: 12,
     color: COLORS.muted,
   },
-  summaryValue: {
+  detailCard: {
+    backgroundColor: '#f4f7f8',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 4,
+  },
+  detailHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  detailDate: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 13,
     color: COLORS.text,
   },
+  detailStatus: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 11,
+    color: COLORS.blueDark,
+    textTransform: 'uppercase',
+  },
+  detailNet: {
+    fontFamily: 'Nunito-ExtraBold',
+    fontSize: 26,
+    marginTop: 2,
+    marginBottom: 10,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    gap: 28,
+  },
+  detailLabel: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+  detailValue: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 14,
+    color: COLORS.text,
+    marginTop: 2,
+  },
   emptyCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
+    backgroundColor: '#f4f7f8',
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 24,
