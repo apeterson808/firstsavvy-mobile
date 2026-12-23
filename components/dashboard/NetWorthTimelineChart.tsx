@@ -15,7 +15,7 @@ const TODAY_LINE = '#334158';
 
 const PLOT_TOP = 20;
 const PLOT_BOTTOM_GAP = 36;
-const PLOT_LEFT = 4;
+const PLOT_LEFT = 44; // room for dollar labels on the left edge
 const MIN_SPAN_MS = 30 * 86400000;
 const MAX_SPAN_MS = 100 * 365.25 * 86400000;
 const PAD_DAYS = 100;
@@ -220,7 +220,8 @@ export function NetWorthTimelineChart({
     .map((month) => ({ month, ms: toMs(month.key) }))
     .filter(({ ms }) => ms >= visibleStart - 45 * MS_PER_DAY && ms <= visibleEnd + 45 * MS_PER_DAY), [data.months, visibleEnd, visibleStart]);
   const monthsVisible = spanMs / MS_PER_DAY / 30.44;
-  const barWidth = Math.max(3, Math.min(14, (plotWidth / Math.max(monthsVisible, 1)) * 0.62));
+  // Mint's bars are chunky: nearly touching between months.
+  const barWidth = Math.max(3, Math.min(18, (plotWidth / Math.max(monthsVisible, 1)) * 0.8));
   const linePoints = bars.map(({ month, ms }) => `${xFor(ms).toFixed(1)},${yFor(month.net).toFixed(1)}`).join(' ');
   const inspected = useMemo(() => interpolateMonth(data.months, effectiveCenter, todayMs), [data.months, effectiveCenter, todayMs]);
   const onInspectRef = useMemo(() => ({ current: onInspect }), []);
@@ -237,7 +238,10 @@ export function NetWorthTimelineChart({
           <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
             {gridLines.map((value) => {
               const y = yFor(value);
-              return <Line key={`grid-${value}`} x1={PLOT_LEFT} y1={y} x2={width} y2={y} stroke={GRID} strokeWidth={1} />;
+              return <Fragment key={`grid-${value}`}>
+                <Line x1={PLOT_LEFT} y1={y} x2={width} y2={y} stroke={GRID} strokeWidth={1} />
+                <SvgText x={PLOT_LEFT - 6} y={y + 3} fontSize={9} fill={COLORS.muted} textAnchor="end">{formatMoney(value)}</SvgText>
+              </Fragment>;
             })}
             {bars.map(({ month, ms }) => {
               const x = xFor(ms);

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { CalendarDays, ChevronDown, ChevronLeft } from 'lucide-react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { CalendarDays, ChevronDown } from 'lucide-react-native';
+import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
+import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
+import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import {
   historyStartKey,
   type AccountLike,
@@ -18,12 +23,11 @@ import {
   type TimelineData,
 } from '@/components/dashboard/NetWorthTimelineChart';
 
-export interface NetWorthTimelineAccount extends AccountLike {
-  start_date?: string | null;
-  purchase_date?: string | null;
+interface Account extends AccountLike {
+  display_name: string;
 }
 
-export interface NetWorthTimelineRetirement {
+interface RetirementSettings {
   retirement_age: number | null;
   monthly_savings: number | null;
   monthly_retirement_spending: number | null;
@@ -90,19 +94,89 @@ function buildProjectionTo100(args: {
   return { series, todayKey };
 }
 
-interface NetWorthTimelineViewProps {
-  accounts: NetWorthTimelineAccount[];
-  transactions: TxLike[];
-  dateOfBirth: string | null;
-  retirement: NetWorthTimelineRetirement | null;
-  onBack: () => void;
+// Debt balances may be stored negative or positive; a debt amount is always
+// positive. Net worth = assets - debts, so the black line sits below the top
+// of the green asset bar whenever debt exists.
+function debtAmount(classOrNull: string | null, balance: number | string | null): number {
+  const value = Number(balance) || 0;
+  return classOrNull === 'liability' ? Math.abs(value) : 0;
 }
 
-// Mint-style net worth timeline rendered inside the dashboard shell: the app
-// header, profile switcher, and bottom navigation stay visible; only this
-// content area swaps in when the dashboard's net worth chart is tapped.
-export function NetWorthTimelineView({ accounts, transactions, dateOfBirth, retirement, onBack }: NetWorthTimelineViewProps) {
+function assetAmount(classOrNull: string | null, balance: number | string | null): number {
+  const value = Number(balance) || 0;
+  return classOrNull === 'liability' ? 0 : Math.max(value, 0);
+}
+
+export default function NetWorthScreen() {
+  const { user } = useAuth();
+  const { activeProfile } = useProfile();
+  const profileId = activeProfile?.id ?? null;
+  const displayName = activeProfile?.display_name ?? 'Your Profile';
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transactions, setTransactions] = useState<TxLike[]>([]);
+  const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
+  const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [inspected, setInspected] = useState<InspectedValue | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load(): Promise<void> {
+      if (!user || !profileId) {
+        if (!cancelled) {
+          setLoading(false);
+          setError('Sign in to see your net worth.');
+        }
+        return;
+      }
+      setError(null);
+      const historyStart = new Date();
+      historyStart.setFullYear(historyStart.getFullYear() - 3);
+      const historyStartKey = historyStart.toISOString().slice(0, 10);
+      const [accountResult, txResult, settingsResult, retirementResult] = await Promise.all([
+        supabase
+          .from('user_chart_of_accounts')
+          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, start_date, purchase_date')
+          .eq('profile_id', profileId)
+          .eq('is_active', true)
+          .limit(200),
+        supabase
+          .from('transactions')
+          .select('date, amount, type, status, bank_account_id, category_account_id, is_transfer_pair')
+          .eq('profile_id', profileId)
+          .eq('status', 'posted')
+          .neq('type', 'transfer')
+          .gte('date', historyStartKey)
+          .order('date', { ascending: false })
+          .limit(10000),
+        supabase.from('user_settings').select('date_of_birth').eq('id', user.id).maybeSingle(),
+        supabase
+          .from('retirement_settings')
+          .select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+      ]);
+      if (cancelled) return;
+      const firstError = accountResult.error ?? txResult.error ?? settingsResult.error ?? retirementResult.error;
+      if (firstError) {
+        setError('We could not load your net worth. Pull down to refresh and try again.');
+        setLoading(false);
+        return;
+      }
+      setAccounts((accountResult.data ?? []) as Account[]);
+      setTransactions((txResult.data ?? []) as TxLike[]);
+      const settings = settingsResult.data as { date_of_birth: string | null } | null;
+      setDateOfBirth(settings?.date_of_birth ?? null);
+      setRetirement((retirementResult.data as RetirementSettings | null) ?? null);
+      setLoading(false);
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, profileId]);
 
   const trackedAccounts = useMemo(
     () => accounts.filter((account) => account.class === 'asset' || account.class === 'liability'),
@@ -111,35 +185,35 @@ export function NetWorthTimelineView({ accounts, transactions, dateOfBirth, reti
 
   const netWorthToday = useMemo(
     () =>
-      trackedAccounts.reduce((sum, account) => {
-        const balance = Number(account.current_balance) || 0;
-        return sum + (account.class === 'liability' ? -balance : balance);
-      }, 0),
+      trackedAccounts.reduce(
+        (sum, account) => sum + assetAmount(account.class, account.current_balance) - debtAmount(account.class, account.current_balance),
+        0
+      ),
     [trackedAccounts]
   );
 
   const startKey = useMemo(() => historyStartKey(trackedAccounts, transactions), [trackedAccounts, transactions]);
 
   const todayAssets = useMemo(
-    () =>
-      trackedAccounts.reduce((sum, account) => sum + (account.class === 'liability' ? 0 : Number(account.current_balance) || 0), 0),
+    () => trackedAccounts.reduce((sum, account) => sum + assetAmount(account.class, account.current_balance), 0),
     [trackedAccounts]
   );
-  const todayLiabilities = useMemo(
-    () =>
-      trackedAccounts.reduce((sum, account) => sum + (account.class === 'liability' ? Number(account.current_balance) || 0 : 0), 0),
+  const todayDebts = useMemo(
+    () => trackedAccounts.reduce((sum, account) => sum + debtAmount(account.class, account.current_balance), 0),
     [trackedAccounts]
   );
 
-  // Monthly history of assets and liabilities: rewind today's totals through
-  // each posted transaction, tracking asset and liability balances separately.
+  // Monthly history of assets and debts: rewind today's totals through each
+  // posted transaction, tracking asset and debt balances separately. Debt
+  // totals never drop below zero, which is what pushed the net line above the
+  // asset bars on early months before.
   const monthlyHistory = useMemo<MonthPoint[]>(() => {
     if (trackedAccounts.length === 0) return [];
     const assetIds = new Set(trackedAccounts.filter((a) => a.class !== 'liability').map((a) => a.id));
     const liabilityIds = new Set(trackedAccounts.filter((a) => a.class === 'liability').map((a) => a.id));
 
     const assetTotal = todayAssets;
-    const liabilityTotal = todayLiabilities;
+    const debtTotal = todayDebts;
 
     const flows = transactions
       .filter((t) => {
@@ -151,25 +225,24 @@ export function NetWorthTimelineView({ accounts, transactions, dateOfBirth, reti
         const accountId = t.bank_account_id ?? t.category_account_id;
         const isLiability = accountId !== null && liabilityIds.has(accountId);
         const signed = t.type === 'income' ? Math.abs(Number(t.amount)) : -Math.abs(Number(t.amount));
-        // On a liability account, income reduces the debt; an expense increases it.
+        // On a debt account, income reduces the debt; an expense increases it.
         return { date: t.date, amount: isLiability ? -signed : signed, isLiability };
       })
       .sort((a, b) => a.date.localeCompare(b.date));
 
     if (flows.length === 0) {
-      return [{ key: dateKey(new Date()), assets: assetTotal, liabilities: liabilityTotal, net: netWorthToday, isActual: true }];
+      return [{ key: dateKey(new Date()), assets: assetTotal, liabilities: debtTotal, net: assetTotal - debtTotal, isActual: true }];
     }
 
     const firstChange = flows[0].date;
     const effectiveStart = startKey && startKey <= firstChange ? startKey : firstChange;
     const todayKey = dateKey(new Date());
 
-    // cumulative flows per month
-    const byMonth = new Map<string, { assetFlow: number; liabilityFlow: number }>();
+    const byMonth = new Map<string, { assetFlow: number; debtFlow: number }>();
     for (const flow of flows) {
       const key = flow.date.slice(0, 7);
-      const entry = byMonth.get(key) ?? { assetFlow: 0, liabilityFlow: 0 };
-      if (flow.isLiability) entry.liabilityFlow += flow.amount;
+      const entry = byMonth.get(key) ?? { assetFlow: 0, debtFlow: 0 };
+      if (flow.isLiability) entry.debtFlow -= flow.amount;
       else entry.assetFlow += flow.amount;
       byMonth.set(key, entry);
     }
@@ -178,39 +251,39 @@ export function NetWorthTimelineView({ accounts, transactions, dateOfBirth, reti
     const startDate = new Date(`${effectiveStart.slice(0, 7)}-01T00:00:00`);
     const endDate = new Date(`${todayKey.slice(0, 7)}-01T00:00:00`);
     let totalAssetFlowAfterStart = 0;
-    let totalLiabilityFlowAfterStart = 0;
+    let totalDebtFlowAfterStart = 0;
     for (const flow of flows) {
       if (flow.date >= effectiveStart) {
-        if (flow.isLiability) totalLiabilityFlowAfterStart += flow.amount;
+        if (flow.isLiability) totalDebtFlowAfterStart -= flow.amount;
         else totalAssetFlowAfterStart += flow.amount;
       }
     }
-    const startAssets = assetTotal - totalAssetFlowAfterStart;
-    const startLiabilities = liabilityTotal - totalLiabilityFlowAfterStart;
+    const startAssets = Math.max(assetTotal - totalAssetFlowAfterStart, 0);
+    const startDebts = Math.max(debtTotal - totalDebtFlowAfterStart, 0);
 
     let runningAssets = startAssets;
-    let runningLiabilities = startLiabilities;
+    let runningDebts = startDebts;
     const cursorDate = new Date(startDate);
     while (cursorDate <= endDate) {
       const key = monthKey(cursorDate);
       const entry = byMonth.get(key);
       if (entry) {
-        runningAssets += entry.assetFlow;
-        runningLiabilities += entry.liabilityFlow;
+        runningAssets = Math.max(runningAssets + entry.assetFlow, 0);
+        runningDebts = Math.max(runningDebts + entry.debtFlow, 0);
       }
-      const net = runningAssets - runningLiabilities;
+      const net = runningAssets - runningDebts;
       const isCurrentMonth = key === todayKey.slice(0, 7);
       months.push({
         key: isCurrentMonth ? todayKey : `${key}-01`,
         assets: runningAssets,
-        liabilities: runningLiabilities,
+        liabilities: runningDebts,
         net,
         isActual: true,
       });
       cursorDate.setMonth(cursorDate.getMonth() + 1);
     }
     return months;
-  }, [trackedAccounts, transactions, startKey, todayAssets, todayLiabilities, netWorthToday]);
+  }, [trackedAccounts, transactions, startKey, todayAssets, todayDebts]);
 
   const projectionSeries = useMemo(() => {
     if (!dateOfBirth) return null;
@@ -248,80 +321,104 @@ export function NetWorthTimelineView({ accounts, transactions, dateOfBirth, reti
   }, [monthlyHistory, projectionSeries]);
 
   const windowWidth = useWindowDimensions().width;
-  const chartWidth = Math.min(Math.max(windowWidth - 48, 280), 720);
+  const chartWidth = Math.min(Math.max(windowWidth - 32, 280), 720);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <HouseholdHeader displayName={displayName} />
+        <View style={styles.center}>
+          <ActivityIndicator color={COLORS.blue} size="large" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <HouseholdHeader displayName={displayName} />
+        <View style={styles.center}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   const currentNet = inspected?.net ?? netWorthToday;
   const isActual = inspected?.isActual ?? true;
   const dateLabel = new Date(`${inspected?.date ?? dateKey(new Date())}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.8}>
-        <ChevronLeft size={17} color={COLORS.blue} strokeWidth={2.2} />
-        <Text style={styles.backButtonText}>Back to Dashboard</Text>
-      </TouchableOpacity>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <HouseholdHeader displayName={displayName} />
+      <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+        <View style={styles.filterPanel}>
+          <View style={styles.filterField}>
+            <Text style={styles.filterLabel}>From</Text>
+            <View style={styles.filterSelect}>
+              <Text style={styles.filterValue}>All Accounts</Text>
+              <ChevronDown size={16} color={COLORS.muted} />
+            </View>
+          </View>
+          <View style={styles.filterField}>
+            <Text style={styles.filterLabel}>During</Text>
+            <View style={styles.filterSelect}>
+              <Text style={styles.filterValue}>1 year</Text>
+              <ChevronDown size={16} color={COLORS.muted} />
+            </View>
+          </View>
+          <TouchableOpacity style={styles.calendarButton} activeOpacity={0.75}>
+            <CalendarDays size={20} color={COLORS.blueDark} />
+          </TouchableOpacity>
+        </View>
 
-      <View style={styles.filterPanel}>
-        <View style={styles.filterField}>
-          <Text style={styles.filterLabel}>From</Text>
-          <View style={styles.filterSelect}>
-            <Text style={styles.filterValue}>All Accounts</Text>
-            <ChevronDown size={16} color={COLORS.muted} />
+        {timeline ? (
+          <View style={styles.chartCard}>
+            <NetWorthTimelineChart
+              data={timeline}
+              width={chartWidth}
+              height={330}
+              initialSpanMs={365.25 * 86400000}
+              onInspect={setInspected}
+            />
+          </View>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>Add an account or record a transaction to start your net worth timeline.</Text>
+          </View>
+        )}
+
+        <View style={styles.legendRow}>
+          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: LIABILITY_PINK }]} /><Text style={styles.legendText}>Debts</Text></View>
+          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: ASSET_GREEN }]} /><Text style={styles.legendText}>Assets</Text></View>
+          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#111827' }]} /><Text style={styles.legendText}>Net worth</Text></View>
+        </View>
+
+        <View style={styles.detailCard}>
+          <View style={styles.detailHeader}>
+            <Text style={styles.detailDate}>{dateLabel}</Text>
+            <Text style={styles.detailStatus}>{isActual ? 'Actual' : 'Projected'}</Text>
+          </View>
+          <Text style={[styles.detailNet, { color: currentNet >= 0 ? COLORS.text : COLORS.red }]}>{formatMoney(currentNet)}</Text>
+          <View style={styles.detailRow}>
+            <View><Text style={styles.detailLabel}>Assets</Text><Text style={styles.detailValue}>{formatMoney(inspected?.assets ?? todayAssets)}</Text></View>
+            <View><Text style={styles.detailLabel}>Debts</Text><Text style={styles.detailValue}>{formatMoney(inspected?.liabilities ?? todayDebts)}</Text></View>
           </View>
         </View>
-        <View style={styles.filterField}>
-          <Text style={styles.filterLabel}>During</Text>
-          <View style={styles.filterSelect}>
-            <Text style={styles.filterValue}>1 year</Text>
-            <ChevronDown size={16} color={COLORS.muted} />
-          </View>
-        </View>
-        <TouchableOpacity style={styles.calendarButton} activeOpacity={0.75}>
-          <CalendarDays size={20} color={COLORS.blueDark} />
-        </TouchableOpacity>
-      </View>
 
-      {timeline ? (
-        <View style={styles.chartCard}>
-          <NetWorthTimelineChart
-            data={timeline}
-            width={chartWidth}
-            height={330}
-            initialSpanMs={365.25 * 86400000}
-            onInspect={setInspected}
-          />
-        </View>
-      ) : (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>Add an account or record a transaction to start your net worth timeline.</Text>
-        </View>
-      )}
-
-      <View style={styles.legendRow}>
-        <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: LIABILITY_PINK }]} /><Text style={styles.legendText}>Debts</Text></View>
-        <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: ASSET_GREEN }]} /><Text style={styles.legendText}>Assets</Text></View>
-        <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#111827' }]} /><Text style={styles.legendText}>Net worth</Text></View>
-      </View>
-
-      <View style={styles.detailCard}>
-        <View style={styles.detailHeader}>
-          <Text style={styles.detailDate}>{dateLabel}</Text>
-          <Text style={styles.detailStatus}>{isActual ? 'Actual' : 'Projected'}</Text>
-        </View>
-        <Text style={[styles.detailNet, { color: currentNet >= 0 ? COLORS.text : COLORS.red }]}>{formatMoney(currentNet)}</Text>
-        <View style={styles.detailRow}>
-          <View><Text style={styles.detailLabel}>Assets</Text><Text style={styles.detailValue}>{formatMoney(inspected?.assets ?? todayAssets)}</Text></View>
-          <View><Text style={styles.detailLabel}>Debts</Text><Text style={styles.detailValue}>{formatMoney(inspected?.liabilities ?? todayLiabilities)}</Text></View>
-        </View>
-      </View>
-
-      {!dateOfBirth && <View style={styles.noticeCard}><Text style={styles.noticeText}>Add your birth date in settings to see the projection to age 100.</Text></View>}
-      <Text style={styles.hint}>Drag to move through time. Pinch to zoom.</Text>
-    </ScrollView>
+        {!dateOfBirth && <View style={styles.noticeCard}><Text style={styles.noticeText}>Add your birth date in settings to see the projection to age 100.</Text></View>}
+        <Text style={styles.hint}>Drag to move through time. Pinch to zoom.</Text>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
   page: {
     flex: 1,
     backgroundColor: COLORS.white,
@@ -330,21 +427,17 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
-  backButton: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
+  center: {
+    flex: 1,
     alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: '#e8f4f1',
-    marginBottom: 12,
+    justifyContent: 'center',
+    padding: 24,
   },
-  backButtonText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 13,
-    color: COLORS.blue,
+  errorText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 14,
+    color: COLORS.muted,
+    textAlign: 'center',
   },
   filterPanel: {
     backgroundColor: '#f4f7f8',

@@ -20,7 +20,6 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import {
-  Bell,
   Briefcase,
   CalendarDays,
   Car,
@@ -58,8 +57,7 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
-import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
-import { NetWorthTimelineView } from '@/components/dashboard/NetWorthTimelineView';
+import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import {
@@ -610,7 +608,6 @@ export default function DashboardScreen() {
   const [quickAddTitle, setQuickAddTitle] = useState('');
   const [quickAddSaving, setQuickAddSaving] = useState(false);
   const [quickAddError, setQuickAddError] = useState<string | null>(null);
-  const [netWorthOpen, setNetWorthOpen] = useState(false);
 
   const profileId = activeProfile?.id ?? profile?.id ?? null;
   const profileName = activeProfile?.display_name ?? profile?.display_name ?? '';
@@ -795,8 +792,10 @@ export default function DashboardScreen() {
   const netWorthToday = useMemo(
     () =>
       trackedAccounts.reduce((sum, account) => {
+        // Liability balances can be stored negative; the debt amount is its
+        // absolute value so net worth is always assets minus debts.
         const balance = Number(account.current_balance) || 0;
-        return sum + (account.class === 'liability' ? -balance : balance);
+        return sum + (account.class === 'liability' ? -Math.abs(balance) : balance);
       }, 0),
     [trackedAccounts]
   );
@@ -1178,31 +1177,10 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={[styles.header, width >= 900 && styles.headerWide]}>
-        <View>
-          <Text style={styles.brandTop}>FIRST</Text>
-          <Text style={styles.brandBottom}>SAVVY</Text>
-        </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
-            <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
-            {Object.values(pendingByChild).some((count) => count > 0) && <View style={styles.notificationDot} />}
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerAvatar} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-            <Text style={styles.headerAvatarText}>{initials(displayName)}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-      <ProfileSwitcher />
-      {netWorthOpen ? (
-        <NetWorthTimelineView
-          accounts={accounts}
-          transactions={transactions}
-          dateOfBirth={dateOfBirth}
-          retirement={retirement}
-          onBack={() => setNetWorthOpen(false)}
-        />
-      ) : (
+      <HouseholdHeader
+        displayName={displayName}
+        notificationDot={Object.values(pendingByChild).some((count) => count > 0)}
+      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, width >= 900 && styles.contentWide]}
@@ -1285,7 +1263,7 @@ export default function DashboardScreen() {
             <TouchableOpacity
               style={styles.insightBody}
               disabled={netWorthHistory.length <= 1}
-              onPress={() => setNetWorthOpen(true)}
+              onPress={() => router.push('/(tabs)/networth')}
               activeOpacity={0.9}
             >
               {netWorthHistory.length > 1 ? (
@@ -1492,7 +1470,6 @@ export default function DashboardScreen() {
         </View>
 
       </ScrollView>
-      )}
 
       <Modal visible={pickerTarget !== null} transparent animationType="fade" onRequestClose={() => setPickerTarget(null)}>
         <View style={styles.modalBackdrop}>
