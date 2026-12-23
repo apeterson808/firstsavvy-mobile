@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS } from '@/lib/theme';
 import {
   LayoutDashboard,
@@ -22,11 +22,7 @@ function ShortcutTabBar({
 }: BottomTabBarProps & { onOpenMenu: () => void }) {
   return (
     <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabContent}
-      >
+      <View style={styles.tabContent}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const isFocused = state.index === index;
@@ -76,7 +72,7 @@ function ShortcutTabBar({
           </View>
           <Text style={[styles.tabLabel, { color: COLORS.muted }]}>More</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -147,12 +143,14 @@ const styles = StyleSheet.create({
     paddingTop: 5,
   },
   tabContent: {
-    minWidth: '100%',
-    paddingHorizontal: 10,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
     gap: 2,
   },
   tabItem: {
-    width: 72,
+    flex: 1,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',

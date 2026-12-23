@@ -37,8 +37,9 @@ const MENU_ITEMS: MenuItem[] = [
     href: '/(tabs)/banking',
     subItems: [
       { label: 'Spending', href: '/(tabs)/banking?tab=spending', match: (p) => p.includes('/banking') },
-      { label: 'Accounts', href: '/(tabs)/banking?tab=accounts', match: () => false },
-      { label: 'Rules', href: '/(tabs)/banking?tab=rules', match: () => false },
+      { label: 'Transactions', href: '/(tabs)/banking?tab=transactions', match: (p) => p.includes('/banking') },
+      { label: 'Accounts', href: '/(tabs)/banking?tab=accounts', match: (p) => p.includes('/banking') },
+      { label: 'Rules', href: '/(tabs)/banking?tab=rules', match: (p) => p.includes('/banking') },
     ],
   },
   { name: 'Budgeting', icon: ClipboardList, href: '/(tabs)/budgeting' },
@@ -148,9 +149,27 @@ export function SideMenu({ visible, onClose }: { visible: boolean; onClose: () =
               const isOpen = expanded === item.name;
               return (
                 <View key={item.name}>
-                  <View style={[styles.row, active && styles.rowActive]}>
+                  {item.subItems ? (
                     <TouchableOpacity
-                      style={styles.rowMain}
+                      style={[styles.row, active && styles.rowActive]}
+                      onPress={() => setExpanded(isOpen ? null : item.name)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={isOpen ? `Collapse ${item.name}` : `Expand ${item.name}`}
+                    >
+                      <Icon size={17} color={active ? COLORS.white : COLORS.sidebarMuted} strokeWidth={1.8} />
+                      <Text style={[styles.rowLabel, active && styles.rowLabelActive]} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <ChevronDown
+                        size={15}
+                        color={active ? COLORS.white : COLORS.sidebarMuted}
+                        style={{ transform: [{ rotate: isOpen ? '0deg' : '-90deg' }] }}
+                      />
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.row, active && styles.rowActive]}
                       onPress={() => go(item)}
                       activeOpacity={0.7}
                       accessibilityRole="button"
@@ -161,22 +180,7 @@ export function SideMenu({ visible, onClose }: { visible: boolean; onClose: () =
                         {item.name}
                       </Text>
                     </TouchableOpacity>
-                    {item.subItems && (
-                      <TouchableOpacity
-                        style={styles.expandButton}
-                        onPress={() => setExpanded(isOpen ? null : item.name)}
-                        hitSlop={6}
-                        accessibilityRole="button"
-                        accessibilityLabel={isOpen ? `Collapse ${item.name}` : `Expand ${item.name}`}
-                      >
-                        <ChevronDown
-                          size={15}
-                          color={active ? COLORS.white : COLORS.sidebarMuted}
-                          style={{ transform: [{ rotate: isOpen ? '0deg' : '-90deg' }] }}
-                        />
-                      </TouchableOpacity>
-                    )}
-                  </View>
+                  )}
                   {item.subItems && isOpen && (
                     <View style={styles.subList}>
                       {item.subItems.map((sub) => (
@@ -226,12 +230,10 @@ const styles = StyleSheet.create({
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 24, lineHeight: 28, letterSpacing: 0.5, color: COLORS.white },
   closeButton: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   nav: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', borderRadius: 8, marginBottom: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8, marginBottom: 2, paddingVertical: 9, paddingHorizontal: 8 },
   rowActive: { backgroundColor: COLORS.sidebarActive },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 8 },
   rowLabel: { fontFamily: 'Inter-Medium', fontSize: 13.5, color: COLORS.sidebarMuted, flex: 1 },
   rowLabelActive: { color: COLORS.white, fontFamily: 'Inter-SemiBold' },
-  expandButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
   subList: { paddingLeft: 34, paddingBottom: 4 },
   subRow: { paddingVertical: 7, paddingHorizontal: 10, borderRadius: 6 },
   subLabel: { fontFamily: 'Inter-Regular', fontSize: 12.5, color: COLORS.sidebarMuted },
