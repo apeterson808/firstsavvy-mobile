@@ -17,13 +17,14 @@ import {
   UIManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Plus, Star, Users, X, ChevronDown } from 'lucide-react-native';
+import { Search, Plus, Star, Users, X, ChevronDown, Menu } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { router } from 'expo-router';
 import { COLORS } from '@/lib/theme';
 import { useAppNavigation } from '@/context/AppNavigationContext';
 import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
+import { SideMenu } from '@/components/shell/SideMenu';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -138,6 +139,7 @@ export default function ContactsScreen() {
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [form, setForm] = useState({
     name: '',
@@ -238,13 +240,25 @@ export default function ContactsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.pageTitle}>Contacts</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={() => setMenuOpen(true)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+          >
+            <Menu size={19} color={COLORS.text} strokeWidth={2} />
+          </TouchableOpacity>
+          <Text style={styles.pageTitle}>Contacts</Text>
+        </View>
         <TouchableOpacity style={styles.addBtn} onPress={() => setShowAdd(true)}>
           <Plus size={18} color={COLORS.white} />
           <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
       </View>
       <AppNavigationToolbar />
+      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <View style={styles.searchWrap}>
         <Search size={16} color={COLORS.muted} style={styles.searchIcon} />
@@ -433,6 +447,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
   },
+  menuButton: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' },
   pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text },
   addBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,

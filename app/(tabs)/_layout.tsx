@@ -1,16 +1,25 @@
+import { useState } from 'react';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS } from '@/lib/theme';
 import {
   LayoutDashboard,
-  CreditCard,
-  ArrowLeftRight,
-  Network,
-  ChartPie as PieChart,
+  CircleDollarSign,
+  Banknote,
+  Users,
+  LayoutGrid,
 } from 'lucide-react-native';
+import { SideMenu } from '@/components/shell/SideMenu';
 
-function ScrollableTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+function ShortcutTabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+  insets,
+  onOpenMenu,
+}: BottomTabBarProps & { onOpenMenu: () => void }) {
   return (
     <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       <ScrollView
@@ -54,72 +63,79 @@ function ScrollableTabBar({ state, descriptors, emitter, navigateToTab, insets }
             </TouchableOpacity>
           );
         })}
+
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={onOpenMenu}
+          accessibilityRole="button"
+          accessibilityLabel="All pages menu"
+          activeOpacity={0.75}
+        >
+          <View style={styles.iconWrap}>
+            <LayoutGrid color={COLORS.muted} size={19} />
+          </View>
+          <Text style={[styles.tabLabel, { color: COLORS.muted }]}>More</Text>
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
 }
 
 export default function TabsLayout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <Tabs
-      tabBar={(props) => <ScrollableTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: COLORS.blue,
-        tabBarInactiveTintColor: COLORS.muted,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Dashboard',
-          tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size - 2} />,
+    <>
+      <Tabs
+        tabBar={(props) => <ShortcutTabBar {...props} onOpenMenu={() => setMenuOpen(true)} />}
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: COLORS.blue,
+          tabBarInactiveTintColor: COLORS.muted,
         }}
-      />
-      <Tabs.Screen
-        name="accounts"
-        options={{
-          title: 'Accounts',
-          tabBarIcon: ({ color, size }) => <CreditCard color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="transactions"
-        options={{
-          title: 'Transactions',
-          tabBarIcon: ({ color, size }) => <ArrowLeftRight color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profiles"
-        options={{
-          title: 'Profiles',
-          tabBarIcon: ({ color, size }) => <Network color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="rewards"
-        options={{
-          title: 'Budget',
-          tabBarIcon: ({ color, size }) => <PieChart color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="networth"
-        options={{
-          title: 'Net Worth',
-          tabBarIcon: ({ color, size }) => <PieChart color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="kids"
-        options={{
-          title: 'Contacts',
-          tabBarIcon: ({ color, size }) => <Network color={color} size={size - 2} />,
-          href: '/kids',
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Home',
+            tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size - 2} />,
+          }}
+        />
+        <Tabs.Screen
+          name="banking"
+          options={{
+            title: 'Banking',
+            tabBarIcon: ({ color, size }) => <CircleDollarSign color={color} size={size - 2} />,
+          }}
+        />
+        <Tabs.Screen
+          name="networth"
+          options={{
+            title: 'Net Worth',
+            tabBarIcon: ({ color, size }) => <Banknote color={color} size={size - 2} />,
+          }}
+        />
+        <Tabs.Screen
+          name="kids"
+          options={{
+            title: 'Contacts',
+            tabBarIcon: ({ color, size }) => <Users color={color} size={size - 2} />,
+            href: '/kids',
+          }}
+        />
+        <Tabs.Screen name="budgeting" options={{ href: null }} />
+        <Tabs.Screen name="profiles" options={{ href: null }} />
+        <Tabs.Screen name="planning" options={{ href: null }} />
+        <Tabs.Screen name="calendar" options={{ href: null }} />
+        <Tabs.Screen name="credit-score" options={{ href: null }} />
+        <Tabs.Screen name="investments" options={{ href: null }} />
+        <Tabs.Screen name="estate-planning" options={{ href: null }} />
+        <Tabs.Screen name="integrations" options={{ href: null }} />
+        <Tabs.Screen name="password-vault" options={{ href: null }} />
+        <Tabs.Screen name="affiliate" options={{ href: null }} />
+      </Tabs>
+      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
+    </>
   );
 }
 
@@ -136,7 +152,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   tabItem: {
-    width: 76,
+    width: 72,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',

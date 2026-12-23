@@ -28,6 +28,9 @@ export const COLORS = {
   warning: '#f4d05c',
   childBackground: '#eaf2f7',
   childCard: '#ffffff',
+  sidebar: '#2c4a6b',
+  sidebarMuted: '#b6c2d4',
+  sidebarActive: '#3a5a7e',
 } as const;
 
 export const AUTH_GRADIENT = ['#dcecf5', '#f1f4f7'] as const;

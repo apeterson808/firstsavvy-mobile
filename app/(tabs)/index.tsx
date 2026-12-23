@@ -1301,7 +1301,7 @@ export default function DashboardScreen() {
             <TouchableOpacity
               style={styles.insightBody}
               disabled={cashHistory.length <= 1}
-              onPress={() => router.push('/(tabs)/accounts')}
+              onPress={() => router.push('/(tabs)/banking?tab=accounts')}
               activeOpacity={0.9}
             >
               {cashHistory.length > 1 ? (
@@ -1386,7 +1386,7 @@ export default function DashboardScreen() {
 
         <View style={styles.queueSection}>
           <View style={styles.queueHeader}>
-            <SectionHeader title="Recent Transactions" action="View all →" onPress={() => router.push('/(tabs)/transactions')} />
+            <SectionHeader title="Recent Transactions" action="View all →" onPress={() => router.push('/(tabs)/banking?tab=transactions')} />
           </View>
           <View style={styles.queueCard}>
             {queue.length > 0 ? queue.slice(0, 5).map((transaction) => {
@@ -1436,12 +1436,12 @@ export default function DashboardScreen() {
         <View style={styles.section}>
           <View style={styles.snapshotCard}>
             <View style={styles.snapshotHeader}>
-              <SectionHeader title="Budget & Spending" action="View all →" onPress={() => router.push('/(tabs)/rewards')} />
+              <SectionHeader title="Budget & Spending" action="View all →" onPress={() => router.push('/(tabs)/budgeting')} />
             </View>
             {snapshotItems.length > 0 ? (
               <ScrollView style={styles.snapshotScroll} contentContainerStyle={styles.snapshotScrollContent} nestedScrollEnabled showsVerticalScrollIndicator>
                 {snapshotItems.map((item) => (
-                  <SnapshotProgressRow key={item.id} item={item} monthProgress={monthProgress} onPress={() => router.push('/(tabs)/rewards')} />
+                  <SnapshotProgressRow key={item.id} item={item} monthProgress={monthProgress} onPress={() => router.push('/(tabs)/budgeting')} />
                 ))}
               </ScrollView>
             ) : (

@@ -24,6 +24,7 @@ import {
   X,
   ChevronRight,
   Home,
+  Menu,
 } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -38,6 +39,7 @@ import FamilyCanvas, {
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
+import { SideMenu } from '@/components/shell/SideMenu';
 import { COLORS } from '@/lib/theme';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -64,6 +66,7 @@ export default function ProfilesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [selfName, setSelfName] = useState('');
   const [selfAvatarUrl, setSelfAvatarUrl] = useState<string | null>(null);
@@ -322,6 +325,15 @@ export default function ProfilesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerBrand}>
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={() => setMenuOpen(true)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+          >
+            <Menu size={19} color={COLORS.text} strokeWidth={2} />
+          </TouchableOpacity>
           <View>
             <Text style={styles.brandTop}>FIRST</Text>
             <Text style={styles.brandBottom}>SAVVY</Text>
@@ -360,6 +372,7 @@ export default function ProfilesScreen() {
       </View>
       <ProfileSwitcher />
       <AppNavigationToolbar />
+      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {pendingCount > 0 && (
         <View style={styles.pendingBanner}>
@@ -569,6 +582,7 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  menuButton: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' },
   brandTop: { fontFamily: 'Inter-Light', fontSize: 8, color: COLORS.lightMuted, letterSpacing: 1 },
   brandBottom: { fontFamily: 'Inter-Bold', fontSize: 16, color: COLORS.text, letterSpacing: -0.3, lineHeight: 18 },
   headerDivider: { width: 1, height: 20, backgroundColor: COLORS.border },

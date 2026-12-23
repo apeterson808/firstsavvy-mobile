@@ -155,7 +155,7 @@ export default function BudgetScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
-        <Text style={styles.pageTitle}>Budget</Text>
+        <Text style={styles.pageTitle}>Budgeting</Text>
         <Text style={styles.monthLabel}>{monthLabel}</Text>
 
         {/* Summary card */}

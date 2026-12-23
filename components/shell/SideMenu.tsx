@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import {
+  LayoutDashboard,
+  CircleDollarSign,
+  ClipboardList,
+  PiggyBank,
+  Calendar,
+  CreditCard,
+  Banknote,
+  TrendingUp,
+  Users,
+  ScrollText,
+  Cable,
+  Lock,
+  SlidersHorizontal,
+  Share2,
+  ChevronDown,
+  X,
+} from 'lucide-react-native';
+import { COLORS } from '@/lib/theme';
+
+interface MenuItem {
+  name: string;
+  icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  href: string;
+  availableForChildProfile?: boolean;
+  subItems?: { label: string; href: string; match: (path: string) => boolean }[];
+}
+
+const MENU_ITEMS: MenuItem[] = [
+  { name: 'Dashboard', icon: LayoutDashboard, href: '/(tabs)' },
+  {
+    name: 'Banking',
+    icon: CircleDollarSign,
+    href: '/(tabs)/banking',
+    subItems: [
+      { label: 'Spending', href: '/(tabs)/banking?tab=spending', match: (p) => p.includes('/banking') },
+      { label: 'Accounts', href: '/(tabs)/banking?tab=accounts', match: () => false },
+      { label: 'Rules', href: '/(tabs)/banking?tab=rules', match: () => false },
+    ],
+  },
+  { name: 'Budgeting', icon: ClipboardList, href: '/(tabs)/budgeting' },
+  { name: 'Planning & Saving', icon: PiggyBank, href: '/(tabs)/planning' },
+  { name: 'Calendar', icon: Calendar, href: '/(tabs)/calendar' },
+  { name: 'Credit Score', icon: CreditCard, href: '/(tabs)/credit-score' },
+  { name: 'Net Worth', icon: Banknote, href: '/(tabs)/networth' },
+  { name: 'Investments', icon: TrendingUp, href: '/(tabs)/investments' },
+  { name: 'Contacts', icon: Users, href: '/(tabs)/kids' },
+  { name: 'Estate Planning', icon: ScrollText, href: '/(tabs)/estate-planning' },
+  { name: 'Integrations', icon: Cable, href: '/(tabs)/integrations' },
+  { name: 'Password Vault', icon: Lock, href: '/(tabs)/password-vault' },
+  { name: 'Affiliate', icon: Share2, href: '/(tabs)/affiliate' },
+  { name: 'Profile Settings', icon: SlidersHorizontal, href: '/(tabs)/profiles' },
+];
+
+function isActive(item: MenuItem, pathname: string): boolean {
+  if (item.subItems) return item.subItems.some((sub) => sub.match(pathname));
+  if (item.name === 'Dashboard') return pathname === '/(tabs)' || pathname === '/' || pathname === '/(tabs)/index';
+  return pathname.startsWith(item.href.split('?')[0]);
+}
+
+export function SideMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const pathname = usePathname();
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const activeItem = useMemo(
+    () => MENU_ITEMS.find((item) => isActive(item, pathname)) ?? null,
+    [pathname]
+  );
+
+  useEffect(() => {
+    if (visible && activeItem?.subItems) {
+      setExpanded(activeItem.name);
+    }
+  }, [visible, activeItem]);
+
+  function go(item: MenuItem): void {
+    onClose();
+    router.navigate(item.href as never);
+  }
+
+  function goSub(href: string): void {
+    onClose();
+    router.navigate(href as never);
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable style={styles.backdropTouch} onPress={onClose} accessibilityLabel="Close menu" />
+        <View style={styles.panel}>
+          <View style={styles.brandRow}>
+            <View style={styles.brandText}>
+              <Text style={styles.brandTop}>FIRST</Text>
+              <Text style={styles.brandBottom}>SAVVY</Text>
+            </View>
+            <TouchableOpacity style={styles.closeButton} onPress={onClose} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close menu">
+              <X size={20} color={COLORS.lightMuted} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.nav}>
+            {MENU_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item, pathname);
+              const isOpen = expanded === item.name;
+              return (
+                <View key={item.name}>
+                  <View style={[styles.row, active && styles.rowActive]}>
+                    <TouchableOpacity
+                      style={styles.rowMain}
+                      onPress={() => go(item)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.name}
+                    >
+                      <Icon size={17} color={active ? COLORS.white : COLORS.sidebarMuted} strokeWidth={1.8} />
+                      <Text style={[styles.rowLabel, active && styles.rowLabelActive]} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                    </TouchableOpacity>
+                    {item.subItems && (
+                      <TouchableOpacity
+                        style={styles.expandButton}
+                        onPress={() => setExpanded(isOpen ? null : item.name)}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel={isOpen ? `Collapse ${item.name}` : `Expand ${item.name}`}
+                      >
+                        <ChevronDown
+                          size={15}
+                          color={active ? COLORS.white : COLORS.sidebarMuted}
+                          style={{ transform: [{ rotate: isOpen ? '0deg' : '-90deg' }] }}
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  {item.subItems && isOpen && (
+                    <View style={styles.subList}>
+                      {item.subItems.map((sub) => (
+                        <TouchableOpacity
+                          key={sub.label}
+                          style={styles.subRow}
+                          onPress={() => goSub(sub.href)}
+                          activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${item.name} ${sub.label}`}
+                        >
+                          <Text style={styles.subLabel} numberOfLines={1}>{sub.label}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
+  backdropTouch: { flex: 1 },
+  panel: {
+    width: 264,
+    backgroundColor: COLORS.sidebar,
+    paddingTop: 18,
+    paddingBottom: 24,
+    paddingHorizontal: 12,
+  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 18 },
+  brandText: { flexDirection: 'column' },
+  brandTop: { fontFamily: 'Inter-Light', fontSize: 10, letterSpacing: 2, color: COLORS.sidebarMuted },
+  brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 24, lineHeight: 28, letterSpacing: 0.5, color: COLORS.white },
+  closeButton: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  nav: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', borderRadius: 8, marginBottom: 2 },
+  rowActive: { backgroundColor: COLORS.sidebarActive },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 8 },
+  rowLabel: { fontFamily: 'Inter-Medium', fontSize: 13.5, color: COLORS.sidebarMuted, flex: 1 },
+  rowLabelActive: { color: COLORS.white, fontFamily: 'Inter-SemiBold' },
+  expandButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
+  subList: { paddingLeft: 34, paddingBottom: 4 },
+  subRow: { paddingVertical: 7, paddingHorizontal: 10, borderRadius: 6 },
+  subLabel: { fontFamily: 'Inter-Regular', fontSize: 12.5, color: COLORS.sidebarMuted },
+});

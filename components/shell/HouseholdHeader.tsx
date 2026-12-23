@@ -1,8 +1,10 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { Bell, Menu } from 'lucide-react-native';
+import { useState } from 'react';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
+import { SideMenu } from '@/components/shell/SideMenu';
 import { COLORS } from '@/lib/theme';
 
 function initials(name: string): string {
@@ -19,12 +21,24 @@ function initials(name: string): string {
 // by the open-profile switcher. Rendered at the top of every bottom-nav screen
 // so switching tabs never hides the household context.
 export function HouseholdHeader({ displayName, notificationDot = false }: { displayName: string; notificationDot?: boolean }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.brandTop}>FIRST</Text>
-          <Text style={styles.brandBottom}>SAVVY</Text>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={() => setMenuOpen(true)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+          >
+            <Menu size={19} color={COLORS.text} strokeWidth={2} />
+          </TouchableOpacity>
+          <View>
+            <Text style={styles.brandTop}>FIRST</Text>
+            <Text style={styles.brandBottom}>SAVVY</Text>
+          </View>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
@@ -38,12 +52,15 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
       </View>
       <ProfileSwitcher />
       <AppNavigationToolbar />
+      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 792, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 10 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  menuButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
