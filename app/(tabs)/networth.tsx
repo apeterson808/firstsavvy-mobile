@@ -1,0 +1,495 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
+import { supabase } from '@/lib/supabase';
+import { COLORS } from '@/lib/theme';
+import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
+import {
+  historyStartKey,
+  type SeriesPoint,
+  type AccountLike,
+  type TxLike,
+} from '@/components/dashboard/NetWorthGraph';
+import {
+  NetWorthTimelineChart,
+  formatMoney,
+  type InspectedValue,
+  type MonthPoint,
+  type TimelineData,
+} from '@/components/dashboard/NetWorthTimelineChart';
+
+interface Account extends AccountLike {
+  display_name: string;
+}
+
+const MAX_PROJECTION_AGE = 100;
+const MS_PER_DAY = 86400000;
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Projection to age 100 reuses the dashboard's two-phase model by extending its
+// inputs: the age passed in is shifted so the engine's own age-90 cap becomes
+// our age-100 cap.
+function buildProjectionTo100(args: {
+  todayValue: number;
+  dateOfBirth: string | null;
+  retirementAge: number;
+  monthlySavings: number;
+  monthlySpending: number;
+  annualGrowthRate: number;
+}): { series: SeriesPoint[]; todayKey: string } | null {
+  if (!args.dateOfBirth) return null;
+  const birth = new Date(`${args.dateOfBirth}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return null;
+  const now = new Date();
+  const todayKey = dateKey(now);
+  let age = now.getFullYear() - birth.getFullYear();
+  if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age -= 1;
+  if (age < 0 || age >= MAX_PROJECTION_AGE) return null;
+
+  const monthlyRate = Math.pow(1 + args.annualGrowthRate / 100, 1 / 12) - 1;
+  const decumulationAnnualRate = Math.min(Math.max(args.annualGrowthRate - 2, 0), 5);
+  const decumulationMonthlyRate = Math.pow(1 + decumulationAnnualRate / 100, 1 / 12) - 1;
+  const monthlyInflation = 0.02 / 12;
+  const monthsToRetire = Math.max(0, (args.retirementAge - age) * 12);
+  const totalMonths = (MAX_PROJECTION_AGE - age) * 12;
+  const growth = (rate: number, months: number): number =>
+    rate > 0 ? (Math.pow(1 + rate, months) - 1) / rate : months;
+
+  const series: SeriesPoint[] = [];
+  for (let months = 0; months <= totalMonths; months += 12) {
+    const date = new Date(now.getFullYear(), now.getMonth() + months, now.getDate());
+    let value: number;
+    if (months <= monthsToRetire) {
+      value = args.todayValue * Math.pow(1 + monthlyRate, months) + args.monthlySavings * growth(monthlyRate, months);
+    } else {
+      const after = months - monthsToRetire;
+      const withdrawal = args.monthlySpending * Math.pow(1 + monthlyInflation, after);
+      const retirementValue =
+        args.todayValue * Math.pow(1 + monthlyRate, monthsToRetire) + args.monthlySavings * growth(monthlyRate, monthsToRetire);
+      value = Math.max(
+        0,
+        retirementValue * Math.pow(1 + decumulationMonthlyRate, after) - withdrawal * growth(decumulationMonthlyRate, after)
+      );
+    }
+    series.push({ date: dateKey(date), value });
+  }
+  return { series, todayKey };
+}
+
+export default function NetWorthPage() {
+  const { user } = useAuth();
+  const { activeProfile } = useProfile();
+  const profileId = activeProfile?.id ?? null;
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transactions, setTransactions] = useState<TxLike[]>([]);
+  const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
+  const [retirement, setRetirement] = useState<{
+    retirement_age: number | null;
+    monthly_savings: number | null;
+    monthly_retirement_spending: number | null;
+    assumed_growth_rate: number | null;
+  } | null>(null);
+  const [inspected, setInspected] = useState<InspectedValue | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load(): Promise<void> {
+      if (!user || !profileId) {
+        if (!cancelled) {
+          setLoading(false);
+          setError('Sign in to see your net worth.');
+        }
+        return;
+      }
+      setError(null);
+      const historyStart = new Date();
+      historyStart.setFullYear(historyStart.getFullYear() - 3);
+      const historyStartKey = historyStart.toISOString().slice(0, 10);
+      const [accountResult, txResult, settingsResult, retirementResult] = await Promise.all([
+        supabase
+          .from('user_chart_of_accounts')
+          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, start_date, purchase_date')
+          .eq('profile_id', profileId)
+          .eq('is_active', true)
+          .limit(200),
+        supabase
+          .from('transactions')
+          .select('date, amount, type, status, bank_account_id, category_account_id, is_transfer_pair')
+          .eq('profile_id', profileId)
+          .eq('status', 'posted')
+          .neq('type', 'transfer')
+          .gte('date', historyStartKey)
+          .order('date', { ascending: false })
+          .limit(10000),
+        supabase.from('user_settings').select('date_of_birth').eq('id', user.id).maybeSingle(),
+        supabase
+          .from('retirement_settings')
+          .select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+      ]);
+      if (cancelled) return;
+      const firstError = accountResult.error ?? txResult.error ?? settingsResult.error ?? retirementResult.error;
+      if (firstError) {
+        setError('We could not load your net worth. Pull down to refresh and try again.');
+        setLoading(false);
+        return;
+      }
+      setAccounts((accountResult.data ?? []) as Account[]);
+      setTransactions((txResult.data ?? []) as TxLike[]);
+      const settings = settingsResult.data as { date_of_birth: string | null } | null;
+      setDateOfBirth(settings?.date_of_birth ?? null);
+      setRetirement((retirementResult.data as typeof retirement) ?? null);
+      setLoading(false);
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, profileId]);
+
+  const trackedAccounts = useMemo(
+    () => accounts.filter((account) => account.class === 'asset' || account.class === 'liability'),
+    [accounts]
+  );
+
+  const netWorthToday = useMemo(
+    () =>
+      trackedAccounts.reduce((sum, account) => {
+        const balance = Number(account.current_balance) || 0;
+        return sum + (account.class === 'liability' ? -balance : balance);
+      }, 0),
+    [trackedAccounts]
+  );
+
+  const startKey = useMemo(() => historyStartKey(trackedAccounts, transactions), [trackedAccounts, transactions]);
+
+  const todayAssets = useMemo(
+    () =>
+      trackedAccounts.reduce((sum, account) => sum + (account.class === 'liability' ? 0 : Number(account.current_balance) || 0), 0),
+    [trackedAccounts]
+  );
+  const todayLiabilities = useMemo(
+    () =>
+      trackedAccounts.reduce((sum, account) => sum + (account.class === 'liability' ? Number(account.current_balance) || 0 : 0), 0),
+    [trackedAccounts]
+  );
+
+  // Monthly history of assets and liabilities: rewind today's totals through
+  // each posted transaction, tracking asset and liability balances separately.
+  const monthlyHistory = useMemo<MonthPoint[]>(() => {
+    if (trackedAccounts.length === 0) return [];
+    const assetIds = new Set(trackedAccounts.filter((a) => a.class !== 'liability').map((a) => a.id));
+    const liabilityIds = new Set(trackedAccounts.filter((a) => a.class === 'liability').map((a) => a.id));
+
+    const assetTotal = todayAssets;
+    const liabilityTotal = todayLiabilities;
+
+    const flows = transactions
+      .filter((t) => {
+        if (t.type === 'transfer' || t.is_transfer_pair || t.status === 'pending') return false;
+        const accountId = t.bank_account_id ?? t.category_account_id;
+        return accountId !== null && (assetIds.has(accountId) || liabilityIds.has(accountId));
+      })
+      .map((t) => {
+        const accountId = t.bank_account_id ?? t.category_account_id;
+        const isLiability = accountId !== null && liabilityIds.has(accountId);
+        const signed = t.type === 'income' ? Math.abs(Number(t.amount)) : -Math.abs(Number(t.amount));
+        // On a liability account, income reduces the debt; an expense increases it.
+        return { date: t.date, amount: isLiability ? -signed : signed, isLiability };
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (flows.length === 0) {
+      return [{ key: dateKey(new Date()), assets: assetTotal, liabilities: liabilityTotal, net: netWorthToday, isActual: true }];
+    }
+
+    const firstChange = flows[0].date;
+    const effectiveStart = startKey && startKey <= firstChange ? startKey : firstChange;
+    const todayKey = dateKey(new Date());
+
+    // cumulative flows per month
+    const byMonth = new Map<string, { assetFlow: number; liabilityFlow: number }>();
+    for (const flow of flows) {
+      const key = flow.date.slice(0, 7);
+      const entry = byMonth.get(key) ?? { assetFlow: 0, liabilityFlow: 0 };
+      if (flow.isLiability) entry.liabilityFlow += flow.amount;
+      else entry.assetFlow += flow.amount;
+      byMonth.set(key, entry);
+    }
+
+    const months: MonthPoint[] = [];
+    const startDate = new Date(`${effectiveStart.slice(0, 7)}-01T00:00:00`);
+    const endDate = new Date(`${todayKey.slice(0, 7)}-01T00:00:00`);
+    let totalAssetFlowAfterStart = 0;
+    let totalLiabilityFlowAfterStart = 0;
+    for (const flow of flows) {
+      if (flow.date >= effectiveStart) {
+        if (flow.isLiability) totalLiabilityFlowAfterStart += flow.amount;
+        else totalAssetFlowAfterStart += flow.amount;
+      }
+    }
+    const startAssets = assetTotal - totalAssetFlowAfterStart;
+    const startLiabilities = liabilityTotal - totalLiabilityFlowAfterStart;
+
+    let runningAssets = startAssets;
+    let runningLiabilities = startLiabilities;
+    const cursorDate = new Date(startDate);
+    while (cursorDate <= endDate) {
+      const key = monthKey(cursorDate);
+      const entry = byMonth.get(key);
+      if (entry) {
+        runningAssets += entry.assetFlow;
+        runningLiabilities += entry.liabilityFlow;
+      }
+      const net = runningAssets - runningLiabilities;
+      const isCurrentMonth = key === todayKey.slice(0, 7);
+      months.push({
+        key: isCurrentMonth ? todayKey : `${key}-01`,
+        assets: runningAssets,
+        liabilities: runningLiabilities,
+        net,
+        isActual: true,
+      });
+      cursorDate.setMonth(cursorDate.getMonth() + 1);
+    }
+    return months;
+  }, [trackedAccounts, transactions, startKey, todayAssets, todayLiabilities, netWorthToday]);
+
+  const projectionSeries = useMemo(() => {
+    if (!dateOfBirth) return null;
+    return buildProjectionTo100({
+      todayValue: netWorthToday,
+      dateOfBirth,
+      retirementAge: retirement?.retirement_age ?? 65,
+      monthlySavings: retirement?.monthly_savings ?? 2000,
+      monthlySpending: retirement?.monthly_retirement_spending ?? 5000,
+      annualGrowthRate: retirement?.assumed_growth_rate ?? 7,
+    });
+  }, [dateOfBirth, netWorthToday, retirement]);
+
+  const timeline = useMemo<TimelineData | null>(() => {
+    if (monthlyHistory.length === 0) return null;
+    const months: MonthPoint[] = [...monthlyHistory];
+    if (projectionSeries) {
+      for (const point of projectionSeries.series) {
+        if (point.date <= (monthlyHistory[monthlyHistory.length - 1]?.key ?? '')) continue;
+        months.push({ key: point.date, assets: point.value, liabilities: 0, net: point.value, isActual: false });
+      }
+    }
+    return {
+      months,
+      startKey: months[0].key,
+      endKey: months[months.length - 1].key,
+      todayKey: dateKey(new Date()),
+    };
+  }, [monthlyHistory, projectionSeries]);
+
+  const chartWidth = Math.min(Math.max(useWindowDimensions().width - 48, 280), 720);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={COLORS.blue} size="large" />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Text style={styles.backLink} onPress={() => router.back()}>
+          Go back
+        </Text>
+      </View>
+    );
+  }
+
+  const currentNet = inspected?.net ?? netWorthToday;
+  const isActual = inspected?.isActual ?? true;
+  const dateLabel = inspected
+    ? new Date(`${inspected.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : '';
+
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <View style={styles.header}>
+        <Text style={styles.backLink} onPress={() => router.back()}>
+          Back
+        </Text>
+        <Text style={styles.title}>Net Worth</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <View style={styles.summaryCard}>
+        <Text style={styles.summaryDate}>{isActual ? dateLabel : `${dateLabel} (projected)`}</Text>
+        <Text style={[styles.summaryNet, { color: currentNet >= 0 ? COLORS.text : COLORS.red }]}>{formatMoney(currentNet)}</Text>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryItem}>
+            <View style={[styles.dot, { backgroundColor: '#10b981' }]} />
+            <Text style={styles.summaryLabel}>Assets</Text>
+            <Text style={styles.summaryValue}>{inspected ? formatMoney(inspected.assets) : formatMoney(todayAssets)}</Text>
+          </View>
+          <View style={styles.summaryItem}>
+            <View style={[styles.dot, { backgroundColor: '#ec6c9c' }]} />
+            <Text style={styles.summaryLabel}>Liabilities</Text>
+            <Text style={styles.summaryValue}>{inspected ? formatMoney(inspected.liabilities) : formatMoney(todayLiabilities)}</Text>
+          </View>
+        </View>
+      </View>
+
+      {timeline ? (
+        <NetWorthTimelineChart
+          data={timeline}
+          width={chartWidth}
+          height={280}
+          onInspect={setInspected}
+        />
+      ) : (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyText}>Add an account or record a transaction to start your net worth timeline.</Text>
+        </View>
+      )}
+
+      {!dateOfBirth && (
+        <View style={styles.noticeCard}>
+          <Text style={styles.noticeText}>
+            Add your birth date in settings to see the projection to age 100.
+          </Text>
+        </View>
+      )}
+
+      <Text style={styles.hint}>Drag to move through time. Pinch to zoom. The center line shows the selected date.</Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  center: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  backLink: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 14,
+    color: COLORS.blue,
+    width: 40,
+  },
+  title: {
+    fontFamily: 'Nunito-Bold',
+    fontSize: 18,
+    color: COLORS.text,
+  },
+  summaryCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 14,
+    marginBottom: 12,
+    alignItems: 'center',
+  },
+  summaryDate: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    color: COLORS.muted,
+    marginBottom: 2,
+  },
+  summaryNet: {
+    fontFamily: 'Nunito-ExtraBold',
+    fontSize: 26,
+    marginBottom: 10,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    gap: 24,
+  },
+  summaryItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  summaryLabel: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    color: COLORS.muted,
+  },
+  summaryValue: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 24,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 13,
+    color: COLORS.muted,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 14,
+    color: COLORS.muted,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  noticeCard: {
+    backgroundColor: COLORS.warningSoft,
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 12,
+  },
+  noticeText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    color: COLORS.blueDark,
+  },
+  hint: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 11,
+    color: COLORS.lightMuted,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+});

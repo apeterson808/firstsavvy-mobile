@@ -1274,7 +1274,7 @@ export default function DashboardScreen() {
             <TouchableOpacity
               style={styles.insightBody}
               disabled={netWorthHistory.length <= 1}
-              onPress={() => router.push('/(tabs)/accounts')}
+              onPress={() => router.push('/(tabs)/networth')}
               activeOpacity={0.9}
             >
               {netWorthHistory.length > 1 ? (
