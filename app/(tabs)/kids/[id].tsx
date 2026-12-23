@@ -138,6 +138,7 @@ import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
+import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -2006,6 +2007,7 @@ export default function DetailScreen() {
       )}
 
       {!isContact && <ProfileSwitcher />}
+      <AppNavigationToolbar />
 
       {isContact && contact ? (
         <ContactDetail contact={contact} />

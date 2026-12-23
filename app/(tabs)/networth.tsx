@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
 import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import {
   historyStartKey,
@@ -111,6 +112,7 @@ function assetAmount(classOrNull: string | null, balance: number | string | null
 export default function NetWorthScreen() {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
+  const { refreshVersion } = useAppNavigation();
   const profileId = activeProfile?.id ?? null;
   const displayName = activeProfile?.display_name ?? 'Your Profile';
 
@@ -177,7 +179,7 @@ export default function NetWorthScreen() {
     return () => {
       cancelled = true;
     };
-  }, [user, profileId]);
+  }, [user, profileId, refreshVersion]);
 
   const trackedAccounts = useMemo(
     () => accounts.filter((account) => account.class === 'asset' || account.class === 'liability'),

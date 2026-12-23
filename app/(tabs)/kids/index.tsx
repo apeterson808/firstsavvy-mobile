@@ -22,6 +22,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { router } from 'expo-router';
 import { COLORS } from '@/lib/theme';
+import { useAppNavigation } from '@/context/AppNavigationContext';
+import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -127,6 +129,7 @@ const sectionStyles = StyleSheet.create({
 
 export default function ContactsScreen() {
   const { profile } = useAuth();
+  const { refreshVersion } = useAppNavigation();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [levelNames, setLevelNames] = useState<Record<number, string>>({});
@@ -143,7 +146,7 @@ export default function ContactsScreen() {
     group_name: 'General Contact',
   });
 
-  useEffect(() => { load(); }, [profile]);
+  useEffect(() => { load(); }, [profile, refreshVersion]);
 
   async function load() {
     if (!profile) {
@@ -241,6 +244,7 @@ export default function ContactsScreen() {
           <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
       </View>
+      <AppNavigationToolbar />
 
       <View style={styles.searchWrap}>
         <Search size={16} color={COLORS.muted} style={styles.searchIcon} />

@@ -2,6 +2,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { Bell } from 'lucide-react-native';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
+import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 import { COLORS } from '@/lib/theme';
 
 function initials(name: string): string {
@@ -36,6 +37,7 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
         </View>
       </View>
       <ProfileSwitcher />
+      <AppNavigationToolbar />
     </>
   );
 }

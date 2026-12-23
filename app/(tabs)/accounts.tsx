@@ -11,6 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreditCard, Landmark, TrendingUp, Wallet } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
+import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { COLORS } from '@/lib/theme';
 
 interface Account {
@@ -52,11 +55,14 @@ function accountIcon(type: string, color: string) {
 
 export default function AccountsScreen() {
   const { profile } = useAuth();
+  const { activeProfile } = useProfile();
+  const { refreshVersion } = useAppNavigation();
+  const displayName = activeProfile?.display_name ?? profile?.display_name ?? 'Your Profile';
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => { load(); }, [profile]);
+  useEffect(() => { load(); }, [profile, refreshVersion]);
 
   async function load() {
     if (!profile) return;
@@ -73,14 +79,18 @@ export default function AccountsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadingCenter}>
-        <ActivityIndicator color={COLORS.blue} size="large" />
-      </View>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <HouseholdHeader displayName={displayName} />
+        <View style={styles.loadingCenter}>
+          <ActivityIndicator color={COLORS.blue} size="large" />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HouseholdHeader displayName={displayName} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}

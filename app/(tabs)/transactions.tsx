@@ -12,6 +12,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TrendingUp, TrendingDown, ArrowLeftRight } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
+import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { COLORS } from '@/lib/theme';
 
 interface Transaction {
@@ -29,12 +32,15 @@ const FILTERS = ['All', 'Income', 'Expense'];
 
 export default function TransactionsScreen() {
   const { user } = useAuth();
+  const { activeProfile } = useProfile();
+  const { refreshVersion } = useAppNavigation();
+  const displayName = activeProfile?.display_name ?? 'Your Profile';
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('All');
 
-  useEffect(() => { load(); }, [user]);
+  useEffect(() => { load(); }, [user, refreshVersion]);
 
   async function load() {
     if (!user) return;
@@ -60,14 +66,18 @@ export default function TransactionsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadingCenter}>
-        <ActivityIndicator color={COLORS.blue} size="large" />
-      </View>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <HouseholdHeader displayName={displayName} />
+        <View style={styles.loadingCenter}>
+          <ActivityIndicator color={COLORS.blue} size="large" />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HouseholdHeader displayName={displayName} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}

@@ -11,6 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PieChart } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { useProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
+import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { COLORS } from '@/lib/theme';
 
 interface BudgetItem {
@@ -54,6 +57,9 @@ function barColor(ratio: number, isIncome: boolean): string {
 
 export default function BudgetScreen() {
   const { profile } = useAuth();
+  const { activeProfile } = useProfile();
+  const { refreshVersion } = useAppNavigation();
+  const displayName = activeProfile?.display_name ?? profile?.display_name ?? 'Your Profile';
   const [items, setItems] = useState<BudgetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,7 +68,7 @@ export default function BudgetScreen() {
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
 
-  useEffect(() => { load(); }, [profile]);
+  useEffect(() => { load(); }, [profile, refreshVersion]);
 
   async function load() {
     if (!profile) return;
@@ -132,14 +138,18 @@ export default function BudgetScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadingCenter}>
-        <ActivityIndicator color={COLORS.blue} size="large" />
-      </View>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <HouseholdHeader displayName={displayName} />
+        <View style={styles.loadingCenter}>
+          <ActivityIndicator color={COLORS.blue} size="large" />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HouseholdHeader displayName={displayName} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}

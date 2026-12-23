@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { AppNavigationProvider } from '@/context/AppNavigationContext';
 import { ProfileProvider } from '@/context/ProfileContext';
 import {
   useFonts,
@@ -70,10 +71,12 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
-        <ProfileProvider>
-          <RootNavigator />
-          <StatusBar style="auto" />
-        </ProfileProvider>
+        <AppNavigationProvider>
+          <ProfileProvider>
+            <RootNavigator />
+            <StatusBar style="auto" />
+          </ProfileProvider>
+        </AppNavigationProvider>
       </AuthProvider>
     </GestureHandlerRootView>
   );

@@ -28,6 +28,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile, type WorkspaceProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
 import FamilyCanvas, {
   type CanvasMember,
   type CanvasChild,
@@ -36,6 +37,7 @@ import FamilyCanvas, {
 } from '@/components/profiles/FamilyCanvas';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
+import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 import { COLORS } from '@/lib/theme';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -56,6 +58,7 @@ interface HouseholdInvitation {
 export default function ProfilesScreen() {
   const { user } = useAuth();
   const { profiles, activeProfile, refreshProfiles, switchProfile, openProfile } = useProfile();
+  const { refreshVersion } = useAppNavigation();
 
   const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
   const [loading, setLoading] = useState(true);
@@ -270,7 +273,7 @@ export default function ProfilesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user]);
+  }, [user, refreshVersion]);
 
   useEffect(() => {
     loadData();
@@ -356,6 +359,7 @@ export default function ProfilesScreen() {
         </View>
       </View>
       <ProfileSwitcher />
+      <AppNavigationToolbar />
 
       {pendingCount > 0 && (
         <View style={styles.pendingBanner}>

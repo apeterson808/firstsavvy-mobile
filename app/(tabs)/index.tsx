@@ -58,6 +58,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
 import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
+import { useAppNavigation } from '@/context/AppNavigationContext';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import {
@@ -573,6 +574,7 @@ function DayDetailsPager({ days, selectedDay, itemsByDay, weekError, onSelectDay
 export default function DashboardScreen() {
   const { user, profile } = useAuth();
   const { activeProfile, openProfile } = useProfile();
+  const { refreshVersion } = useAppNavigation();
   const { width } = useWindowDimensions();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -617,12 +619,12 @@ export default function DashboardScreen() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileId, user?.id]);
+  }, [profileId, user?.id, refreshVersion]);
 
   useEffect(() => {
     void loadWeek();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileId]);
+  }, [profileId, refreshVersion]);
 
   async function load(): Promise<void> {
     if (!user || !profileId) {
