@@ -7,6 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { AccountsPanel } from '@/components/banking/AccountsPanel';
 import { TransactionsPanel } from '@/components/banking/TransactionsPanel';
+import { SpendingPanel } from '@/components/banking/SpendingPanel';
 import { RulesPanel } from '@/components/banking/RulesPanel';
 import { useProfile } from '@/context/ProfileContext';
 import { useAuth } from '@/context/AuthContext';
@@ -27,7 +28,7 @@ export default function BankingScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <HouseholdHeader displayName={displayName} />
       <View style={styles.body}>
-        {activeTab === 'spending' && <TransactionsPanel />}
+        {activeTab === 'spending' && <SpendingPanel />}
         {activeTab === 'transactions' && <TransactionsPanel />}
         {activeTab === 'rules' && <RulesPanel />}
         {activeTab === 'accounts' && <AccountsPanel />}
