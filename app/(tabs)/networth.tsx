@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CalendarDays, ChevronDown } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -17,14 +16,16 @@ import {
   ASSET_GREEN,
   LIABILITY_PINK,
   NetWorthTimelineChart,
-  formatMoney,
   type InspectedValue,
   type MonthPoint,
   type TimelineData,
 } from '@/components/dashboard/NetWorthTimelineChart';
+import { NetWorthBreakdownTable, type BreakdownAccount } from '@/components/dashboard/NetWorthBreakdownTable';
 
 interface Account extends AccountLike {
   display_name: string;
+  start_date?: string | null;
+  purchase_date?: string | null;
 }
 
 interface RetirementSettings {
@@ -320,8 +321,70 @@ export default function NetWorthScreen() {
     };
   }, [monthlyHistory, projectionSeries]);
 
+  // Per-account balances at an inspected past date: rewind each account from
+  // today through its posted transactions after that date. Accounts with a
+  // known start/purchase date after the inspected date did not exist yet and
+  // are omitted. Projected dates use the projection's totals only.
+  const breakdown = useMemo(() => {
+    const inspectedDate = inspected?.date ?? dateKey(new Date());
+    const isActual = inspected?.isActual ?? true;
+    if (!isActual) {
+      return {
+        isActual,
+        dateLabel: new Date(`${inspectedDate}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        assets: inspected?.assets ?? todayAssets,
+        liabilities: inspected?.liabilities ?? todayDebts,
+        net: inspected?.net ?? netWorthToday,
+        assetAccounts: [] as BreakdownAccount[],
+        liabilityAccounts: [] as BreakdownAccount[],
+      };
+    }
+
+    const flowsByAccount = new Map<string, { date: string; delta: number }[]>();
+    for (const transaction of transactions) {
+      if (transaction.type === 'transfer' || transaction.is_transfer_pair || transaction.status === 'pending') continue;
+      const accountId = transaction.bank_account_id ?? transaction.category_account_id;
+      if (!accountId) continue;
+      if (transaction.date <= inspectedDate) continue;
+      const isLiability = trackedAccounts.some((a) => a.id === accountId && a.class === 'liability');
+      const signed = transaction.type === 'income' ? Math.abs(Number(transaction.amount)) : -Math.abs(Number(transaction.amount));
+      const delta = isLiability ? -signed : signed;
+      const list = flowsByAccount.get(accountId) ?? [];
+      list.push({ date: transaction.date, delta });
+      flowsByAccount.set(accountId, list);
+    }
+
+    const assetAccounts: BreakdownAccount[] = [];
+    const liabilityAccounts: BreakdownAccount[] = [];
+    for (const account of trackedAccounts) {
+      const opened = account.start_date ?? account.purchase_date ?? null;
+      if (typeof opened === 'string' && opened > inspectedDate) continue;
+      const todayValue =
+        account.class === 'liability'
+          ? debtAmount(account.class, account.current_balance)
+          : assetAmount(account.class, account.current_balance);
+      let value = todayValue;
+      for (const flow of flowsByAccount.get(account.id) ?? []) value -= flow.delta;
+      value = Math.max(value, 0);
+      const entry: BreakdownAccount = { id: account.id, name: account.display_name, type: account.account_type, amount: value };
+      if (account.class === 'liability') liabilityAccounts.push(entry);
+      else assetAccounts.push(entry);
+    }
+
+    return {
+      isActual,
+      dateLabel: new Date(`${inspectedDate}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      assets: assetAccounts.reduce((sum, a) => sum + a.amount, 0),
+      liabilities: liabilityAccounts.reduce((sum, a) => sum + a.amount, 0),
+      net:
+        assetAccounts.reduce((sum, a) => sum + a.amount, 0) - liabilityAccounts.reduce((sum, a) => sum + a.amount, 0),
+      assetAccounts,
+      liabilityAccounts,
+    };
+  }, [inspected, trackedAccounts, transactions, todayAssets, todayDebts, netWorthToday]);
+
   const windowWidth = useWindowDimensions().width;
-  const chartWidth = Math.min(Math.max(windowWidth - 32, 280), 720);
+  const chartWidth = Math.min(Math.max(windowWidth - 64, 280), 720);
 
   if (loading) {
     return (
@@ -345,34 +408,10 @@ export default function NetWorthScreen() {
     );
   }
 
-  const currentNet = inspected?.net ?? netWorthToday;
-  const isActual = inspected?.isActual ?? true;
-  const dateLabel = new Date(`${inspected?.date ?? dateKey(new Date())}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <HouseholdHeader displayName={displayName} />
       <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-        <View style={styles.filterPanel}>
-          <View style={styles.filterField}>
-            <Text style={styles.filterLabel}>From</Text>
-            <View style={styles.filterSelect}>
-              <Text style={styles.filterValue}>All Accounts</Text>
-              <ChevronDown size={16} color={COLORS.muted} />
-            </View>
-          </View>
-          <View style={styles.filterField}>
-            <Text style={styles.filterLabel}>During</Text>
-            <View style={styles.filterSelect}>
-              <Text style={styles.filterValue}>1 year</Text>
-              <ChevronDown size={16} color={COLORS.muted} />
-            </View>
-          </View>
-          <TouchableOpacity style={styles.calendarButton} activeOpacity={0.75}>
-            <CalendarDays size={20} color={COLORS.blueDark} />
-          </TouchableOpacity>
-        </View>
-
         {timeline ? (
           <View style={styles.chartCard}>
             <NetWorthTimelineChart
@@ -389,23 +428,23 @@ export default function NetWorthScreen() {
           </View>
         )}
 
-        <View style={styles.legendRow}>
-          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: LIABILITY_PINK }]} /><Text style={styles.legendText}>Debts</Text></View>
-          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: ASSET_GREEN }]} /><Text style={styles.legendText}>Assets</Text></View>
-          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#111827' }]} /><Text style={styles.legendText}>Net worth</Text></View>
-        </View>
+        {timeline && (
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: LIABILITY_PINK }]} /><Text style={styles.legendText}>Debts</Text></View>
+            <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: ASSET_GREEN }]} /><Text style={styles.legendText}>Assets</Text></View>
+            <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#111827' }]} /><Text style={styles.legendText}>Net worth</Text></View>
+          </View>
+        )}
 
-        <View style={styles.detailCard}>
-          <View style={styles.detailHeader}>
-            <Text style={styles.detailDate}>{dateLabel}</Text>
-            <Text style={styles.detailStatus}>{isActual ? 'Actual' : 'Projected'}</Text>
-          </View>
-          <Text style={[styles.detailNet, { color: currentNet >= 0 ? COLORS.text : COLORS.red }]}>{formatMoney(currentNet)}</Text>
-          <View style={styles.detailRow}>
-            <View><Text style={styles.detailLabel}>Assets</Text><Text style={styles.detailValue}>{formatMoney(inspected?.assets ?? todayAssets)}</Text></View>
-            <View><Text style={styles.detailLabel}>Debts</Text><Text style={styles.detailValue}>{formatMoney(inspected?.liabilities ?? todayDebts)}</Text></View>
-          </View>
-        </View>
+        <NetWorthBreakdownTable
+          dateLabel={breakdown.dateLabel}
+          isActual={breakdown.isActual}
+          assets={breakdown.assets}
+          liabilities={breakdown.liabilities}
+          net={breakdown.net}
+          assetAccounts={breakdown.assetAccounts}
+          liabilityAccounts={breakdown.liabilityAccounts}
+        />
 
         {!dateOfBirth && <View style={styles.noticeCard}><Text style={styles.noticeText}>Add your birth date in settings to see the projection to age 100.</Text></View>}
         <Text style={styles.hint}>Drag to move through time. Pinch to zoom.</Text>
@@ -439,50 +478,18 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     textAlign: 'center',
   },
-  filterPanel: {
-    backgroundColor: '#f4f7f8',
-    borderRadius: 12,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 12,
-    marginBottom: 14,
-  },
-  filterField: {
-    flex: 1,
-  },
-  filterLabel: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 11,
-    color: COLORS.muted,
-    marginBottom: 5,
-  },
-  filterSelect: {
-    height: 38,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#aeb9bf',
-    backgroundColor: COLORS.white,
-    paddingHorizontal: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  filterValue: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 12,
-    color: COLORS.text,
-  },
-  calendarButton: {
-    height: 38,
-    width: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   chartCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 10,
-    overflow: 'hidden',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 12,
+    alignItems: 'center',
+    shadowColor: '#0f2c3f',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   legendRow: {
     flexDirection: 'row',
@@ -505,49 +512,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     fontSize: 12,
     color: COLORS.muted,
-  },
-  detailCard: {
-    backgroundColor: '#f4f7f8',
-    borderRadius: 12,
-    padding: 14,
-    marginTop: 4,
-  },
-  detailHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  detailDate: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 13,
-    color: COLORS.text,
-  },
-  detailStatus: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 11,
-    color: COLORS.blueDark,
-    textTransform: 'uppercase',
-  },
-  detailNet: {
-    fontFamily: 'Nunito-ExtraBold',
-    fontSize: 26,
-    marginTop: 2,
-    marginBottom: 10,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    gap: 28,
-  },
-  detailLabel: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 11,
-    color: COLORS.muted,
-  },
-  detailValue: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
-    color: COLORS.text,
-    marginTop: 2,
   },
   emptyCard: {
     backgroundColor: '#f4f7f8',
