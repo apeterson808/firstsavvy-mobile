@@ -578,6 +578,7 @@ export default function DashboardScreen() {
   const { refreshVersion } = useAppNavigation();
   const { width } = useWindowDimensions();
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [categoryAccounts, setCategoryAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
@@ -703,7 +704,7 @@ export default function DashboardScreen() {
     const historyStartKey = historyStart.toISOString().slice(0, 10);
 
     try {
-      const [accountResult, txResult, queueResult, childResult, budgetResult, settingsResult, retirementResult] = await Promise.all([
+      const [accountResult, txResult, queueResult, childResult, budgetResult, settingsResult, retirementResult, categoryResult] = await Promise.all([
         supabase
           .from('user_chart_of_accounts')
           .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color, icon, start_date, purchase_date')
@@ -741,10 +742,19 @@ export default function DashboardScreen() {
           .order('order', { ascending: true }),
         supabase.from('user_settings').select('date_of_birth, avatar_url').eq('id', user.id).maybeSingle(),
         supabase.from('retirement_settings').select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate, spending_style').eq('user_id', user.id).maybeSingle(),
+        // Categories have no balance, so they sort last under the balance-ordered
+        // accounts query and get truncated by its limit — fetch them separately.
+        supabase
+          .from('user_chart_of_accounts')
+          .select('id, display_name, class, account_type, color, icon')
+          .eq('profile_id', profileId)
+          .eq('is_active', true)
+          .in('class', ['expense', 'income'])
+          .order('display_name'),
       ]);
 
       const firstError =
-        accountResult.error ?? txResult.error ?? queueResult.error ?? childResult.error ?? budgetResult.error ?? settingsResult.error ?? retirementResult.error;
+        accountResult.error ?? txResult.error ?? queueResult.error ?? childResult.error ?? budgetResult.error ?? settingsResult.error ?? retirementResult.error ?? categoryResult.error;
       if (firstError) throw firstError;
 
       const loadedQueue = ((queueResult.data ?? []) as Transaction[]).filter((transaction) => !transaction.is_transfer_pair);
@@ -754,6 +764,7 @@ export default function DashboardScreen() {
       const loadedTransactions = (txResult.data ?? []) as Transaction[];
       const loadedChildren = (childResult.data ?? []) as ChildProfile[];
       setAccounts(loadedAccounts);
+      setCategoryAccounts((categoryResult.data ?? []) as Account[]);
       setTransactions(loadedTransactions);
       setChildren(loadedChildren);
       const userSettings = settingsResult.data as { date_of_birth: string | null; avatar_url: string | null } | null;
@@ -882,11 +893,8 @@ export default function DashboardScreen() {
   const netWorthStartKey = useMemo(() => historyStartKey(trackedAccounts, postedTransactions), [postedTransactions, trackedAccounts]);
 
   const queueCategories = useMemo(
-    () =>
-      accounts
-        .filter((account) => account.class === 'expense' || account.class === 'income')
-        .sort((a, b) => a.display_name.localeCompare(b.display_name)),
-    [accounts]
+    () => [...categoryAccounts].sort((a, b) => a.display_name.localeCompare(b.display_name)),
+    [categoryAccounts]
   );
 
   const needsCategorizeCount = queue.filter((transaction) => !transaction.category_account_id).length;
@@ -1670,7 +1678,7 @@ export default function DashboardScreen() {
                         activeOpacity={0.7}
                       >
                         {(() => {
-                          const category = accounts.find((item) => item.id === transaction.category_account_id);
+                          const category = categoryAccounts.find((item) => item.id === transaction.category_account_id);
                           const name = category?.display_name ?? 'Choose category';
                           const Icon = category ? getCategoryIcon(category.icon, name) : Tag;
                           const tint = category ? categoryTint(category) : null;
@@ -1683,7 +1691,7 @@ export default function DashboardScreen() {
                         <Text
                           style={[styles.overlayCategoryText, !transaction.category_account_id && styles.overlayPlaceholder]}
                         >
-                          {accounts.find((item) => item.id === transaction.category_account_id)?.display_name ?? 'Choose category'}
+                          {categoryAccounts.find((item) => item.id === transaction.category_account_id)?.display_name ?? 'Choose category'}
                         </Text>
                         <ChevronDown size={17} color={COLORS.muted} />
                       </TouchableOpacity>
