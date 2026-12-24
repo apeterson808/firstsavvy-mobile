@@ -35,7 +35,7 @@ interface Account {
   credit_limit: number | null;
   institution_name: string | null;
   color: string | null;
-  parent_bank_account_id: string | null;
+  parent_account_id: string | null;
 }
 
 interface AccountGroup {
@@ -87,7 +87,7 @@ function groupAccounts(accounts: Account[]): AccountGroup[] {
   const liabilities: (Account & { isSubAccount?: boolean })[] = [];
   const other: (Account & { isSubAccount?: boolean })[] = [];
 
-  const topLevel = accounts.filter((account) => !account.parent_bank_account_id);
+  const topLevel = accounts.filter((account) => !account.parent_account_id);
   for (const account of topLevel) {
     if (isBankAccount(account)) {
       const key = account.institution_name?.trim() || 'Other Banks';
@@ -101,8 +101,8 @@ function groupAccounts(accounts: Account[]): AccountGroup[] {
       other.push(account);
     }
   }
-  for (const account of accounts.filter((a) => a.parent_bank_account_id)) {
-    const parent = topLevel.find((candidate) => candidate.id === account.parent_bank_account_id);
+  for (const account of accounts.filter((a) => a.parent_account_id)) {
+    const parent = topLevel.find((candidate) => candidate.id === account.parent_account_id);
     if (parent && isBankAccount(parent)) {
       const key = parent.institution_name?.trim() || 'Other Banks';
       bankGroups.get(key)?.push({ ...account, isSubAccount: true });
@@ -159,7 +159,7 @@ export function AccountsPanel() {
     const { data, error: loadError } = await supabase
       .from('user_chart_of_accounts')
       .select(
-        'id, display_name, account_type, account_detail, class, current_balance, available_balance, credit_limit, institution_name, color, parent_bank_account_id'
+        'id, display_name, account_type, account_detail, class, current_balance, available_balance, credit_limit, institution_name, color, parent_account_id'
       )
       .eq('profile_id', activeProfile.id)
       .eq('is_active', true)
