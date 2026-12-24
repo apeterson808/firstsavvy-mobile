@@ -6,9 +6,9 @@ import { useProfile, type OpenProfile } from '@/context/ProfileContext';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import { COLORS } from '@/lib/theme';
 
-const TAB_BAND = COLORS.white;
-const TAB_INACTIVE = '#c9d6e2';
-const TAB_LINE = '#b8c7d5';
+const TAB_BAND = COLORS.shell;
+const TAB_INACTIVE = COLORS.tabInactive;
+const TAB_LINE = COLORS.border;
 
 function openProfileRoute(profile: OpenProfile): void {
   if (profile.kind === 'child' && profile.childId) {
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: TAB_INACTIVE,
   },
   tabActive: {
-    backgroundColor: COLORS.panel,
+    backgroundColor: COLORS.background,
     borderTopWidth: 1.5,
     borderLeftWidth: 1.5,
     borderRightWidth: 1.5,

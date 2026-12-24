@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 6,
     backgroundColor: 'rgba(255,255,255,0.97)',
-    shadowColor: '#162235',
+    shadowColor: COLORS.blueDark,
     shadowOpacity: 0.18,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     top: 0,
     height: 52,
     borderRadius: 16,
-    backgroundColor: '#d7e9fb',
+    backgroundColor: COLORS.blueSoft,
   },
   tabItem: {
     flex: 1,

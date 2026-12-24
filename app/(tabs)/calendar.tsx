@@ -1259,7 +1259,7 @@ function MealSheet({ visible, onClose, meal, defaultDate, profileId, onSaved }: 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#e8edf3' },
+  safe: { flex: 1, backgroundColor: COLORS.background },
   gradient: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 44, gap: 0 },
@@ -1290,7 +1290,7 @@ const styles = StyleSheet.create({
   dayCellMuted: { opacity: 0.48 },
   ringWrap: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   dayCircle: { position: 'absolute', width: 37, height: 37, borderRadius: 19, backgroundColor: COLORS.white },
-  dayCircleMuted: { backgroundColor: '#f7f9fb' },
+  dayCircleMuted: { backgroundColor: COLORS.panel },
   ring: { position: 'absolute', borderWidth: 2.2, backgroundColor: 'transparent' },
   dayNumber: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.text, zIndex: 1 },
   dayNumberMuted: { color: COLORS.lightMuted },

@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   summaryStat: { flex: 1, alignItems: 'center' },
   summaryValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 22, color: COLORS.text },
   summaryLabel: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.muted, marginTop: 2 },
-  summaryDivider: { width: 1, height: 40, backgroundColor: '#334155' },
+  summaryDivider: { width: 1, height: 40, backgroundColor: COLORS.blueDark },
   overallBarTrack: {
     height: 8,
     backgroundColor: COLORS.background,
