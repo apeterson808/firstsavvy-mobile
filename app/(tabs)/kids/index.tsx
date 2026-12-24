@@ -23,7 +23,6 @@ import { useAuth } from '@/context/AuthContext';
 import { router } from 'expo-router';
 import { COLORS } from '@/lib/theme';
 import { useAppNavigation } from '@/context/AppNavigationContext';
-import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 import { SideMenu } from '@/components/shell/SideMenu';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -257,7 +256,6 @@ export default function ContactsScreen() {
           <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
       </View>
-      <AppNavigationToolbar />
       <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <View style={styles.searchWrap}>

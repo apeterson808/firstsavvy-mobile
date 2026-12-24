@@ -211,6 +211,8 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="budgeting" options={{ href: null }} />
 
+      <Tabs.Screen name="user-settings" options={{ href: null }} />
+
       <Tabs.Screen name="planning" options={{ href: null }} />
       <Tabs.Screen name="calendar" options={{ href: null }} />
       <Tabs.Screen name="credit-score" options={{ href: null }} />

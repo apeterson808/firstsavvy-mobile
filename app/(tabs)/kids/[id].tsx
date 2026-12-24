@@ -138,7 +138,6 @@ import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
-import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -1999,15 +1998,10 @@ export default function DetailScreen() {
             <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
               <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.headerAvatar} onPress={() => router.push('/(tabs)/profiles')} activeOpacity={0.8}>
-              <Text style={styles.headerAvatarText}>{initials(accountName)}</Text>
-            </TouchableOpacity>
+            <ProfileSwitcher activeName={accountName} />
           </View>
         </View>
       )}
-
-      {!isContact && <ProfileSwitcher />}
-      <AppNavigationToolbar />
 
       {isContact && contact ? (
         <ContactDetail contact={contact} />
@@ -2044,8 +2038,6 @@ const styles = StyleSheet.create({
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerIconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
-  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
-  headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
   backBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center',

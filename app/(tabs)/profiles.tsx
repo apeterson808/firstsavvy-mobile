@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -18,7 +17,6 @@ import {
   Plus,
   Star,
   CheckSquare,
-  User,
   Mail,
   Check,
   X,
@@ -37,8 +35,6 @@ import FamilyCanvas, {
   type CanvasBusiness,
 } from '@/components/profiles/FamilyCanvas';
 import { Avatar } from '@/components/profiles/CanvasNodes';
-import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
-import { AppNavigationToolbar } from '@/components/shell/AppNavigationToolbar';
 import { SideMenu } from '@/components/shell/SideMenu';
 import { COLORS } from '@/lib/theme';
 
@@ -65,7 +61,6 @@ export default function ProfilesScreen() {
   const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [selfName, setSelfName] = useState('');
@@ -313,7 +308,6 @@ export default function ProfilesScreen() {
   };
 
   const handleSwitchProfile = async (profile: WorkspaceProfile) => {
-    setSwitcherOpen(false);
     await switchProfile(profile);
     router.replace('/(tabs)');
   };
@@ -357,21 +351,18 @@ export default function ProfilesScreen() {
             </TouchableOpacity>
           </View>
           {hasProfile && (members.length > 0 || children.length > 0) && (
-            <TouchableOpacity style={styles.settingsBtn} onPress={() => setSwitcherOpen(true)}>
+            <TouchableOpacity
+              style={styles.settingsBtn}
+              onPress={() => router.push('/(tabs)/user-settings')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="User settings"
+            >
               <Settings size={16} color={COLORS.muted} />
-            </TouchableOpacity>
-          )}
-          {profiles.length > 1 && (
-            <TouchableOpacity style={styles.switcherBtn} onPress={() => setSwitcherOpen(true)}>
-              <Text style={styles.switcherBtnText} numberOfLines={1}>
-                {activeProfile?.display_name || 'Switch'}
-              </Text>
             </TouchableOpacity>
           )}
         </View>
       </View>
-      <ProfileSwitcher />
-      <AppNavigationToolbar />
       <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {pendingCount > 0 && (
@@ -544,29 +535,6 @@ export default function ProfilesScreen() {
         </View>
       )}
 
-      {/* Profile switcher modal */}
-      <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setSwitcherOpen(false)}>
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Profiles</Text>
-            {profiles.map((p) => (
-              <TouchableOpacity
-                key={p.id}
-                style={[styles.modalRow, activeProfileId === p.id && styles.modalRowActive]}
-                onPress={() => void handleSwitchProfile(p)}
-              >
-                <User size={16} color={COLORS.blue} />
-                <Text style={styles.modalRowText}>{p.display_name || selfName}</Text>
-                <Text style={styles.modalRowSub}>{p.profile_type}</Text>
-                {activeProfileId === p.id && <View style={styles.activeDotSmall} />}
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity style={styles.modalCancel} onPress={() => setSwitcherOpen(false)}>
-              <Text style={styles.modalCancelText}>Close</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -609,14 +577,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  switcherBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: COLORS.blue,
-    maxWidth: 120,
-  },
-  switcherBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.white },
   pendingBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -704,29 +664,6 @@ const styles = StyleSheet.create({
   invBtnAcceptText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.white },
   invBtnDecline: { backgroundColor: COLORS.input },
   invBtnDeclineText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.muted },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: COLORS.white,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 32,
-  },
-  modalTitle: { fontFamily: 'Nunito-Bold', fontSize: 18, color: COLORS.text, marginBottom: 12 },
-  modalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  modalRowActive: { backgroundColor: COLORS.blueSoft },
-  modalRowText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text, flex: 1 },
-  modalRowSub: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.lightMuted, textTransform: 'capitalize' },
-  activeDotSmall: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.blue },
-  modalCancel: { marginTop: 8, alignItems: 'center', paddingVertical: 12 },
-  modalCancelText: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.muted },
   emptyState: { alignItems: 'center', paddingVertical: 60, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text },
   emptyText: {
