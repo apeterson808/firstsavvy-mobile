@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -21,6 +21,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-worklets';
 import {
   Briefcase,
   CalendarDays,
@@ -584,27 +585,63 @@ export default function DashboardScreen() {
   const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
-  const swipeStartModeRef = useRef<DashboardMode>('netWorth');
+  const contentWidth = Math.min(Math.max(width - 44, 280), 720);
+  const chartWidth = Math.max(contentWidth - 40, 220);
+
+  const pageIndex = useSharedValue(0);
+  const dragX = useSharedValue(0);
+  const pageWidth = useSharedValue(chartWidth);
+
+  useEffect(() => {
+    pageWidth.value = chartWidth;
+  }, [chartWidth, pageWidth]);
+
+  useEffect(() => {
+    pageIndex.value = CHART_MODE_ORDER.indexOf(mode);
+  }, [mode, pageIndex]);
+
+  const commitSwipe = useCallback((next: number) => {
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    setMode(CHART_MODE_ORDER[next]);
+  }, []);
 
   const swipeGesture = useMemo(
     () =>
       Gesture.Pan()
         .runOnJS(true)
-        .activeOffsetX([-24, 24])
-        .failOffsetY([-12, 12])
-        .onBegin(() => {
-          swipeStartModeRef.current = mode;
+        .activeOffsetX([-16, 16])
+        .failOffsetY([-14, 14])
+        .onUpdate((event) => {
+          const current = pageIndex.value;
+          let dx = event.translationX;
+          if ((current === 0 && dx > 0) || (current === CHART_MODE_ORDER.length - 1 && dx < 0)) dx *= 0.28;
+          dragX.value = dx;
         })
         .onEnd((event) => {
-          if (Math.abs(event.translationX) < 40 || Math.abs(event.translationX) < Math.abs(event.translationY)) return;
-          const currentIndex = CHART_MODE_ORDER.indexOf(swipeStartModeRef.current);
-          const nextIndex = Math.min(Math.max(currentIndex + (event.translationX < 0 ? 1 : -1), 0), CHART_MODE_ORDER.length - 1);
-          if (nextIndex === currentIndex) return;
-          if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-          setMode(CHART_MODE_ORDER[nextIndex]);
+          const pageSpan = pageWidth.value;
+          const current = pageIndex.value;
+          let dx = event.translationX;
+          if ((current === 0 && dx > 0) || (current === CHART_MODE_ORDER.length - 1 && dx < 0)) dx = 0;
+          const next = Math.min(Math.max(current + (dx < 0 ? 1 : -1), 0), CHART_MODE_ORDER.length - 1);
+          const shouldCommit = next !== current && (Math.abs(dx) > pageSpan * 0.22 || Math.abs(event.velocityX) > 450);
+          if (!shouldCommit) {
+            dragX.value = withTiming(0, { duration: 180 });
+            return;
+          }
+          dragX.value = withTiming((current - next) * pageSpan, { duration: 200 }, (finished) => {
+            if (finished) {
+              pageIndex.value = next;
+              dragX.value = 0;
+              runOnJS(commitSwipe)(next);
+            }
+          });
         }),
-    [mode]
+    [commitSwipe, dragX, pageIndex, pageWidth]
   );
+
+  const swipeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -pageIndex.value * pageWidth.value + dragX.value }],
+  }));
   const [range, setRange] = useState<RangeKey>('YTD');
   const [queue, setQueue] = useState<Transaction[]>([]);
   const [postingId, setPostingId] = useState<string | null>(null);
@@ -631,8 +668,6 @@ export default function DashboardScreen() {
 
   const profileId = activeProfile?.id ?? profile?.id ?? null;
   const profileName = activeProfile?.display_name ?? profile?.display_name ?? '';
-  const contentWidth = Math.min(Math.max(width - 44, 280), 720);
-  const chartWidth = Math.max(contentWidth - 40, 220);
 
   useEffect(() => {
     void load();
@@ -1281,112 +1316,118 @@ export default function DashboardScreen() {
         <View style={styles.insightCard}>
           <ChartModeBanner mode={mode} onChange={setMode} />
           <GestureDetector gesture={swipeGesture}>
-            <View style={styles.chartSwipeArea}>
-          {mode === 'netWorth' && (
-            <TouchableOpacity
-              style={styles.insightBody}
-              disabled={netWorthHistory.length <= 1}
-              onPress={() => router.push('/(tabs)/networth')}
-              activeOpacity={0.9}
-            >
-              {netWorthHistory.length > 1 ? (
-                <NetWorthGraph
-                  data={{
-                    history: netWorthHistory,
-                    projection: projection?.projection ?? ([] as SeriesPoint[]),
-                    retirementDate: projection?.retirementDate ?? null,
-                    retirementAge: projection?.retirementAge ?? null,
-                    todayValue: netWorthToday,
-                  }}
-                  width={chartWidth}
-                  lineColor={CHART_GREEN}
-                  fillColor={CHART_GREEN_FILL}
-                  showProjection={projection !== null}
-                  ageFraction={ageFraction}
-                />
-              ) : (
-                <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>Add transactions to see your net worth trend.</Text></View>
-              )}
-              <View style={styles.insightSummaryRow}>
-                <Text style={styles.insightValue}>{netWorthToday < 0 ? '-' : ''}{money(netWorthToday)}</Text>
-                <Text style={styles.insightChange}>
-                  {monthChange === null
-                    ? 'No change yet'
-                    : `${monthChange >= 0 ? '+' : '-'}${Math.abs(monthChange).toFixed(1)}% from last month`}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          )}
+            <View style={styles.chartSwipeViewport}>
+              <Animated.View style={[styles.chartSwipeTrack, swipeStyle]}>
+                {CHART_MODE_ORDER.map((pageMode) => (
+                  <View key={pageMode} style={[styles.chartSwipePage, { width: chartWidth }]}>
+                    {pageMode === 'netWorth' && (
+                      <TouchableOpacity
+                        style={styles.insightBody}
+                        disabled={netWorthHistory.length <= 1}
+                        onPress={() => router.push('/(tabs)/networth')}
+                        activeOpacity={0.9}
+                      >
+                        {netWorthHistory.length > 1 ? (
+                          <NetWorthGraph
+                            data={{
+                              history: netWorthHistory,
+                              projection: projection?.projection ?? ([] as SeriesPoint[]),
+                              retirementDate: projection?.retirementDate ?? null,
+                              retirementAge: projection?.retirementAge ?? null,
+                              todayValue: netWorthToday,
+                            }}
+                            width={chartWidth}
+                            lineColor={CHART_GREEN}
+                            fillColor={CHART_GREEN_FILL}
+                            showProjection={projection !== null}
+                            ageFraction={ageFraction}
+                          />
+                        ) : (
+                          <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>Add transactions to see your net worth trend.</Text></View>
+                        )}
+                        <View style={styles.insightSummaryRow}>
+                          <Text style={styles.insightValue}>{netWorthToday < 0 ? '-' : ''}{money(netWorthToday)}</Text>
+                          <Text style={styles.insightChange}>
+                            {monthChange === null
+                              ? 'No change yet'
+                              : `${monthChange >= 0 ? '+' : '-'}${Math.abs(monthChange).toFixed(1)}% from last month`}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    )}
 
-          {mode === 'balance' && (
-            <TouchableOpacity
-              style={styles.insightBody}
-              disabled={cashHistory.length <= 1}
-              onPress={() => router.push('/(tabs)/banking?tab=accounts')}
-              activeOpacity={0.9}
-            >
-              {cashHistory.length > 1 ? (
-                <NetWorthGraph
-                  data={{
-                    history: cashHistory,
-                    projection: [],
-                    retirementDate: null,
-                    retirementAge: null,
-                    todayValue: cashToday,
-                  }}
-                  width={chartWidth}
-                  lineColor={CHART_BLUE}
-                  fillColor={CHART_BLUE_FILL}
-                  showProjection={false}
-                  ageFraction={ageFraction}
-                />
-              ) : (
-                <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No cash activity in this period yet.</Text></View>
-              )}
-              <View style={styles.insightSummaryRow}>
-                <Text style={styles.insightValue}>{money(cashToday)}</Text>
-                <Text style={styles.insightChange}>Total cash across your accounts</Text>
-              </View>
-            </TouchableOpacity>
-          )}
+                    {pageMode === 'balance' && (
+                      <TouchableOpacity
+                        style={styles.insightBody}
+                        disabled={cashHistory.length <= 1}
+                        onPress={() => router.push('/(tabs)/banking?tab=accounts')}
+                        activeOpacity={0.9}
+                      >
+                        {cashHistory.length > 1 ? (
+                          <NetWorthGraph
+                            data={{
+                              history: cashHistory,
+                              projection: [],
+                              retirementDate: null,
+                              retirementAge: null,
+                              todayValue: cashToday,
+                            }}
+                            width={chartWidth}
+                            lineColor={CHART_BLUE}
+                            fillColor={CHART_BLUE_FILL}
+                            showProjection={false}
+                            ageFraction={ageFraction}
+                          />
+                        ) : (
+                          <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No cash activity in this period yet.</Text></View>
+                        )}
+                        <View style={styles.insightSummaryRow}>
+                          <Text style={styles.insightValue}>{money(cashToday)}</Text>
+                          <Text style={styles.insightChange}>Total cash across your accounts</Text>
+                        </View>
+                      </TouchableOpacity>
+                    )}
 
-          {mode === 'spending' && (
-            <>
-              <View style={styles.insightSummaryRow}>
-                <Text style={styles.insightValue}>{money(spendingRangeTotal)}</Text>
-                <Text style={styles.insightChange}>spent</Text>
-                <TouchableOpacity onPress={() => router.push('/(tabs)/banking?tab=spending')}>
-                  <Text style={styles.detailsLink}>{width >= 500 ? 'View details →' : 'Details →'}</Text>
-                </TouchableOpacity>
-              </View>
-              {spendingRangeSeries.length > 1 ? (
-                <SpendingView
-                  values={spendingRangeSeries.map((point) => point.spending)}
-                  width={chartWidth}
-                  keys={spendingRangeSeries.map((point) => point.key)}
-                  labels={spendingRangeSeries.map((point) => point.label)}
-                  onOpen={() => router.push('/(tabs)/banking?tab=spending')}
-                />
-              ) : (
-                <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this period yet.</Text></View>
-              )}
-              {renderRangePills()}
-            </>
-          )}
+                    {pageMode === 'spending' && (
+                      <>
+                        <View style={styles.insightSummaryRow}>
+                          <Text style={styles.insightValue}>{money(spendingRangeTotal)}</Text>
+                          <Text style={styles.insightChange}>spent</Text>
+                          <TouchableOpacity onPress={() => router.push('/(tabs)/banking?tab=spending')}>
+                            <Text style={styles.detailsLink}>{width >= 500 ? 'View details →' : 'Details →'}</Text>
+                          </TouchableOpacity>
+                        </View>
+                        {spendingRangeSeries.length > 1 ? (
+                          <SpendingView
+                            values={spendingRangeSeries.map((point) => point.spending)}
+                            width={chartWidth}
+                            keys={spendingRangeSeries.map((point) => point.key)}
+                            labels={spendingRangeSeries.map((point) => point.label)}
+                            onOpen={() => router.push('/(tabs)/banking?tab=spending')}
+                          />
+                        ) : (
+                          <View style={styles.chartEmpty}><Text style={styles.chartEmptyText}>No spending in this period yet.</Text></View>
+                        )}
+                        {renderRangePills()}
+                      </>
+                    )}
 
-          {mode === 'income' && (
-            <>
-              <View style={styles.insightSummaryRow}>
-                <Text style={styles.insightValue}>{money(rangeIncome - rangeSpending)}</Text>
-              </View>
-              <View style={styles.legendRow}>
-                <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: CHART_GREEN }]} /><Text style={styles.legendText}>Income</Text></View>
-                <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#f59e0b' }]} /><Text style={styles.legendText}>Spending</Text></View>
-              </View>
-              <IncomeBars values={incomeBars} width={chartWidth} />
-              {renderRangePills()}
-            </>
-          )}
+                    {pageMode === 'income' && (
+                      <>
+                        <View style={styles.insightSummaryRow}>
+                          <Text style={styles.insightValue}>{money(rangeIncome - rangeSpending)}</Text>
+                        </View>
+                        <View style={styles.legendRow}>
+                          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: CHART_GREEN }]} /><Text style={styles.legendText}>Income</Text></View>
+                          <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#f59e0b' }]} /><Text style={styles.legendText}>Spending</Text></View>
+                        </View>
+                        <IncomeBars values={incomeBars} width={chartWidth} />
+                        {renderRangePills()}
+                      </>
+                    )}
+                  </View>
+                ))}
+              </Animated.View>
             </View>
           </GestureDetector>
         </View>
@@ -1826,7 +1867,9 @@ const styles = StyleSheet.create({
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, borderRadius: 30, backgroundColor: COLORS.panel, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
   insightBody: { marginTop: 6 },
-  chartSwipeArea: {},
+  chartSwipeViewport: { overflow: 'hidden', marginTop: 6 },
+  chartSwipeTrack: { flexDirection: 'row' },
+  chartSwipePage: { flexShrink: 0 },
   insightSummaryRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 5, paddingHorizontal: 2 },
   insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },
   insightChange: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
