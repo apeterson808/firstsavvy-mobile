@@ -8,10 +8,21 @@ import { COLORS } from '@/lib/theme';
 
 const WEB_APP_URL = 'https://first-savvy.vercel.app';
 
+const PLACEHOLDER_PATHS: Record<string, string> = {
+  'Credit Score': '/CreditScore',
+  Investments: '/Investments',
+  'Planning & Saving': '/Goals',
+  'Estate Planning': '/EstatePlanning',
+  Integrations: '/Integrations',
+  'Password Vault': '/PasswordVault',
+  Affiliate: '/Affiliate',
+};
+
 export function PlaceholderPage({ title, icon }: { title: string; icon: React.ReactNode }) {
   const { activeProfile } = useProfile();
   const { profile } = useAuth();
   const displayName = activeProfile?.display_name ?? profile?.display_name ?? 'Your Profile';
+  const webPath = PLACEHOLDER_PATHS[title] ?? '';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -21,10 +32,10 @@ export function PlaceholderPage({ title, icon }: { title: string; icon: React.Re
           <View style={styles.iconWrap}>{icon}</View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.text}>
-            This section is being built for mobile. In the meantime, you can use it in the Savvy web app.
+            This section is coming to mobile. Use it in the Savvy web app for now — everything you do there will show up on mobile automatically.
           </Text>
-          <TouchableOpacity style={styles.button} onPress={() => void Linking.openURL(WEB_APP_URL)} activeOpacity={0.8}>
-            <Text style={styles.buttonText}>Open Web App</Text>
+          <TouchableOpacity style={styles.button} onPress={() => void Linking.openURL(WEB_APP_URL + webPath)} activeOpacity={0.8}>
+            <Text style={styles.buttonText}>Open in Web App</Text>
             <ExternalLink size={15} color={COLORS.white} />
           </TouchableOpacity>
         </View>
