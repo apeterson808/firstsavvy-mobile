@@ -6,7 +6,7 @@ import { useProfile, type OpenProfile } from '@/context/ProfileContext';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import { COLORS } from '@/lib/theme';
 
-const TAB_BAND = COLORS.background;
+const TAB_BAND = COLORS.white;
 const TAB_INACTIVE = '#c9d6e2';
 const TAB_LINE = '#b8c7d5';
 
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: TAB_INACTIVE,
   },
   tabActive: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.panel,
     borderTopWidth: 1.5,
     borderLeftWidth: 1.5,
     borderRightWidth: 1.5,
