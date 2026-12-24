@@ -585,25 +585,37 @@ export default function DashboardScreen() {
   const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
+  const [chartViewportWidth, setChartViewportWidth] = useState(0);
   const contentWidth = Math.min(Math.max(width - 44, 280), 720);
   const chartWidth = Math.max(contentWidth - 40, 220);
+  const visibleChartWidth = chartViewportWidth || chartWidth;
 
   const pageIndex = useSharedValue(0);
   const dragX = useSharedValue(0);
-  const pageWidth = useSharedValue(chartWidth);
+  const pageWidth = useSharedValue(visibleChartWidth);
 
   useEffect(() => {
-    pageWidth.value = chartWidth;
-  }, [chartWidth, pageWidth]);
-
-  useEffect(() => {
-    pageIndex.value = CHART_MODE_ORDER.indexOf(mode);
-  }, [mode, pageIndex]);
+    pageWidth.value = visibleChartWidth;
+  }, [pageWidth, visibleChartWidth]);
 
   const commitSwipe = useCallback((next: number) => {
     if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     setMode(CHART_MODE_ORDER[next]);
   }, []);
+
+  const animateToMode = useCallback((nextMode: DashboardMode) => {
+    const currentIndex = CHART_MODE_ORDER.indexOf(mode);
+    const nextIndex = CHART_MODE_ORDER.indexOf(nextMode);
+    if (currentIndex === nextIndex) return;
+
+    dragX.value = withTiming((currentIndex - nextIndex) * pageWidth.value, { duration: 260 + Math.abs(nextIndex - currentIndex) * 50 }, (finished) => {
+      if (finished) {
+        pageIndex.value = nextIndex;
+        dragX.value = 0;
+        runOnJS(commitSwipe)(nextIndex);
+      }
+    });
+  }, [commitSwipe, dragX, mode, pageIndex, pageWidth]);
 
   const swipeGesture = useMemo(
     () =>
@@ -1314,12 +1326,18 @@ export default function DashboardScreen() {
         </View>
 
         <View style={styles.insightCard}>
-          <ChartModeBanner mode={mode} onChange={setMode} />
+          <ChartModeBanner mode={mode} onChange={animateToMode} />
           <GestureDetector gesture={swipeGesture}>
-            <View style={styles.chartSwipeViewport}>
+            <View
+              style={styles.chartSwipeViewport}
+              onLayout={(event) => {
+                const measuredWidth = event.nativeEvent.layout.width;
+                if (measuredWidth > 0 && measuredWidth !== chartViewportWidth) setChartViewportWidth(measuredWidth);
+              }}
+            >
               <Animated.View style={[styles.chartSwipeTrack, swipeStyle]}>
                 {CHART_MODE_ORDER.map((pageMode) => (
-                  <View key={pageMode} style={[styles.chartSwipePage, { width: chartWidth }]}>
+                  <View key={pageMode} style={[styles.chartSwipePage, { width: visibleChartWidth }]}>
                     {pageMode === 'netWorth' && (
                       <TouchableOpacity
                         style={styles.insightBody}
@@ -1336,7 +1354,7 @@ export default function DashboardScreen() {
                               retirementAge: projection?.retirementAge ?? null,
                               todayValue: netWorthToday,
                             }}
-                            width={chartWidth}
+                            width={visibleChartWidth}
                             lineColor={CHART_GREEN}
                             fillColor={CHART_GREEN_FILL}
                             showProjection={projection !== null}
@@ -1372,7 +1390,7 @@ export default function DashboardScreen() {
                               retirementAge: null,
                               todayValue: cashToday,
                             }}
-                            width={chartWidth}
+                            width={visibleChartWidth}
                             lineColor={CHART_BLUE}
                             fillColor={CHART_BLUE_FILL}
                             showProjection={false}
@@ -1400,7 +1418,7 @@ export default function DashboardScreen() {
                         {spendingRangeSeries.length > 1 ? (
                           <SpendingView
                             values={spendingRangeSeries.map((point) => point.spending)}
-                            width={chartWidth}
+                            width={visibleChartWidth}
                             keys={spendingRangeSeries.map((point) => point.key)}
                             labels={spendingRangeSeries.map((point) => point.label)}
                             onOpen={() => router.push('/(tabs)/banking?tab=spending')}
@@ -1421,7 +1439,7 @@ export default function DashboardScreen() {
                           <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: CHART_GREEN }]} /><Text style={styles.legendText}>Income</Text></View>
                           <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#f59e0b' }]} /><Text style={styles.legendText}>Spending</Text></View>
                         </View>
-                        <IncomeBars values={incomeBars} width={chartWidth} />
+                        <IncomeBars values={incomeBars} width={visibleChartWidth} />
                         {renderRangePills()}
                       </>
                     )}
@@ -1867,7 +1885,7 @@ const styles = StyleSheet.create({
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, borderRadius: 30, backgroundColor: COLORS.panel, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
   insightBody: { marginTop: 6 },
-  chartSwipeViewport: { overflow: 'hidden', marginTop: 6 },
+  chartSwipeViewport: { width: '100%', overflow: 'hidden', marginTop: 6 },
   chartSwipeTrack: { flexDirection: 'row' },
   chartSwipePage: { flexShrink: 0 },
   insightSummaryRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 5, paddingHorizontal: 2 },
