@@ -533,7 +533,7 @@ export function SpendingPanel() {
                   const circumference = 2 * Math.PI * 37;
                   const length = (category.amount / Math.max(totalSpent, 1)) * circumference;
                   const offset = -categorySummaries.slice(0, index).reduce((sum, item) => sum + (item.amount / Math.max(totalSpent, 1)) * circumference, 0);
-                  return <Circle key={category.id} cx="50" cy="50" r="37" stroke={category.color} strokeWidth="16" fill="none" strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={offset} rotation="-90" origin="50, 50" />;
+                  return <Circle key={category.id} cx="50" cy="50" r="37" stroke={category.color} strokeWidth="16" fill="none" strokeDasharray={`${length} ${circumference - length}`} strokeDashoffset={offset} transform="rotate(-90 50 50)" />;
                 })}
               </Svg>
               <View style={styles.donutCenter}><Text style={styles.donutTotal}>{currency(totalSpent)}</Text><Text style={styles.donutLabel}>Spent</Text></View>
