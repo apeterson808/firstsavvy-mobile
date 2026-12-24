@@ -71,13 +71,16 @@ function ShortcutTabBar({
         accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
         activeOpacity={0.75}
       >
-        {routeName === 'profiles' ? (
-          <View style={[styles.profileIcon, isFocused && styles.profileIconActive]}>
-            <Text style={styles.profileIconText}>{initials}</Text>
-          </View>
-        ) : (
-          <View style={styles.iconWrap}>{icon}</View>
-        )}
+        <View style={styles.tabIconStack}>
+          {routeName === 'profiles' ? (
+            <View style={[styles.profileIcon, isFocused && styles.profileIconActive]}>
+              <Text style={styles.profileIconText}>{initials}</Text>
+            </View>
+          ) : (
+            <View style={styles.iconWrap}>{icon}</View>
+          )}
+          <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>{label}</Text>
+        </View>
       </TouchableOpacity>
     );
   }
@@ -94,7 +97,10 @@ function ShortcutTabBar({
         accessibilityLabel={label}
         activeOpacity={0.75}
       >
-        <View style={styles.iconWrap}>{icon}</View>
+        <View style={styles.tabIconStack}>
+          <View style={styles.iconWrap}>{icon}</View>
+          <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>{label}</Text>
+        </View>
       </TouchableOpacity>
     );
   }
@@ -221,10 +227,22 @@ const styles = StyleSheet.create({
   tabItemActive: {
     backgroundColor: '#d7e9fb',
   },
-  iconWrap: {
-    height: 28,
+  tabIconStack: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconWrap: {
+    height: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabLabel: {
+    marginTop: 1,
+    maxWidth: 62,
+    fontFamily: 'Inter-Medium',
+    fontSize: 8,
+    lineHeight: 10,
+    textAlign: 'center',
   },
   profileIcon: {
     width: 30,
