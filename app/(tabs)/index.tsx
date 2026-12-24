@@ -20,6 +20,7 @@ import Svg, { Circle, Line, Polygon, Polyline, Rect, Text as SvgText } from 'rea
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   Briefcase,
   CalendarDays,
@@ -194,6 +195,8 @@ const SPENDING_STYLE_MULTIPLIER: Record<string, number> = {
   moderate: 1.0,
   spendy: 1.5,
 };
+
+const CHART_MODE_ORDER: DashboardMode[] = ['netWorth', 'spending', 'income', 'balance'];
 
 const CHART_MODE_OPTIONS: { key: DashboardMode; label: string }[] = [
   { key: 'netWorth', label: 'Net Worth' },
@@ -581,6 +584,27 @@ export default function DashboardScreen() {
   const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
+  const swipeStartModeRef = useRef<DashboardMode>('netWorth');
+
+  const swipeGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .activeOffsetX([-24, 24])
+        .failOffsetY([-12, 12])
+        .onBegin(() => {
+          swipeStartModeRef.current = mode;
+        })
+        .onEnd((event) => {
+          if (Math.abs(event.translationX) < 40 || Math.abs(event.translationX) < Math.abs(event.translationY)) return;
+          const currentIndex = CHART_MODE_ORDER.indexOf(swipeStartModeRef.current);
+          const nextIndex = Math.min(Math.max(currentIndex + (event.translationX < 0 ? 1 : -1), 0), CHART_MODE_ORDER.length - 1);
+          if (nextIndex === currentIndex) return;
+          if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+          setMode(CHART_MODE_ORDER[nextIndex]);
+        }),
+    [mode]
+  );
   const [range, setRange] = useState<RangeKey>('YTD');
   const [queue, setQueue] = useState<Transaction[]>([]);
   const [postingId, setPostingId] = useState<string | null>(null);
@@ -1256,6 +1280,8 @@ export default function DashboardScreen() {
 
         <View style={styles.insightCard}>
           <ChartModeBanner mode={mode} onChange={setMode} />
+          <GestureDetector gesture={swipeGesture}>
+            <View style={styles.chartSwipeArea}>
           {mode === 'netWorth' && (
             <TouchableOpacity
               style={styles.insightBody}
@@ -1361,6 +1387,8 @@ export default function DashboardScreen() {
               {renderRangePills()}
             </>
           )}
+            </View>
+          </GestureDetector>
         </View>
 
         <View style={styles.queueSection}>
@@ -1798,6 +1826,7 @@ const styles = StyleSheet.create({
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
   insightCard: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, borderRadius: 30, backgroundColor: COLORS.panel, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 2, overflow: 'hidden' },
   insightBody: { marginTop: 6 },
+  chartSwipeArea: {},
   insightSummaryRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 5, paddingHorizontal: 2 },
   insightValue: { fontFamily: 'Nunito-ExtraBold', fontSize: 23, lineHeight: 28, color: COLORS.text },
   insightChange: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.text },
