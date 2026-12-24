@@ -112,7 +112,6 @@ const RING_MEAL = '#f59e0b';
 const RING_EVENT = '#fb7185';
 const RING_TASK = '#8b5cf6';
 const RING_SELECTED = COLORS.blue;
-const RING_TRACK = '#e3eaf1';
 
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -331,8 +330,10 @@ export default function CalendarScreen() {
     const { start } = monthRange;
     const startDate = new Date(`${start}T00:00:00`);
     const todayKey = dateKey(todayStart());
+    const endDate = new Date(`${monthRange.end}T00:00:00`);
+    const cellCount = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
     const cells: DayCell[] = [];
-    for (let index = 0; index < 42; index += 1) {
+    for (let index = 0; index < cellCount; index += 1) {
       const date = new Date(startDate);
       date.setDate(startDate.getDate() + index);
       const key = dateKey(date);
@@ -466,18 +467,13 @@ export default function CalendarScreen() {
             ))}
           </View>
 
-          <View style={styles.legend}>
-            <View style={styles.legendItem}><View style={[styles.ringSample, { borderColor: RING_MEAL }]} /><Text style={styles.legendText}>Meals</Text></View>
-            <View style={styles.legendItem}><View style={[styles.ringSample, { borderColor: RING_EVENT }]} /><Text style={styles.legendText}>Events</Text></View>
-            <View style={styles.legendItem}><View style={[styles.ringSample, { borderColor: RING_TASK }]} /><Text style={styles.legendText}>Tasks</Text></View>
-          </View>
         </View>
 
         <View style={[styles.card, styles.contentPanel]}>
           <View style={styles.contentTitleRow}>
             <Text style={styles.contentTitle}>Calendar</Text>
             <TouchableOpacity onPress={() => setMealSheet({ open: true, meal: null })}>
-              <Text style={styles.viewAllText}>Plan a meal →</Text>
+              <Text style={styles.viewAllText}>View all →</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.dayStrip}>
@@ -1264,17 +1260,18 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#e8edf3' },
   gradient: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 44, gap: 12 },
+  content: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 44, gap: 0 },
   errorCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.errorSoft,
-    borderWidth: 1, borderColor: '#f3c6c8', borderRadius: 14, padding: 12,
+    borderWidth: 1, borderColor: '#f3c6c8', borderRadius: 14, padding: 12, marginHorizontal: 12, marginTop: 10,
   },
   errorText: { flex: 1, fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 19, color: COLORS.red },
   card: {
     backgroundColor: COLORS.white, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', padding: 15,
   },
   calendarCard: {
-    paddingTop: 18, paddingBottom: 18, borderBottomLeftRadius: 34, borderBottomRightRadius: 34,
+    paddingHorizontal: 24, paddingTop: 18, paddingBottom: 18, marginBottom: 18,
+    borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 38, borderBottomRightRadius: 38,
     shadowColor: '#7d8c9d', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
@@ -1299,8 +1296,8 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ringSample: { width: 14, height: 14, borderRadius: 8, borderWidth: 2.5 },
   legendText: { fontFamily: 'Inter-Regular', fontSize: 10, color: COLORS.muted },
-  contentPanel: { backgroundColor: 'rgba(207,226,238,0.84)', borderWidth: 0, borderRadius: 31, padding: 12, paddingTop: 18 },
-  contentTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9, marginBottom: 11 },
+  contentPanel: { backgroundColor: 'rgba(207,226,238,0.84)', borderWidth: 0, borderRadius: 36, paddingHorizontal: 25, paddingTop: 22, paddingBottom: 20 },
+  contentTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginBottom: 11 },
   contentTitle: { fontFamily: 'Nunito-Bold', fontSize: 18, color: COLORS.text },
   viewAllText: { fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.text },
   dayStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 6 },
