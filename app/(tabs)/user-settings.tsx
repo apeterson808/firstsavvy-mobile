@@ -29,7 +29,7 @@ export default function UserSettingsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 48 },
+  content: { paddingHorizontal: 20, paddingTop: 72, paddingBottom: 48 },
   title: { fontFamily: 'Nunito-ExtraBold', fontSize: 26, color: COLORS.text },
   subtitle: { marginTop: 6, fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 19, color: COLORS.muted },
   card: { marginTop: 24, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white },

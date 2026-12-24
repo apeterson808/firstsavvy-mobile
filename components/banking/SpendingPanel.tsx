@@ -617,7 +617,7 @@ export function SpendingPanel() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 44, gap: 14 },
+  content: { paddingHorizontal: 16, paddingTop: 72, paddingBottom: 44, gap: 14 },
   loading: { flex: 1, backgroundColor: COLORS.background },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   eyebrow: { fontFamily: 'Inter-SemiBold', fontSize: 10, letterSpacing: 1.2, color: COLORS.lightMuted },

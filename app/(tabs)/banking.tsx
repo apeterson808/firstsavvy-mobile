@@ -39,5 +39,5 @@ export default function BankingScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  body: { flex: 1 },
+  body: { flex: 1, backgroundColor: COLORS.background },
 });

@@ -137,7 +137,7 @@ export function TransactionsPanel() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: 20, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: 72, paddingBottom: 40 },
   loading: { flex: 1 },
   summaryRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   summaryCard: {

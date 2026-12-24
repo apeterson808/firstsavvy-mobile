@@ -416,7 +416,7 @@ export default function CalendarScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <LinearGradient
-        colors={['#dce8f5', '#eef1f6', '#e4eaf2']}
+        colors={[COLORS.background, COLORS.background, COLORS.background]}
         start={{ x: 0.8, y: 0 }}
         end={{ x: 0.2, y: 1 }}
         style={styles.gradient}
@@ -1262,7 +1262,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   gradient: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 44, gap: 0 },
+  content: { paddingHorizontal: 0, paddingTop: 72, paddingBottom: 44, gap: 0 },
   errorCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.errorSoft,
     borderWidth: 1, borderColor: '#f3c6c8', borderRadius: 14, padding: 12, marginHorizontal: 12, marginTop: 10,

@@ -467,10 +467,11 @@ const styles = StyleSheet.create({
   },
   page: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
   },
   content: {
     padding: 16,
+    paddingTop: 72,
     paddingBottom: 40,
   },
   center: {
