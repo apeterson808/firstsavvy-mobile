@@ -12,9 +12,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertCircle,
   CalendarPlus,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -184,11 +186,12 @@ interface DayCell {
 }
 
 function DayRings({ colors, selected, muted, number }: { colors: string[]; selected: boolean; muted: boolean; number: number }) {
-  const ringColors = colors.length > 0 ? colors.slice(0, 3) : [selected ? RING_SELECTED : RING_TRACK];
+  const ringColors = colors.length > 0 ? colors.slice(0, 3) : selected ? [RING_SELECTED] : [];
   return (
     <View style={styles.ringWrap}>
+      <View style={[styles.dayCircle, muted && styles.dayCircleMuted]} />
       {ringColors.map((color, index) => {
-        const radius = 15 - index * 3.5;
+        const radius = 20 - index * 3.5;
         return (
           <View
             key={index}
@@ -380,6 +383,7 @@ export default function CalendarScreen() {
     setSelectedDate((current) => {
       const next = new Date(current);
       next.setDate(current.getDate() + delta);
+      setCurrentMonth(new Date(next.getFullYear(), next.getMonth(), 1));
       return next;
     });
   }
@@ -410,6 +414,12 @@ export default function CalendarScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <LinearGradient
+        colors={['#dce8f5', '#eef1f6', '#e4eaf2']}
+        start={{ x: 0.8, y: 0 }}
+        end={{ x: 0.2, y: 1 }}
+        style={styles.gradient}
+      >
       <HouseholdHeader displayName={displayName} />
       <ScrollView
         style={styles.scroll}
@@ -423,12 +433,15 @@ export default function CalendarScreen() {
           </View>
         )}
 
-        <View style={styles.card}>
+        <View style={[styles.card, styles.calendarCard]}>
           <View style={styles.monthRow}>
             <TouchableOpacity style={styles.monthArrow} onPress={() => changeMonth(-1)} accessibilityLabel="Previous month">
               <ChevronLeft size={18} color={COLORS.blueDark} />
             </TouchableOpacity>
-            <Text style={styles.monthLabel}>{monthLabel}</Text>
+            <View style={styles.monthTitleWrap}>
+              <Text style={styles.monthLabel}>{monthLabel}</Text>
+              <ChevronDown size={16} color={COLORS.text} />
+            </View>
             <TouchableOpacity style={styles.monthArrow} onPress={() => changeMonth(1)} accessibilityLabel="Next month">
               <ChevronRight size={18} color={COLORS.blueDark} />
             </TouchableOpacity>
@@ -460,23 +473,30 @@ export default function CalendarScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, styles.contentPanel]}>
+          <View style={styles.contentTitleRow}>
+            <Text style={styles.contentTitle}>Calendar</Text>
+            <TouchableOpacity onPress={() => setMealSheet({ open: true, meal: null })}>
+              <Text style={styles.viewAllText}>Plan a meal →</Text>
+            </TouchableOpacity>
+          </View>
           <View style={styles.dayStrip}>
             <TouchableOpacity style={styles.monthArrow} onPress={() => changeSelectedDay(-1)} accessibilityLabel="Previous day">
               <ChevronLeft size={18} color={COLORS.blueDark} />
             </TouchableOpacity>
-            <Text style={styles.dayStripLabel}>
-              {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-            </Text>
-            <TouchableOpacity
-              style={styles.todayPill}
-              onPress={() => {
-                setSelectedDate(todayStart());
-                setCurrentMonth(new Date(todayStart().getFullYear(), todayStart().getMonth(), 1));
-              }}
-            >
-              <Text style={styles.todayPillText}>Today</Text>
-            </TouchableOpacity>
+            <View style={styles.dayStripCenter}>
+              <TouchableOpacity
+                onPress={() => {
+                  setSelectedDate(todayStart());
+                  setCurrentMonth(new Date(todayStart().getFullYear(), todayStart().getMonth(), 1));
+                }}
+              >
+                <Text style={styles.todayLabel}>TODAY</Text>
+              </TouchableOpacity>
+              <Text style={styles.dayStripLabel}>
+                {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              </Text>
+            </View>
             <TouchableOpacity style={styles.monthArrow} onPress={() => changeSelectedDay(1)} accessibilityLabel="Next day">
               <ChevronRight size={18} color={COLORS.blueDark} />
             </TouchableOpacity>
@@ -522,6 +542,16 @@ export default function CalendarScreen() {
             </View>
           )}
 
+          <View style={styles.inlineActionRow}>
+            <TouchableOpacity
+              style={[styles.actionButton, styles.actionCoral]}
+              onPress={() => setEventSheet({ open: true, event: null, trip: null, tripPreset: false })}
+            >
+              <CalendarPlus size={17} color="#ffffff" />
+              <Text style={styles.actionButtonText}>Create an event</Text>
+            </TouchableOpacity>
+          </View>
+
           {selectedEvents.length > 0 && (
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
@@ -565,6 +595,16 @@ export default function CalendarScreen() {
               })}
             </View>
           )}
+
+          <View style={styles.inlineActionRow}>
+            <TouchableOpacity
+              style={[styles.actionButton, styles.actionAmber]}
+              onPress={() => setEventSheet({ open: true, event: null, trip: null, tripPreset: true })}
+            >
+              <Plane size={17} color="#ffffff" />
+              <Text style={styles.actionButtonText}>Trips</Text>
+            </TouchableOpacity>
+          </View>
 
           {selectedTrips.length > 0 && (
             <View style={styles.section}>
@@ -637,23 +677,8 @@ export default function CalendarScreen() {
           )}
         </View>
 
-        <View style={styles.actionRow}>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.actionCoral]}
-            onPress={() => setEventSheet({ open: true, event: null, trip: null, tripPreset: false })}
-          >
-            <CalendarPlus size={17} color="#ffffff" />
-            <Text style={styles.actionButtonText}>Create an event</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.actionAmber]}
-            onPress={() => setEventSheet({ open: true, event: null, trip: null, tripPreset: true })}
-          >
-            <Plane size={17} color="#ffffff" />
-            <Text style={styles.actionButtonText}>Trips</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
+      </LinearGradient>
 
       <EventTripSheet
         visible={eventSheet.open}
@@ -1236,62 +1261,78 @@ function MealSheet({ visible, onClose, meal, defaultDate, profileId, onSaved }: 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
+  safe: { flex: 1, backgroundColor: '#e8edf3' },
+  gradient: { flex: 1 },
   scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 44, gap: 14 },
+  content: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 44, gap: 12 },
   errorCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.errorSoft,
     borderWidth: 1, borderColor: '#f3c6c8', borderRadius: 14, padding: 12,
   },
   errorText: { flex: 1, fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 19, color: COLORS.red },
   card: {
-    backgroundColor: COLORS.white, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, padding: 15,
+    backgroundColor: COLORS.white, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', padding: 15,
   },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  calendarCard: {
+    paddingTop: 18, paddingBottom: 18, borderBottomLeftRadius: 34, borderBottomRightRadius: 34,
+    shadowColor: '#7d8c9d', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3,
+  },
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   monthArrow: {
-    width: 34, height: 34, borderRadius: 10, backgroundColor: COLORS.blueSoft,
+    width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.72)',
     alignItems: 'center', justifyContent: 'center',
   },
+  monthTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   monthLabel: { fontFamily: 'Nunito-Bold', fontSize: 17, color: COLORS.text },
-  dowRow: { flexDirection: 'row', marginBottom: 6 },
-  dowText: { flex: 1, textAlign: 'center', fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.lightMuted },
+  dowRow: { flexDirection: 'row', marginBottom: 5 },
+  dowText: { flex: 1, textAlign: 'center', fontFamily: 'Inter-SemiBold', fontSize: 10, color: COLORS.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  dayCell: { width: `${100 / 7}%` as string, aspectRatio: 0.95, alignItems: 'center', justifyContent: 'center' },
-  dayCellMuted: { opacity: 0.45 },
-  ringWrap: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', borderWidth: 2, backgroundColor: 'transparent' },
-  dayNumber: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.text },
+  dayCell: { width: `${100 / 7}%` as string, aspectRatio: 0.94, alignItems: 'center', justifyContent: 'center' },
+  dayCellMuted: { opacity: 0.48 },
+  ringWrap: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
+  dayCircle: { position: 'absolute', width: 37, height: 37, borderRadius: 19, backgroundColor: COLORS.white },
+  dayCircleMuted: { backgroundColor: '#f7f9fb' },
+  ring: { position: 'absolute', borderWidth: 2.2, backgroundColor: 'transparent' },
+  dayNumber: { fontFamily: 'Inter-Medium', fontSize: 12, color: COLORS.text, zIndex: 1 },
   dayNumberMuted: { color: COLORS.lightMuted },
-  legend: { flexDirection: 'row', gap: 16, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
+  legend: { flexDirection: 'row', gap: 16, marginTop: 11, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#edf1f5' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ringSample: { width: 14, height: 14, borderRadius: 8, borderWidth: 2.5 },
-  legendText: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted },
-  dayStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8 },
-  dayStripLabel: { flex: 1, textAlign: 'center', fontFamily: 'Nunito-Bold', fontSize: 15, color: COLORS.text },
+  legendText: { fontFamily: 'Inter-Regular', fontSize: 10, color: COLORS.muted },
+  contentPanel: { backgroundColor: 'rgba(207,226,238,0.84)', borderWidth: 0, borderRadius: 31, padding: 12, paddingTop: 18 },
+  contentTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9, marginBottom: 11 },
+  contentTitle: { fontFamily: 'Nunito-Bold', fontSize: 18, color: COLORS.text },
+  viewAllText: { fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.text },
+  dayStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 6 },
+  dayStripCenter: { flex: 1, alignItems: 'center' },
+  todayLabel: { fontFamily: 'Inter-SemiBold', fontSize: 10, letterSpacing: 0.7, color: '#a2cfe5', textAlign: 'center' },
+  dayStripLabel: { textAlign: 'center', fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted, marginTop: 1 },
   todayPill: { backgroundColor: COLORS.blueSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   todayPillText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.blueDark },
-  section: { marginTop: 4, marginBottom: 8 },
+  section: { marginTop: 2, marginBottom: 8 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  sectionLabel: { fontFamily: 'Inter-SemiBold', fontSize: 10, letterSpacing: 1, color: COLORS.lightMuted },
-  addSmall: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 999, backgroundColor: COLORS.blueSoft },
+  sectionLabel: { display: 'none', fontFamily: 'Inter-SemiBold', fontSize: 10, letterSpacing: 1, color: COLORS.lightMuted },
+  addSmall: { display: 'none', flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 999, backgroundColor: COLORS.blueSoft },
   addSmallText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
   itemCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.panel,
-    borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, padding: 10, marginBottom: 6,
+    flexDirection: 'row', alignItems: 'center', minHeight: 64, backgroundColor: 'rgba(218,235,244,0.92)',
+    borderRadius: 14, borderWidth: 0, paddingHorizontal: 11, paddingVertical: 9, marginBottom: 8,
+    shadowColor: '#91a9b8', shadowOpacity: 0.12, shadowRadius: 9, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
-  mealIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: '#fdf1dc', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  eventIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  mealIcon: { display: 'none', width: 30, height: 30, borderRadius: 9, backgroundColor: '#fdf1dc', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  eventIcon: { display: 'none', width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   eventDot: { width: 12, height: 12, borderRadius: 6 },
-  itemBody: { flex: 1, minWidth: 0 },
-  itemName: { fontFamily: 'Inter-Medium', fontSize: 14, color: COLORS.text },
-  itemMeta: { fontFamily: 'Inter-Regular', fontSize: 11, color: COLORS.muted, marginTop: 1 },
-  iconButton: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  itemBody: { flex: 1, minWidth: 0, paddingLeft: 0 },
+  itemName: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: COLORS.text },
+  itemMeta: { fontFamily: 'Inter-Regular', fontSize: 11, color: '#718292', marginTop: 2 },
+  iconButton: { width: 31, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   emptyDay: { alignItems: 'center', paddingVertical: 18 },
   emptyDayText: { fontFamily: 'Inter-Regular', fontSize: 13, color: COLORS.muted },
-  actionRow: { flexDirection: 'row', gap: 10 },
+  inlineActionRow: { marginVertical: 4 },
+  actionRow: { flexDirection: 'column', gap: 10 },
   actionButton: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    borderRadius: 14, paddingVertical: 13,
+    width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    borderRadius: 14, paddingVertical: 10,
   },
   actionCoral: { backgroundColor: '#f97066' },
   actionAmber: { backgroundColor: '#f59e0b' },
