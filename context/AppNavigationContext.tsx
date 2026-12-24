@@ -7,6 +7,8 @@ interface AppNavigationContextValue {
   canGoBack: boolean;
   canGoForward: boolean;
   refreshVersion: number;
+  bottomNavVisible: boolean;
+  reportScroll: (offsetY: number) => void;
   goBack: () => void;
   goForward: () => void;
   refresh: () => void;
@@ -16,6 +18,8 @@ const AppNavigationContext = createContext<AppNavigationContextValue>({
   canGoBack: false,
   canGoForward: false,
   refreshVersion: 0,
+  bottomNavVisible: true,
+  reportScroll: () => {},
   goBack: () => {},
   goForward: () => {},
   refresh: () => {},
@@ -34,6 +38,8 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
   const sessionRef = useRef<string | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [bottomNavVisible, setBottomNavVisible] = useState(true);
+  const lastScrollOffsetRef = useRef(0);
 
   useEffect(() => {
     const sessionId = session?.user.id ?? null;
@@ -44,6 +50,11 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
     pendingIndexRef.current = null;
     setHistoryVersion((value) => value + 1);
   }, [session?.user.id]);
+
+  useEffect(() => {
+    lastScrollOffsetRef.current = 0;
+    setBottomNavVisible(true);
+  }, [pathname]);
 
   useEffect(() => {
     if (!session || !isHouseholdPath(pathname)) return;
@@ -85,16 +96,29 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
     setRefreshVersion((value) => value + 1);
   }, []);
 
+  const reportScroll = useCallback((offsetY: number): void => {
+    const previousOffset = lastScrollOffsetRef.current;
+    lastScrollOffsetRef.current = Math.max(offsetY, 0);
+    if (offsetY <= 4) {
+      setBottomNavVisible(true);
+      return;
+    }
+    if (offsetY - previousOffset > 4) setBottomNavVisible(false);
+    if (previousOffset - offsetY > 4) setBottomNavVisible(true);
+  }, []);
+
   const value = useMemo(
     () => ({
       canGoBack: indexRef.current > 0,
       canGoForward: indexRef.current >= 0 && indexRef.current < historyRef.current.length - 1,
       refreshVersion,
+      bottomNavVisible,
+      reportScroll,
       goBack,
       goForward,
       refresh,
     }),
-    [goBack, goForward, historyVersion, refresh, refreshVersion]
+    [bottomNavVisible, goBack, goForward, historyVersion, refresh, refreshVersion, reportScroll]
   );
 
   return <AppNavigationContext.Provider value={value}>{children}</AppNavigationContext.Provider>;

@@ -112,7 +112,7 @@ function assetAmount(classOrNull: string | null, balance: number | string | null
 export default function NetWorthScreen() {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const profileId = activeProfile?.id ?? null;
   const displayName = activeProfile?.display_name ?? 'Your Profile';
 
@@ -413,7 +413,12 @@ export default function NetWorthScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <HouseholdHeader displayName={displayName} />
-      <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <ScrollView
+          style={styles.page}
+          contentContainerStyle={styles.content}
+          onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={16}
+        >
         {timeline ? (
           <View style={styles.chartCard}>
             <NetWorthTimelineChart

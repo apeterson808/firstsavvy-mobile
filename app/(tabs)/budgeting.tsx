@@ -58,7 +58,7 @@ function barColor(ratio: number, isIncome: boolean): string {
 export default function BudgetScreen() {
   const { profile } = useAuth();
   const { activeProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const displayName = activeProfile?.display_name ?? profile?.display_name ?? 'Your Profile';
   const [items, setItems] = useState<BudgetItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,6 +153,8 @@ export default function BudgetScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
         <Text style={styles.pageTitle}>Budgeting</Text>

@@ -221,7 +221,7 @@ interface ConfirmTarget {
 export default function CalendarScreen() {
   const { activeProfile } = useProfile();
   const { profile } = useAuth();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const displayName = activeProfile?.display_name ?? profile?.display_name ?? 'Your Profile';
 
   const [currentMonth, setCurrentMonth] = useState(() => {
@@ -425,6 +425,8 @@ export default function CalendarScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={COLORS.blue} />}
       >
         {error && (

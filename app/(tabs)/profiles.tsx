@@ -60,7 +60,7 @@ interface HouseholdInvitation {
 export default function ProfilesScreen() {
   const { user } = useAuth();
   const { profiles, activeProfile, refreshProfiles, switchProfile, openProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
 
   const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
   const [loading, setLoading] = useState(true);
@@ -409,6 +409,8 @@ export default function ProfilesScreen() {
         <ScrollView
           style={styles.gridScroll}
           contentContainerStyle={styles.gridContent}
+          onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

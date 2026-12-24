@@ -575,7 +575,7 @@ function DayDetailsPager({ days, selectedDay, itemsByDay, weekError, onSelectDay
 export default function DashboardScreen() {
   const { user, profile } = useAuth();
   const { activeProfile, openProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const { width } = useWindowDimensions();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categoryAccounts, setCategoryAccounts] = useState<Account[]>([]);
@@ -1260,6 +1260,8 @@ export default function DashboardScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, width >= 900 && styles.contentWide]}
+        onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={COLORS.blue} />}
         showsVerticalScrollIndicator={false}
       >

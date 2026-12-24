@@ -1,6 +1,7 @@
 import { Tabs, router, useGlobalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { COLORS } from '@/lib/theme';
 import {
   LayoutDashboard,
@@ -9,10 +10,12 @@ import {
   Users,
   ReceiptText,
 } from 'lucide-react-native';
+import { useProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
 
 import type { ReactNode } from 'react';
 
-type FavoriteRouteName = 'index' | 'networth' | 'kids';
+type FavoriteRouteName = 'index' | 'networth' | 'kids' | 'profiles';
 
 function ShortcutTabBar({
   state,
@@ -22,9 +25,17 @@ function ShortcutTabBar({
   insets,
 }: BottomTabBarProps) {
   const { tab } = useGlobalSearchParams<{ tab?: string }>();
+  const { activeProfile } = useProfile();
+  const { bottomNavVisible } = useAppNavigation();
   const currentRoute = state.routes[state.index];
   const spendingFocused = currentRoute?.name === 'banking' && (!tab || tab === 'spending');
   const transactionsFocused = currentRoute?.name === 'banking' && tab === 'transactions';
+  const profileName = activeProfile?.display_name ?? 'Your Profile';
+  const initials = profileName.trim().split(' ').map((part) => part.charAt(0)).join('').slice(0, 2).toUpperCase();
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(bottomNavVisible ? 1 : 0, { duration: 180 }),
+    transform: [{ translateY: withTiming(bottomNavVisible ? 0 : 90, { duration: 220 }) }],
+  }), [bottomNavVisible]);
 
   function renderRouteShortcut(routeName: FavoriteRouteName): ReactNode {
     const route = state.routes.find((candidate) => candidate.name === routeName);
@@ -36,7 +47,7 @@ function ShortcutTabBar({
     const isFocused = state.index === routeIndex && !spendingFocused && !transactionsFocused;
     const color = isFocused ? COLORS.blue : COLORS.muted;
     const label = options.title ?? route.name;
-    const icon = options.tabBarIcon?.({ focused: isFocused, color, size: 21 });
+    const icon = options.tabBarIcon?.({ focused: isFocused, color, size: 23 });
 
     function handlePress(): void {
       const event = emitter.emit({
@@ -60,10 +71,13 @@ function ShortcutTabBar({
         accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
         activeOpacity={0.75}
       >
-        <View style={styles.iconWrap}>{icon}</View>
-        <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>
-          {label}
-        </Text>
+        {routeName === 'profiles' ? (
+          <View style={[styles.profileIcon, isFocused && styles.profileIconActive]}>
+            <Text style={styles.profileIconText}>{initials}</Text>
+          </View>
+        ) : (
+          <View style={styles.iconWrap}>{icon}</View>
+        )}
       </TouchableOpacity>
     );
   }
@@ -81,15 +95,15 @@ function ShortcutTabBar({
         activeOpacity={0.75}
       >
         <View style={styles.iconWrap}>{icon}</View>
-        <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>
-          {label}
-        </Text>
       </TouchableOpacity>
     );
   }
 
   return (
-    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <Animated.View
+      pointerEvents={bottomNavVisible ? 'auto' : 'none'}
+      style={[styles.tabBar, { bottom: Math.max(insets.bottom, 10) }, barStyle]}
+    >
       <View style={styles.tabContent}>
         {renderRouteShortcut('index')}
         {renderLinkShortcut(
@@ -106,8 +120,9 @@ function ShortcutTabBar({
         )}
         {renderRouteShortcut('networth')}
         {renderRouteShortcut('kids')}
+        {renderRouteShortcut('profiles')}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -150,8 +165,16 @@ export default function TabsLayout() {
           href: '/kids',
         }}
       />
+      <Tabs.Screen
+        name="profiles"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => <Users color={color} size={size - 2} />,
+          href: '/profiles',
+        }}
+      />
       <Tabs.Screen name="budgeting" options={{ href: null }} />
-      <Tabs.Screen name="profiles" options={{ href: null }} />
+
       <Tabs.Screen name="planning" options={{ href: null }} />
       <Tabs.Screen name="calendar" options={{ href: null }} />
       <Tabs.Screen name="credit-score" options={{ href: null }} />
@@ -166,39 +189,59 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: COLORS.white,
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
-    paddingTop: 5,
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    height: 66,
+    borderRadius: 34,
+    paddingHorizontal: 7,
+    paddingVertical: 7,
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    shadowColor: '#162235',
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+    zIndex: 20,
   },
   tabContent: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 6,
     gap: 2,
   },
   tabItem: {
     flex: 1,
-    height: 54,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
-    paddingHorizontal: 4,
+    borderRadius: 27,
+    paddingHorizontal: 3,
   },
   tabItemActive: {
-    backgroundColor: COLORS.primarySoft,
+    backgroundColor: '#d7e9fb',
   },
   iconWrap: {
-    height: 24,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabLabel: {
-    marginTop: 2,
-    fontFamily: 'Inter-Medium',
+  profileIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.blueDark,
+    borderWidth: 2,
+    borderColor: COLORS.white,
+  },
+  profileIconActive: {
+    borderColor: COLORS.blue,
+  },
+  profileIconText: {
+    fontFamily: 'Nunito-Bold',
     fontSize: 10,
-    lineHeight: 13,
-    textAlign: 'center',
+    color: COLORS.white,
   },
 });

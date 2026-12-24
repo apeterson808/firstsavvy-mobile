@@ -130,7 +130,7 @@ const sectionStyles = StyleSheet.create({
 
 export default function ContactsScreen() {
   const { profile } = useAuth();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [levelNames, setLevelNames] = useState<Record<number, string>>({});
@@ -274,6 +274,8 @@ export default function ContactsScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
       >
         {/* Family Section */}
