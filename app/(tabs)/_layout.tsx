@@ -1,7 +1,8 @@
 import { Tabs, router, useGlobalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { COLORS } from '@/lib/theme';
 import {
   LayoutDashboard,
@@ -30,12 +31,35 @@ function ShortcutTabBar({
   const currentRoute = state.routes[state.index];
   const spendingFocused = currentRoute?.name === 'banking' && (!tab || tab === 'spending');
   const transactionsFocused = currentRoute?.name === 'banking' && tab === 'transactions';
+  const activeIndex = currentRoute?.name === 'index'
+    ? 0
+    : spendingFocused
+      ? 1
+      : transactionsFocused
+        ? 2
+        : currentRoute?.name === 'networth'
+          ? 3
+          : currentRoute?.name === 'kids'
+            ? 4
+            : currentRoute?.name === 'profiles'
+              ? 5
+              : 0;
+  const [tabContentWidth, setTabContentWidth] = useState(0);
+  const selectionX = useSharedValue(0);
   const profileName = activeProfile?.display_name ?? 'Your Profile';
   const initials = profileName.trim().split(' ').map((part) => part.charAt(0)).join('').slice(0, 2).toUpperCase();
+  useEffect(() => {
+    if (tabContentWidth <= 0) return;
+    selectionX.value = withTiming(activeIndex * (tabContentWidth / 6), { duration: 240 });
+  }, [activeIndex, selectionX, tabContentWidth]);
+
   const barStyle = useAnimatedStyle(() => ({
     opacity: withTiming(bottomNavVisible ? 1 : 0, { duration: 180 }),
     transform: [{ translateY: withTiming(bottomNavVisible ? 0 : 90, { duration: 220 }) }],
   }), [bottomNavVisible]);
+  const selectionStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: selectionX.value }],
+  }));
 
   function renderRouteShortcut(routeName: FavoriteRouteName): ReactNode {
     const route = state.routes.find((candidate) => candidate.name === routeName);
@@ -64,7 +88,7 @@ function ShortcutTabBar({
     return (
       <TouchableOpacity
         key={route.key}
-        style={[styles.tabItem, isFocused && styles.tabItemActive]}
+        style={styles.tabItem}
         onPress={handlePress}
         accessibilityRole="tab"
         accessibilityState={{ selected: isFocused }}
@@ -90,7 +114,7 @@ function ShortcutTabBar({
     return (
       <TouchableOpacity
         key={label}
-        style={[styles.tabItem, isFocused && styles.tabItemActive]}
+        style={styles.tabItem}
         onPress={() => router.navigate(href as never)}
         accessibilityRole="tab"
         accessibilityState={{ selected: isFocused }}
@@ -110,7 +134,13 @@ function ShortcutTabBar({
       pointerEvents={bottomNavVisible ? 'auto' : 'none'}
       style={[styles.tabBar, { bottom: Math.max(insets.bottom, 10) }, barStyle]}
     >
-      <View style={styles.tabContent}>
+      <View style={styles.tabContent} onLayout={(event) => setTabContentWidth(event.nativeEvent.layout.width)}>
+        {tabContentWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.selectionIndicator, { width: tabContentWidth / 6 }, selectionStyle]}
+          />
+        )}
         {renderRouteShortcut('index')}
         {renderLinkShortcut(
           'Spending',
@@ -198,8 +228,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 14,
     right: 14,
-    height: 66,
-    borderRadius: 34,
+    height: 72,
+    borderRadius: 24,
     paddingHorizontal: 7,
     paddingVertical: 7,
     backgroundColor: 'rgba(255,255,255,0.97)',
@@ -214,18 +244,25 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 0,
+    position: 'relative',
+  },
+  selectionIndicator: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: '#d7e9fb',
   },
   tabItem: {
     flex: 1,
     height: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 27,
+    borderRadius: 16,
     paddingHorizontal: 3,
-  },
-  tabItemActive: {
-    backgroundColor: '#d7e9fb',
+    zIndex: 1,
   },
   tabIconStack: {
     alignItems: 'center',
