@@ -1,5 +1,4 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import { Bell, Menu } from 'lucide-react-native';
 import { useState } from 'react';
@@ -15,8 +14,6 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
   return (
     <>
       <View style={styles.header}>
-        <BlurView intensity={28} tint="light" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={styles.headerFog} />
         <View style={styles.headerLeft}>
           <TouchableOpacity
             style={styles.menuButton}
@@ -46,8 +43,7 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
 }
 
 const styles = StyleSheet.create({
-  header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, elevation: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 792, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: 'transparent', overflow: 'hidden' },
-  headerFog: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(247, 249, 252, 0.62)' },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, elevation: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 792, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: 'transparent' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   menuButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
