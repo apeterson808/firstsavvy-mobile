@@ -1,4 +1,4 @@
-import { Tabs, router, useGlobalSearchParams } from 'expo-router';
+import { Tabs, router, useGlobalSearchParams, usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -29,14 +29,14 @@ function ShortcutTabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
-  const { tab } = useGlobalSearchParams<{ tab?: string }>();
+  const { tab, kind, id, section } = useGlobalSearchParams<{ tab?: string; kind?: string; id?: string; section?: string }>();
+  const pathname = usePathname();
   const { activeProfile } = useProfile();
   const { bottomNavVisible } = useAppNavigation();
   const currentRoute = state.routes[state.index];
-  // While viewing a child's parent view, the bar shows her sections instead of parent items.
-  const routeParams = (currentRoute?.params ?? {}) as { kind?: string; section?: string };
-  const childDetailFocused = currentRoute?.name === 'kids/[id]' && routeParams.kind === 'child';
-  const childSection = routeParams.section ?? 'tasks';
+  // The child detail screen is nested inside the kids stack, so the tab route is still named "kids".
+  const childDetailFocused = pathname.includes('/kids/') && kind === 'child' && Boolean(id);
+  const childSection = section ?? 'tasks';
   const spendingFocused = currentRoute?.name === 'banking' && (!tab || tab === 'spending');
   const transactionsFocused = currentRoute?.name === 'banking' && tab === 'transactions';
   const activeIndex = currentRoute?.name === 'index'

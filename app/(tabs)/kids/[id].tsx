@@ -818,8 +818,7 @@ const EDIT_COLORS = [
   '#84cc16', COLORS.muted,
 ];
 
-const TABS = ['Tasks', 'Rewards', 'Activity'] as const;
-type Tab = typeof TABS[number];
+type Tab = 'Tasks' | 'Rewards' | 'Activity';
 
 interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'reward'; }
 
@@ -837,11 +836,10 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<Tab>('Tasks');
-  // When driven by the bottom navigation (section param), the in-page tab bar is hidden.
-  const bottomNavSection: Tab | null =
-    section === 'rewards' ? 'Rewards' : section === 'activity' ? 'Activity' : section === 'tasks' ? 'Tasks' : null;
-  const shownTab: Tab = bottomNavSection ?? activeTab;
+  // The parent child profile uses the bottom bar as its only section switcher.
+  const bottomNavSection: Tab =
+    section === 'rewards' ? 'Rewards' : section === 'activity' ? 'Activity' : 'Tasks';
+  const shownTab: Tab = bottomNavSection;
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuState>({ visible: false, itemId: null, type: 'task' });
   const [activityLimit, setActivityLimit] = useState(10);
@@ -884,9 +882,6 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
   const [editProfileAvatar, setEditProfileAvatar] = useState('');
   const [editProfileSaving, setEditProfileSaving] = useState(false);
   const [editProfileError, setEditProfileError] = useState<string | null>(null);
-
-  const tabUnderlineX = useRef(new Animated.Value(0)).current;
-  const tabBarWidth = useRef(0);
 
   useEffect(() => { load(); }, [childId, openProfile]);
 
@@ -1209,12 +1204,6 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
     const completion = completions.find(c => c.task_id === taskId && c.status !== 'rejected') ?? null;
     if (resetMode === 'instant' && completion?.status === 'approved') return null;
     return completion;
-  }
-
-  function switchTab(tab: Tab) {
-    const idx = TABS.indexOf(tab);
-    setActiveTab(tab);
-    Animated.spring(tabUnderlineX, { toValue: idx * (tabBarWidth.current / TABS.length), useNativeDriver: true, tension: 60, friction: 10 }).start();
   }
 
   if (loading) {
@@ -1745,16 +1734,7 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
 
         {child.family_role !== 'spouse_partner' && (
           <View style={styles.tabsCard}>
-            {!bottomNavSection && (
-            <View style={styles.tabBar} onLayout={e => { tabBarWidth.current = e.nativeEvent.layout.width; }}>
-              {TABS.map(tab => (
-                <TouchableOpacity key={tab} style={styles.tabBtn} onPress={() => switchTab(tab)} activeOpacity={0.7}>
-                  <Text style={[styles.tabLabel, activeTab === tab && styles.tabLabelActive]}>{tab}</Text>
-                </TouchableOpacity>
-              ))}
-              <Animated.View style={[styles.tabUnderline, { width: `${100 / TABS.length}%` as any, transform: [{ translateX: tabUnderlineX }] }]} />
-            </View>
-            )}
+
 
             {shownTab === 'Tasks' && (
               <View>
