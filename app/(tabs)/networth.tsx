@@ -386,7 +386,7 @@ export default function NetWorthScreen() {
   }, [inspected, trackedAccounts, transactions, todayAssets, todayDebts, netWorthToday]);
 
   const windowWidth = useWindowDimensions().width;
-  const chartWidth = Math.min(Math.max(windowWidth - 64, 280), 720);
+  const chartWidth = Math.min(Math.max(windowWidth - 32, 280), 720);
 
   if (loading) {
     return (
@@ -487,11 +487,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   chartCard: {
+    marginHorizontal: -16,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 0,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: COLORS.border,
-    padding: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     alignItems: 'center',
     shadowColor: '#0f2c3f',
     shadowOffset: { width: 0, height: 2 },
