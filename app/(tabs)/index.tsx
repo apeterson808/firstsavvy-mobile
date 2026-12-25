@@ -403,7 +403,7 @@ function IncomeBars({ values, width }: { values: { label: string; income: number
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         {[0, 1, 2, 3, 4].map((index) => {
           const y = 8 + index * ((height - 40) / 4);
-          return <Rect key={`grid-${index}`} x={0} y={y} width={width} height={0.5} fill="#e2e8f0" />;
+          return <Rect key={`grid-${index}`} x={0} y={y} width={width} height={0.5} fill="#d3dde8" />;
         })}
         {values.map((item, index) => {
           const x = index * groupWidth + groupWidth * 0.36;
@@ -1872,7 +1872,7 @@ const styles = StyleSheet.create({
   notificationDot: { position: 'absolute', top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.blue },
   headerAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: COLORS.white },
+  modeTabsClip: { position: 'relative', marginHorizontal: -16, overflow: 'hidden', backgroundColor: COLORS.background },
   modeTabs: { minHeight: 42, flexDirection: 'row', alignItems: 'center', alignSelf: 'center' },
   modeTabIndicator: { position: 'absolute', bottom: 7, left: 0, height: 2.5, borderRadius: 2, backgroundColor: COLORS.blue },
   modeTab: { minWidth: 0, paddingHorizontal: 10, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
@@ -1893,7 +1893,7 @@ const styles = StyleSheet.create({
   quickHouseholdEmpty: { paddingVertical: 8, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
-  insightCard: { marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, borderRadius: 0, backgroundColor: COLORS.white, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border, shadowOpacity: 0, elevation: 0, overflow: 'hidden' },
+  insightCard: { marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, borderRadius: 0, backgroundColor: COLORS.background, shadowOpacity: 0, elevation: 0, overflow: 'hidden' },
   insightBody: { marginTop: 6 },
   chartSwipeViewport: { width: '100%', overflow: 'hidden', marginTop: 6 },
   chartSwipeTrack: { flexDirection: 'row' },

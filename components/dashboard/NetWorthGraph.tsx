@@ -33,18 +33,18 @@ export interface NetWorthGraphData {
   todayValue: number;
 }
 
-export const CHART_GREEN = '#10b981';
-export const CHART_GREEN_FILL = 'rgba(16, 185, 129, 0.13)';
-export const CHART_BLUE = '#3b82f6';
-export const CHART_BLUE_FILL = 'rgba(59, 130, 246, 0.13)';
-export const CHART_GRID = '#e2e8f0';
+export const CHART_GREEN = '#0d9f6e';
+export const CHART_GREEN_FILL = 'rgba(13, 159, 110, 0.13)';
+export const CHART_BLUE = '#2f6fd0';
+export const CHART_BLUE_FILL = 'rgba(47, 111, 208, 0.13)';
+export const CHART_GRID = '#d3dde8';
 
 const PLOT_TOP = 16;
 const PLOT_BOTTOM_GAP = 26;
 const MIN_RANGE = 20000;
 const PLOT_LEFT = 2;
 const PLOT_RIGHT = 4;
-const RETIREMENT_LINE = '#cbd5e1';
+const RETIREMENT_LINE = '#b9c6d4';
 
 export function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -396,9 +396,9 @@ export function NetWorthGraph({ data, width, lineColor, fillColor, showProjectio
         {retirementX !== null && data.retirementAge !== null && retirementValue !== null && retirementX > todayX + 8 && retirementX < width - PLOT_RIGHT && (
           <Line x1={retirementX} y1={PLOT_TOP} x2={retirementX} y2={bottomY} stroke={RETIREMENT_LINE} strokeWidth={1} strokeDasharray="3 5" />
         )}
-        <Circle cx={todayX} cy={todayY} r={4.5} fill={lineColor} stroke={COLORS.white} strokeWidth={2} />
+        <Circle cx={todayX} cy={todayY} r={4.5} fill={lineColor} stroke={COLORS.background} strokeWidth={2} />
         {retirementX !== null && data.retirementAge !== null && retirementValue !== null && retirementX > todayX + 8 && retirementX < width - PLOT_RIGHT && (
-          <Circle cx={retirementX} cy={yForProjection(retirementValue)} r={4.5} fill={CHART_GREEN} stroke={COLORS.white} strokeWidth={2} />
+          <Circle cx={retirementX} cy={yForProjection(retirementValue)} r={4.5} fill={CHART_GREEN} stroke={COLORS.background} strokeWidth={2} />
         )}
         <SvgText x={PLOT_LEFT} y={PLOT_TOP - 3} fontSize={9} fill={COLORS.muted}>
           Actual
