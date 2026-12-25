@@ -587,6 +587,7 @@ export default function DashboardScreen() {
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [mode, setMode] = useState<DashboardMode>('netWorth');
   const [chartViewportWidth, setChartViewportWidth] = useState(0);
+  const [chartPageHeights, setChartPageHeights] = useState<Partial<Record<DashboardMode, number>>>({});
   const contentWidth = Math.min(Math.max(width - 44, 280), 720);
   const chartWidth = Math.max(contentWidth - 40, 220);
   const visibleChartWidth = chartViewportWidth || chartWidth;
@@ -1339,7 +1340,7 @@ export default function DashboardScreen() {
           <ChartModeBanner mode={mode} onChange={animateToMode} />
           <GestureDetector gesture={swipeGesture}>
             <View
-              style={styles.chartSwipeViewport}
+              style={[styles.chartSwipeViewport, chartPageHeights[mode] ? { height: chartPageHeights[mode] } : null]}
               onLayout={(event) => {
                 const measuredWidth = event.nativeEvent.layout.width;
                 if (measuredWidth > 0 && measuredWidth !== chartViewportWidth) setChartViewportWidth(measuredWidth);
@@ -1347,7 +1348,16 @@ export default function DashboardScreen() {
             >
               <Animated.View style={[styles.chartSwipeTrack, swipeStyle]}>
                 {CHART_MODE_ORDER.map((pageMode) => (
-                  <View key={pageMode} style={[styles.chartSwipePage, { width: visibleChartWidth }]}>
+                  <View
+                    key={pageMode}
+                    style={[styles.chartSwipePage, { width: visibleChartWidth }]}
+                    onLayout={(event) => {
+                      const measuredHeight = event.nativeEvent.layout.height;
+                      if (measuredHeight > 0 && measuredHeight !== chartPageHeights[pageMode]) {
+                        setChartPageHeights((current) => ({ ...current, [pageMode]: measuredHeight }));
+                      }
+                    }}
+                  >
                     {pageMode === 'netWorth' && (
                       <TouchableOpacity
                         style={styles.insightBody}
@@ -1880,7 +1890,7 @@ const styles = StyleSheet.create({
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
-  quickHousehold: { marginTop: -56, marginHorizontal: -16, marginBottom: 0, paddingTop: 70, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, backgroundColor: COLORS.paleBlue, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#b8d0df' },
+  quickHousehold: { marginTop: -56, marginHorizontal: -16, marginBottom: 16, paddingTop: 70, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, backgroundColor: COLORS.paleBlue, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#b8d0df' },
   quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
   quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 14, alignItems: 'flex-start', gap: 16 },
@@ -1926,7 +1936,7 @@ const styles = StyleSheet.create({
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontFamily: 'Nunito-Regular', fontSize: 12, color: COLORS.muted },
   section: { marginTop: 16 },
-  queueSection: { marginTop: 16, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, shadowColor: '#708092', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2, overflow: 'hidden' },
+  queueSection: { marginTop: 16, marginHorizontal: -16, borderRadius: 0, backgroundColor: COLORS.white, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
   queueHeader: { paddingHorizontal: 16, paddingTop: 12 },
   queueCard: { backgroundColor: COLORS.white, overflow: 'hidden' },
   queueRowWrap: { paddingHorizontal: 10 },
