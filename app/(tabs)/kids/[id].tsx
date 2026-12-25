@@ -139,7 +139,7 @@ import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { ProfileSideMenu, type ProfileSection } from '@/components/profiles/ProfileSideMenu';
-import { Eye, Menu } from 'lucide-react-native';
+import { Menu } from 'lucide-react-native';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -826,7 +826,7 @@ interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'r
 type SectionParam = 'tasks' | 'rewards' | 'activity';
 
 function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: { childId: string; profile: { id: string }; section?: SectionParam | null; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void }) {
-  const { openProfile, enterChildView } = useProfile();
+  const { openProfile } = useProfile();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -1726,20 +1726,6 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
               </View>
             )}
           </View>
-          <TouchableOpacity
-            onPress={() => enterChildView({
-              id: childId,
-              kind: 'child',
-              label: name,
-              avatarUrl: child?.avatar_url ?? null,
-              childId,
-            })}
-            activeOpacity={0.8}
-            style={styles.viewAsChildBtn}
-          >
-            <Eye size={15} color={COLORS.blueDark} />
-            <Text style={styles.viewAsChildText}>View as Child</Text>
-          </TouchableOpacity>
         </LinearGradient>
 
         {child.family_role !== 'spouse_partner' && (
@@ -1941,7 +1927,7 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
 export default function DetailScreen() {
   const { id, kind, section } = useLocalSearchParams<{ id: string; kind: string; section?: string }>();
   const { profile } = useAuth();
-  const { activeProfile } = useProfile();
+  const { activeProfile, enterChildView } = useProfile();
   // Co-owners have no profiles row of their own; fall back to the active workspace profile
   const workingProfile = activeProfile ?? profile;
   const [contact, setContact] = useState<Contact | null>(null);
@@ -2020,6 +2006,15 @@ export default function DetailScreen() {
             </View>
           </View>
           <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.viewAsChildHeaderBtn}
+              onPress={() => enterChildView({ id, kind: 'child', label: 'Child view', avatarUrl: null, childId: id })}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="View as child"
+            >
+              <Text style={styles.viewAsChildHeaderText}>View as Child</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
               <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
             </TouchableOpacity>
@@ -2069,6 +2064,8 @@ const styles = StyleSheet.create({
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  viewAsChildHeaderBtn: { paddingHorizontal: 2, paddingVertical: 8 },
+  viewAsChildHeaderText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.accent },
   headerIconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   backBtn: {
     width: 36, height: 36, borderRadius: 18,
@@ -2345,12 +2342,6 @@ const styles = StyleSheet.create({
   redemptionRejectText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.red },
   redemptionApproveBtn: { backgroundColor: '#052e16', borderColor: '#22c55e50' },
   redemptionApproveText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#4ade80' },
-  viewAsChildBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    height: 42, marginTop: 14, borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.72)', borderWidth: 1, borderColor: COLORS.accent,
-  },
-  viewAsChildText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blueDark },
   profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
 });
 
