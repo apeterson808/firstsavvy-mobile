@@ -10,6 +10,9 @@ import {
   Banknote,
   Users,
   ReceiptText,
+  ClipboardList,
+  Gift,
+  Activity,
 } from 'lucide-react-native';
 import { useProfile } from '@/context/ProfileContext';
 import { useAppNavigation } from '@/context/AppNavigationContext';
@@ -30,6 +33,10 @@ function ShortcutTabBar({
   const { activeProfile } = useProfile();
   const { bottomNavVisible } = useAppNavigation();
   const currentRoute = state.routes[state.index];
+  // While viewing a child's parent view, the bar shows her sections instead of parent items.
+  const routeParams = (currentRoute?.params ?? {}) as { kind?: string; section?: string };
+  const childDetailFocused = currentRoute?.name === 'kids/[id]' && routeParams.kind === 'child';
+  const childSection = routeParams.section ?? 'tasks';
   const spendingFocused = currentRoute?.name === 'banking' && (!tab || tab === 'spending');
   const transactionsFocused = currentRoute?.name === 'banking' && tab === 'transactions';
   const activeIndex = currentRoute?.name === 'index'
@@ -110,6 +117,27 @@ function ShortcutTabBar({
     );
   }
 
+  function renderChildSectionTab(label: string, icon: ReactNode, sectionKey: string): ReactNode {
+    const active = childSection === sectionKey;
+    const color = active ? COLORS.blue : COLORS.muted;
+    return (
+      <TouchableOpacity
+        key={label}
+        style={styles.tabItem}
+        onPress={() => router.setParams({ section: sectionKey })}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={label}
+        activeOpacity={0.75}
+      >
+        <View style={styles.tabIconStack}>
+          <View style={styles.iconWrap}>{icon}</View>
+          <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>{label}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+
   function renderLinkShortcut(label: string, href: string, isFocused: boolean, icon: ReactNode): ReactNode {
     const color = isFocused ? COLORS.blue : COLORS.muted;
     return (
@@ -136,28 +164,38 @@ function ShortcutTabBar({
       style={[styles.tabBar, { bottom: Math.max(insets.bottom, 10) }, barStyle]}
     >
       <View style={styles.tabContent} onLayout={(event) => setTabContentWidth(event.nativeEvent.layout.width)}>
-        {tabContentWidth > 0 && (
+        {tabContentWidth > 0 && !childDetailFocused && (
           <Animated.View
             pointerEvents="none"
             style={[styles.selectionIndicator, { width: tabContentWidth / 6 }, selectionStyle]}
           />
         )}
-        {renderRouteShortcut('index')}
-        {renderLinkShortcut(
-          'Spending',
-          '/(tabs)/banking?tab=spending',
-          spendingFocused,
-          <CircleDollarSign color={spendingFocused ? COLORS.blue : COLORS.muted} size={19} />
+        {childDetailFocused ? (
+          <>
+            {renderChildSectionTab('Tasks', <ClipboardList color={childSection === 'tasks' ? COLORS.blue : COLORS.muted} size={19} />, 'tasks')}
+            {renderChildSectionTab('Rewards', <Gift color={childSection === 'rewards' ? COLORS.blue : COLORS.muted} size={19} />, 'rewards')}
+            {renderChildSectionTab('Activity', <Activity color={childSection === 'activity' ? COLORS.blue : COLORS.muted} size={19} />, 'activity')}
+          </>
+        ) : (
+          <>
+            {renderRouteShortcut('index')}
+            {renderLinkShortcut(
+              'Spending',
+              '/(tabs)/banking?tab=spending',
+              spendingFocused,
+              <CircleDollarSign color={spendingFocused ? COLORS.blue : COLORS.muted} size={19} />
+            )}
+            {renderLinkShortcut(
+              'Transactions',
+              '/(tabs)/banking?tab=transactions',
+              transactionsFocused,
+              <ReceiptText color={transactionsFocused ? COLORS.blue : COLORS.muted} size={19} />
+            )}
+            {renderRouteShortcut('networth')}
+            {renderRouteShortcut('kids')}
+            {renderRouteShortcut('profiles')}
+          </>
         )}
-        {renderLinkShortcut(
-          'Transactions',
-          '/(tabs)/banking?tab=transactions',
-          transactionsFocused,
-          <ReceiptText color={transactionsFocused ? COLORS.blue : COLORS.muted} size={19} />
-        )}
-        {renderRouteShortcut('networth')}
-        {renderRouteShortcut('kids')}
-        {renderRouteShortcut('profiles')}
       </View>
     </Animated.View>
   );

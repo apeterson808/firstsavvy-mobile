@@ -823,7 +823,9 @@ type Tab = typeof TABS[number];
 
 interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'reward'; }
 
-function ChildDetail({ childId, profile }: { childId: string; profile: { id: string } }) {
+type SectionParam = 'tasks' | 'rewards' | 'activity';
+
+function ChildDetail({ childId, profile, section }: { childId: string; profile: { id: string }; section?: SectionParam | null }) {
   const { openProfile, enterChildView } = useProfile();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
@@ -836,6 +838,10 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('Tasks');
+  // When driven by the bottom navigation (section param), the in-page tab bar is hidden.
+  const bottomNavSection: Tab | null =
+    section === 'rewards' ? 'Rewards' : section === 'activity' ? 'Activity' : section === 'tasks' ? 'Tasks' : null;
+  const shownTab: Tab = bottomNavSection ?? activeTab;
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuState>({ visible: false, itemId: null, type: 'task' });
   const [activityLimit, setActivityLimit] = useState(10);
@@ -1739,6 +1745,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
 
         {child.family_role !== 'spouse_partner' && (
           <View style={styles.tabsCard}>
+            {!bottomNavSection && (
             <View style={styles.tabBar} onLayout={e => { tabBarWidth.current = e.nativeEvent.layout.width; }}>
               {TABS.map(tab => (
                 <TouchableOpacity key={tab} style={styles.tabBtn} onPress={() => switchTab(tab)} activeOpacity={0.7}>
@@ -1747,8 +1754,9 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
               ))}
               <Animated.View style={[styles.tabUnderline, { width: `${100 / TABS.length}%` as any, transform: [{ translateX: tabUnderlineX }] }]} />
             </View>
+            )}
 
-            {activeTab === 'Tasks' && (
+            {shownTab === 'Tasks' && (
               <View>
                 <View style={styles.taskToolbar}>
                   <TouchableOpacity style={[styles.addTaskBtn, { flex: 1, marginHorizontal: 0, marginBottom: 0 }]} onPress={openCreateSheet} activeOpacity={0.7}>
@@ -1811,7 +1819,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
               </View>
             )}
 
-            {activeTab === 'Activity' && (
+            {shownTab === 'Activity' && (
               <View>
                 {activityCompletions.length === 0 && <Text style={styles.emptyMsg}>No activity yet.</Text>}
                 {activityCompletions.slice(0, activityLimit).map((c, idx) => {
@@ -1845,7 +1853,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
               </View>
             )}
 
-            {activeTab === 'Rewards' && (
+            {shownTab === 'Rewards' && (
               <View>
                 <TouchableOpacity style={styles.addTaskBtn} onPress={openCreateRewardSheet} activeOpacity={0.7}>
                   <Plus size={15} color="#f59e0b" />
@@ -1941,7 +1949,7 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
 // ─── Root screen ──────────────────────────────────────────────────────────────
 
 export default function DetailScreen() {
-  const { id, kind } = useLocalSearchParams<{ id: string; kind: string }>();
+  const { id, kind, section } = useLocalSearchParams<{ id: string; kind: string; section?: string }>();
   const { profile } = useAuth();
   const { activeProfile } = useProfile();
   // Co-owners have no profiles row of their own; fall back to the active workspace profile
@@ -2022,7 +2030,11 @@ export default function DetailScreen() {
         <ContactDetail contact={contact} />
       ) : (
         workingProfile && id ? (
-          <ChildDetail childId={id} profile={workingProfile} />
+          <ChildDetail
+            childId={id}
+            profile={workingProfile}
+            section={section === 'rewards' || section === 'activity' || section === 'tasks' ? section : null}
+          />
         ) : (
           <View style={styles.loadingCenter}>
             {profile ? null : <ActivityIndicator color={COLORS.accent} size="large" />}
