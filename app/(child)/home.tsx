@@ -349,7 +349,13 @@ const unlockStyles = StyleSheet.create({
   btnText: { fontFamily: 'Nunito-ExtraBold', fontSize: 18, color: '#000' },
 });
 
-export default function ChildHomeScreen() {
+export default function ChildHomeScreen({
+  embedded = false,
+  onExitToParent,
+}: {
+  embedded?: boolean;
+  onExitToParent?: () => void;
+}) {
   const { childId } = useLocalSearchParams<{ childId: string }>();
   const { activeChild, setActiveChild, profile } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -512,7 +518,7 @@ export default function ChildHomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={embedded ? [] : ['top']}>
       {/* Fixed top section */}
       <View style={styles.fixedTop}>
         {/* Header */}
@@ -532,6 +538,10 @@ export default function ChildHomeScreen() {
           </View>
           <TouchableOpacity
             onPress={() => {
+              if (embedded && onExitToParent) {
+                onExitToParent();
+                return;
+              }
               setActiveChild(null);
               if (profile) {
                 router.replace('/(tabs)/kids');
@@ -541,7 +551,7 @@ export default function ChildHomeScreen() {
             }}
             style={styles.logoutBtn}
           >
-            <Text style={styles.logoutText}>Log out</Text>
+            <Text style={styles.logoutText}>{embedded ? 'Exit' : 'Log out'}</Text>
           </TouchableOpacity>
         </View>
 

@@ -138,6 +138,7 @@ import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
+import { Eye } from 'lucide-react-native';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -823,7 +824,7 @@ type Tab = typeof TABS[number];
 interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'reward'; }
 
 function ChildDetail({ childId, profile }: { childId: string; profile: { id: string } }) {
-  const { openProfile } = useProfile();
+  const { openProfile, enterChildView } = useProfile();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -1689,6 +1690,20 @@ function ChildDetail({ childId, profile }: { childId: string; profile: { id: str
           <TouchableOpacity onPress={openEditProfile} activeOpacity={0.8} style={styles.editProfileBtn}>
             <Pencil size={14} color="#94a3b8" />
           </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => enterChildView({
+              id: childId,
+              kind: 'child',
+              label: name,
+              avatarUrl: child?.avatar_url ?? null,
+              childId,
+            })}
+            activeOpacity={0.8}
+            style={styles.viewAsChildBtn}
+          >
+            <Eye size={13} color={COLORS.blueDark} />
+            <Text style={styles.viewAsChildText}>View as Child</Text>
+          </TouchableOpacity>
           {child.avatar_url ? (
             <Image source={{ uri: child.avatar_url }} style={styles.avatarImg} />
           ) : (
@@ -2318,6 +2333,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.blueSoft, justifyContent: 'center', alignItems: 'center',
     zIndex: 10,
   },
+  viewAsChildBtn: {
+    position: 'absolute', top: 10, right: 48,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    height: 30, paddingHorizontal: 10, borderRadius: 15,
+    backgroundColor: COLORS.blueSoft, borderWidth: 1, borderColor: COLORS.accent,
+    zIndex: 10,
+  },
+  viewAsChildText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
   profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
 });
 

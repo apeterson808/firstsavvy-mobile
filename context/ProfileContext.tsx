@@ -33,12 +33,16 @@ interface ProfileContextType {
   openProfiles: OpenProfile[];
   availableProfiles: OpenProfile[];
   activeOpenProfileId: string | null;
+  /** Non-null while the parent is previewing a child's exact kid experience. */
+  childViewOf: OpenProfile | null;
   loading: boolean;
   refreshProfiles: () => Promise<void>;
   switchProfile: (profile: WorkspaceProfile) => Promise<void>;
   openProfile: (profile: OpenProfile) => void;
   closeProfile: (id: string) => void;
   setActiveOpenProfile: (id: string) => void;
+  enterChildView: (profile: OpenProfile) => void;
+  exitChildView: () => void;
 }
 
 const ProfileContext = createContext<ProfileContextType>({
@@ -47,12 +51,15 @@ const ProfileContext = createContext<ProfileContextType>({
   openProfiles: [],
   availableProfiles: [],
   activeOpenProfileId: null,
+  childViewOf: null,
   loading: true,
   refreshProfiles: async () => {},
   switchProfile: async () => {},
   openProfile: () => {},
   closeProfile: () => {},
   setActiveOpenProfile: () => {},
+  enterChildView: () => {},
+  exitChildView: () => {},
 });
 
 const ACTIVE_KEY = 'savvy_active_profile_id';
@@ -100,6 +107,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [openProfiles, setOpenProfiles] = useState<OpenProfile[]>([]);
   const [availableProfiles, setAvailableProfiles] = useState<OpenProfile[]>([]);
   const [activeOpenProfileId, setActiveOpenProfileId] = useState<string | null>(null);
+  const [childViewOf, setChildViewOf] = useState<OpenProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadProfiles = useCallback(async () => {
@@ -107,8 +115,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setProfiles([]);
       setActiveProfile(null);
       setOpenProfiles([]);
+      setChildViewOf(null);
       setAvailableProfiles([]);
       setActiveOpenProfileId(null);
+      setChildViewOf(null);
       setLoading(false);
       return;
     }
@@ -213,6 +223,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const enterChildView = useCallback((profile: OpenProfile) => {
+    setOpenProfiles((current) => {
+      const existing = current.some((item) => item.id === profile.id);
+      return existing ? current.map((item) => item.id === profile.id ? profile : item) : [...current, profile];
+    });
+    setActiveOpenProfileId(profile.id);
+    setChildViewOf(profile);
+  }, []);
+
+  const exitChildView = useCallback(() => {
+    setChildViewOf(null);
+  }, []);
+
   const closeProfile = useCallback((id: string) => {
     setOpenProfiles((current) => current.filter((profile) => profile.id !== id));
     setActiveOpenProfileId((current) => current === id ? null : current);
@@ -224,7 +247,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   return (
     <ProfileContext.Provider
-      value={{ profiles, activeProfile, openProfiles, availableProfiles, activeOpenProfileId, loading, refreshProfiles: loadProfiles, switchProfile, openProfile, closeProfile, setActiveOpenProfile }}
+      value={{ profiles, activeProfile, openProfiles, availableProfiles, activeOpenProfileId, childViewOf, loading, refreshProfiles: loadProfiles, switchProfile, openProfile, closeProfile, setActiveOpenProfile, enterChildView, exitChildView }}
     >
       {children}
     </ProfileContext.Provider>

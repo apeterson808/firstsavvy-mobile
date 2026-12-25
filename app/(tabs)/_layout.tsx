@@ -13,6 +13,7 @@ import {
 } from 'lucide-react-native';
 import { useProfile } from '@/context/ProfileContext';
 import { useAppNavigation } from '@/context/AppNavigationContext';
+import { ChildViewOverlay } from '@/components/profiles/ChildViewOverlay';
 
 import type { ReactNode } from 'react';
 
@@ -163,15 +164,17 @@ function ShortcutTabBar({
 }
 
 export default function TabsLayout() {
+  const { childViewOf, exitChildView } = useProfile();
   return (
-    <Tabs
-      tabBar={(props) => <ShortcutTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: COLORS.blue,
-        tabBarInactiveTintColor: COLORS.muted,
-      }}
-    >
+    <View style={styles.root}>
+      <Tabs
+        tabBar={(props) => <ShortcutTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: COLORS.blue,
+          tabBarInactiveTintColor: COLORS.muted,
+        }}
+      >
       <Tabs.Screen
         name="index"
         options={{
@@ -221,11 +224,19 @@ export default function TabsLayout() {
       <Tabs.Screen name="integrations" options={{ href: null }} />
       <Tabs.Screen name="password-vault" options={{ href: null }} />
       <Tabs.Screen name="affiliate" options={{ href: null }} />
-    </Tabs>
+      </Tabs>
+      {childViewOf && (
+        <ChildViewOverlay
+          childId={childViewOf.childId ?? childViewOf.id}
+          onExit={exitChildView}
+        />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   tabBar: {
     position: 'absolute',
     left: 14,
