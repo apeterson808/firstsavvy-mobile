@@ -1857,7 +1857,7 @@ function SectionHeader({ title, action, onPress, light = false }: SectionHeaderP
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 72, paddingBottom: 36 },
+  content: { paddingHorizontal: 16, paddingTop: 56, paddingBottom: 36 },
   contentWide: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   emptyCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background, padding: 32 },

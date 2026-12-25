@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingTop: 72,
+    paddingTop: 56,
     paddingBottom: 40,
   },
   center: {
