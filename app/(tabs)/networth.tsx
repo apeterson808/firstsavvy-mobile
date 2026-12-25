@@ -498,11 +498,8 @@ const styles = StyleSheet.create({
     paddingTop: 68,
     paddingBottom: 12,
     alignItems: 'center',
-    shadowColor: '#0f2c3f',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   legendRow: {
     flexDirection: 'row',
