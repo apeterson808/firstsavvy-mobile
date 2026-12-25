@@ -1692,38 +1692,40 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
       >
-        <LinearGradient colors={[COLORS.blueSoft, COLORS.background]} style={styles.profileCard}>
-          {child.avatar_url ? (
-            <Image source={{ uri: child.avatar_url }} style={styles.avatarImg} />
-          ) : (
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarFallbackText}>{name.charAt(0).toUpperCase()}</Text>
+        <LinearGradient colors={[COLORS.white, COLORS.blueSoft]} style={styles.profileCard}>
+          <View style={styles.profileIdentityRow}>
+            {child.avatar_url ? (
+              <Image source={{ uri: child.avatar_url }} style={styles.avatarImg} />
+            ) : (
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarFallbackText}>{name.charAt(0).toUpperCase()}</Text>
+              </View>
+            )}
+            <View style={styles.profileInfo}>
+              <Text style={styles.profileName} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
+              {child.family_role === 'spouse_partner' ? (
+                <View style={[styles.levelChip, styles.partnerChip]}>
+                  <Text style={[styles.levelChipText, styles.partnerChipText]}>Partner</Text>
+                </View>
+              ) : levelName ? (
+                <View style={styles.levelChip}>
+                  <View style={styles.levelDot} />
+                  <Text style={styles.levelChipText}>{levelName}</Text>
+                </View>
+              ) : null}
+              {child.date_of_birth && (
+                <Text style={styles.profileAge}>
+                  {calcAge(child.date_of_birth) != null ? `Age ${calcAge(child.date_of_birth)}` : ''}
+                </Text>
+              )}
             </View>
-          )}
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{name}</Text>
-            {child.family_role === 'spouse_partner' ? (
-              <View style={[styles.levelChip, styles.partnerChip]}>
-                <Text style={[styles.levelChipText, styles.partnerChipText]}>Partner</Text>
+            {child.family_role !== 'spouse_partner' && (
+              <View style={styles.starsBadge}>
+                <Star size={13} color="#fbbf24" fill="#fbbf24" />
+                <Text style={styles.starsBadgeText}>{child.stars_balance ?? 0}</Text>
               </View>
-            ) : levelName ? (
-              <View style={styles.levelChip}>
-                <View style={styles.levelDot} />
-                <Text style={styles.levelChipText}>{levelName}</Text>
-              </View>
-            ) : null}
-            {child.date_of_birth && (
-              <Text style={styles.profileAge}>
-                {calcAge(child.date_of_birth) != null ? `Age ${calcAge(child.date_of_birth)}` : ''}
-              </Text>
             )}
           </View>
-          {child.family_role !== 'spouse_partner' && (
-            <View style={styles.starsBadge}>
-              <Star size={13} color="#fbbf24" fill="#fbbf24" />
-              <Text style={styles.starsBadgeText}>{child.stars_balance ?? 0}</Text>
-            </View>
-          )}
           <TouchableOpacity
             onPress={() => enterChildView({
               id: childId,
@@ -1735,7 +1737,7 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
             activeOpacity={0.8}
             style={styles.viewAsChildBtn}
           >
-            <Eye size={13} color={COLORS.blueDark} />
+            <Eye size={15} color={COLORS.blueDark} />
             <Text style={styles.viewAsChildText}>View as Child</Text>
           </TouchableOpacity>
         </LinearGradient>
@@ -2077,17 +2079,19 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 48 },
 
   profileCard: {
-    borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14,
-    flexDirection: 'row', alignItems: 'center', gap: 14,
+    borderRadius: 20, padding: 16,
     marginBottom: 12, borderWidth: 1, borderColor: COLORS.blueSoft,
+    shadowColor: '#49657a', shadowOpacity: 0.08, shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
-  profileInfo: { flex: 1, gap: 6 },
+  profileIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  profileInfo: { flex: 1, minWidth: 0, gap: 5 },
   starsBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: '#78350f', paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 20, borderWidth: 1, borderColor: '#b45309',
+    backgroundColor: '#fff7da', paddingHorizontal: 11, paddingVertical: 7,
+    borderRadius: 14, borderWidth: 1, borderColor: '#f4d05c',
   },
-  starsBadgeText: { fontFamily: 'Nunito-Bold', fontSize: 15, color: '#fbbf24' },
+  starsBadgeText: { fontFamily: 'Nunito-Bold', fontSize: 15, color: '#8a5b00' },
   avatarImg: {
     width: 56, height: 56, borderRadius: 28,
     borderWidth: 2, borderColor: COLORS.blue,
@@ -2317,8 +2321,8 @@ const styles = StyleSheet.create({
     borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6,
   },
   toolbarBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 9, borderRadius: 10,
+    flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    borderRadius: 12,
     backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.blueSoft,
   },
   toolbarBtnFull: { marginHorizontal: 14, marginTop: 12, marginBottom: 4 },
@@ -2342,11 +2346,11 @@ const styles = StyleSheet.create({
   redemptionApproveBtn: { backgroundColor: '#052e16', borderColor: '#22c55e50' },
   redemptionApproveText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#4ade80' },
   viewAsChildBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    height: 30, paddingHorizontal: 12, borderRadius: 15,
-    backgroundColor: COLORS.blueSoft, borderWidth: 1, borderColor: COLORS.accent,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+    height: 42, marginTop: 14, borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.72)', borderWidth: 1, borderColor: COLORS.accent,
   },
-  viewAsChildText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
+  viewAsChildText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blueDark },
   profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
 });
 
