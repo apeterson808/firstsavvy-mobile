@@ -138,7 +138,8 @@ import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
-import { Eye } from 'lucide-react-native';
+import { ProfileSideMenu, type ProfileSection } from '@/components/profiles/ProfileSideMenu';
+import { Eye, Menu } from 'lucide-react-native';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -824,7 +825,7 @@ interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'r
 
 type SectionParam = 'tasks' | 'rewards' | 'activity';
 
-function ChildDetail({ childId, profile, section }: { childId: string; profile: { id: string }; section?: SectionParam | null }) {
+function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: { childId: string; profile: { id: string }; section?: SectionParam | null; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void }) {
   const { openProfile, enterChildView } = useProfile();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
@@ -1234,9 +1235,19 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
 
   const name = childDisplayName(child);
   const childAge = calcAge(child.date_of_birth);
+  const menuSection: ProfileSection = bottomNavSection === 'Rewards' ? 'rewards' : bottomNavSection === 'Activity' ? 'activity' : 'tasks';
 
   return (
     <>
+      <ProfileSideMenu
+        visible={menuOpen}
+        onClose={() => onMenuOpenChange(false)}
+        name={name}
+        avatarUrl={child.avatar_url}
+        activeSection={menuSection}
+        onSelectSection={(s) => router.setParams({ section: s })}
+        onOpenSettings={openEditProfile}
+      />
       <Modal transparent visible={menu.visible} animationType="fade" onRequestClose={closeMenu}>
         <Pressable style={styles.menuOverlay} onPress={closeMenu}>
           <View style={styles.menuPopover}>
@@ -1682,23 +1693,6 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
       >
         <LinearGradient colors={[COLORS.blueSoft, COLORS.background]} style={styles.profileCard}>
-          <TouchableOpacity onPress={openEditProfile} activeOpacity={0.8} style={styles.editProfileBtn}>
-            <Pencil size={14} color="#94a3b8" />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => enterChildView({
-              id: childId,
-              kind: 'child',
-              label: name,
-              avatarUrl: child?.avatar_url ?? null,
-              childId,
-            })}
-            activeOpacity={0.8}
-            style={styles.viewAsChildBtn}
-          >
-            <Eye size={13} color={COLORS.blueDark} />
-            <Text style={styles.viewAsChildText}>View as Child</Text>
-          </TouchableOpacity>
           {child.avatar_url ? (
             <Image source={{ uri: child.avatar_url }} style={styles.avatarImg} />
           ) : (
@@ -1730,6 +1724,20 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
               <Text style={styles.starsBadgeText}>{child.stars_balance ?? 0}</Text>
             </View>
           )}
+          <TouchableOpacity
+            onPress={() => enterChildView({
+              id: childId,
+              kind: 'child',
+              label: name,
+              avatarUrl: child?.avatar_url ?? null,
+              childId,
+            })}
+            activeOpacity={0.8}
+            style={styles.viewAsChildBtn}
+          >
+            <Eye size={13} color={COLORS.blueDark} />
+            <Text style={styles.viewAsChildText}>View as Child</Text>
+          </TouchableOpacity>
         </LinearGradient>
 
         {child.family_role !== 'spouse_partner' && (
@@ -1739,13 +1747,13 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
             {shownTab === 'Tasks' && (
               <View>
                 <View style={styles.taskToolbar}>
-                  <TouchableOpacity style={[styles.addTaskBtn, { flex: 1, marginHorizontal: 0, marginBottom: 0 }]} onPress={openCreateSheet} activeOpacity={0.7}>
+                  <TouchableOpacity style={styles.toolbarBtn} onPress={openCreateSheet} activeOpacity={0.7}>
                     <Plus size={15} color={COLORS.accent} />
-                    <Text style={styles.addTaskBtnText}>Add Task</Text>
+                    <Text style={styles.toolbarBtnText}>Add Task</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.addTaskBtn, styles.bonusBtn]} onPress={() => openAwardModal(null)} activeOpacity={0.7}>
+                  <TouchableOpacity style={[styles.toolbarBtn, styles.bonusBtn]} onPress={() => openAwardModal(null)} activeOpacity={0.7}>
                     <Sparkles size={15} color="#f59e0b" />
-                    <Text style={[styles.addTaskBtnText, { color: COLORS.yellow }]}>Bonus Stars</Text>
+                    <Text style={[styles.toolbarBtnText, { color: COLORS.yellow }]}>Bonus Stars</Text>
                   </TouchableOpacity>
                 </View>
                 {tasks.length === 0 && <Text style={styles.emptyMsg}>No tasks assigned yet.</Text>}
@@ -1835,9 +1843,9 @@ function ChildDetail({ childId, profile, section }: { childId: string; profile: 
 
             {shownTab === 'Rewards' && (
               <View>
-                <TouchableOpacity style={styles.addTaskBtn} onPress={openCreateRewardSheet} activeOpacity={0.7}>
+                <TouchableOpacity style={[styles.toolbarBtn, styles.toolbarBtnFull]} onPress={openCreateRewardSheet} activeOpacity={0.7}>
                   <Plus size={15} color="#f59e0b" />
-                  <Text style={[styles.addTaskBtnText, { color: COLORS.yellow }]}>Add Reward</Text>
+                  <Text style={[styles.toolbarBtnText, { color: COLORS.yellow }]}>Add Reward</Text>
                 </TouchableOpacity>
                 {rewards.length === 0 && <Text style={styles.emptyMsg}>No rewards assigned yet.</Text>}
                 {rewards.map((reward, idx) => {
@@ -1980,6 +1988,7 @@ export default function DetailScreen() {
   }
 
   const accountName = profile?.display_name ?? 'Your Profile';
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -1993,9 +2002,20 @@ export default function DetailScreen() {
         </View>
       ) : (
         <View style={styles.accountHeader}>
-          <View>
-            <Text style={styles.brandTop}>FIRST</Text>
-            <Text style={styles.brandBottom}>SAVVY</Text>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity
+              style={styles.headerIconButton}
+              onPress={() => setProfileMenuOpen(true)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile menu"
+            >
+              <Menu size={18} color={COLORS.text} strokeWidth={2} />
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.brandTop}>FIRST</Text>
+              <Text style={styles.brandBottom}>SAVVY</Text>
+            </View>
           </View>
           <View style={styles.headerActions}>
             <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
@@ -2014,6 +2034,8 @@ export default function DetailScreen() {
             childId={id}
             profile={workingProfile}
             section={section === 'rewards' || section === 'activity' || section === 'tasks' ? section : null}
+            menuOpen={profileMenuOpen}
+            onMenuOpenChange={setProfileMenuOpen}
           />
         ) : (
           <View style={styles.loadingCenter}>
@@ -2044,6 +2066,7 @@ const styles = StyleSheet.create({
   brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
   brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headerIconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   backBtn: {
     width: 36, height: 36, borderRadius: 18,
@@ -2293,19 +2316,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.input, borderWidth: 1, borderColor: '#f59e0b40',
     borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6,
   },
-  addTaskBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    marginHorizontal: 14, marginTop: 12, marginBottom: 4,
+  toolbarBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 9, borderRadius: 10,
     backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.blueSoft,
   },
-  addTaskBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blue },
+  toolbarBtnFull: { marginHorizontal: 14, marginTop: 12, marginBottom: 4 },
+  toolbarBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.blue },
   taskToolbar: {
     flexDirection: 'row', gap: 8,
     marginHorizontal: 14, marginTop: 12, marginBottom: 4,
   },
   bonusBtn: {
-    flex: 1, marginHorizontal: 0, marginTop: 0, marginBottom: 0,
     borderColor: '#78350f',
   },
   redemptionActionRow: {
@@ -2319,18 +2341,10 @@ const styles = StyleSheet.create({
   redemptionRejectText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.red },
   redemptionApproveBtn: { backgroundColor: '#052e16', borderColor: '#22c55e50' },
   redemptionApproveText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#4ade80' },
-  editProfileBtn: {
-    position: 'absolute', top: 10, right: 10,
-    width: 30, height: 30, borderRadius: 15,
-    backgroundColor: COLORS.blueSoft, justifyContent: 'center', alignItems: 'center',
-    zIndex: 10,
-  },
   viewAsChildBtn: {
-    position: 'absolute', top: 10, right: 48,
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    height: 30, paddingHorizontal: 10, borderRadius: 15,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
+    height: 30, paddingHorizontal: 12, borderRadius: 15,
     backgroundColor: COLORS.blueSoft, borderWidth: 1, borderColor: COLORS.accent,
-    zIndex: 10,
   },
   viewAsChildText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
   profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
