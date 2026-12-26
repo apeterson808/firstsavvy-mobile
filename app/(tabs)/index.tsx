@@ -1889,7 +1889,7 @@ const styles = StyleSheet.create({
   modeTabText: { fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted, textAlign: 'center' },
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
-  quickHousehold: { marginTop: -12, marginHorizontal: -16, marginBottom: 16, paddingTop: 108, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, backgroundColor: COLORS.paleBlue, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#b8d0df' },
+  quickHousehold: { marginTop: -12, marginHorizontal: -16, marginBottom: 16, paddingTop: 96, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, backgroundColor: COLORS.paleBlue, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#b8d0df' },
   quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
   quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 14, alignItems: 'flex-start', gap: 16 },
