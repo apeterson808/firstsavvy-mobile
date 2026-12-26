@@ -1,15 +1,14 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
-import { Check, ChevronRight, LayoutGrid, Settings, X } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronRight, LayoutGrid, Settings, X } from 'lucide-react-native';
 import { useProfile, type OpenProfile } from '@/context/ProfileContext';
 import { Avatar } from '@/components/profiles/CanvasNodes';
 import { COLORS } from '@/lib/theme';
 
 interface ProfileSwitcherProps {
-  /** Name shown on the avatar when the active tab isn't a known profile (e.g. contact view). */
   activeName?: string;
-  activeAvatarUrl?: string | null;
+  notificationDot?: boolean;
 }
 
 interface AnchorFrame {
@@ -48,22 +47,23 @@ function handleSelect(
   }
 }
 
-export default function ProfileSwitcher({ activeName, activeAvatarUrl }: ProfileSwitcherProps) {
-  const { availableProfiles, activeOpenProfileId, switchProfile, openProfile } = useProfile();
+export default function ProfileSwitcher({ activeName, notificationDot }: ProfileSwitcherProps) {
+  const { activeProfile, availableProfiles, activeOpenProfileId, switchProfile, openProfile } = useProfile();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const triggerRef = useRef<ComponentRef<typeof View> | null>(null);
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState<MenuPosition>({ top: 60, left: SCREEN_MARGIN, pointerLeft: MENU_WIDTH - 26 });
 
-  const activeTab = availableProfiles.find((profile) => profile.id === activeOpenProfileId);
-  const name = activeTab?.label ?? activeName ?? 'Profile';
-  const avatarUrl = activeTab?.avatarUrl ?? activeAvatarUrl ?? null;
+  const householdProfile = availableProfiles.find(
+    (profile) => profile.kind === 'workspace' && profile.workspaceProfile?.profile_type === 'household'
+  );
+  const householdName = activeProfile?.household_name ?? householdProfile?.label ?? activeName ?? 'Household';
 
   function openMenu(): void {
     triggerRef.current?.measureInWindow((x: number, y: number, width: number, height: number) => {
       const left = Math.max(
         SCREEN_MARGIN,
-        Math.min(x + width - MENU_WIDTH, screenWidth - MENU_WIDTH - SCREEN_MARGIN),
+        Math.min(x + width / 2 - MENU_WIDTH / 2, screenWidth - MENU_WIDTH - SCREEN_MARGIN),
       );
       const belowTop = y + height + 8;
       const top = belowTop + MENU_ESTIMATED_HEIGHT > screenHeight - SCREEN_MARGIN
@@ -83,9 +83,11 @@ export default function ProfileSwitcher({ activeName, activeAvatarUrl }: Profile
           onPress={openMenu}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel={`Switch profile, currently ${name}`}
+          accessibilityLabel={`Choose household or profile, currently ${householdName}`}
         >
-          <Avatar uri={avatarUrl} name={name} size={36} />
+          <Text style={styles.triggerText} numberOfLines={1}>{householdName}</Text>
+          <ChevronDown size={16} color={COLORS.text} strokeWidth={2} />
+          {notificationDot && <View style={styles.notificationDot} />}
         </TouchableOpacity>
       </View>
 
@@ -96,8 +98,8 @@ export default function ProfileSwitcher({ activeName, activeAvatarUrl }: Profile
           <View style={[styles.menu, { top: position.top, left: position.left }]}>
             <View style={styles.menuHeader}>
               <View>
-                <Text style={styles.title}>Profiles</Text>
-                <Text style={styles.subtitle}>Switch your First Savvy view</Text>
+                <Text style={styles.title}>Household</Text>
+                <Text style={styles.subtitle}>Switch your household or family view</Text>
               </View>
               <TouchableOpacity
                 style={styles.closeButton}
@@ -144,7 +146,7 @@ export default function ProfileSwitcher({ activeName, activeAvatarUrl }: Profile
               activeOpacity={0.75}
             >
               <LayoutGrid size={17} color={COLORS.blueDark} />
-              <Text style={styles.actionText}>Canvas</Text>
+              <Text style={styles.actionText}>View Canvas</Text>
               <ChevronRight size={17} color={COLORS.lightMuted} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -164,7 +166,21 @@ export default function ProfileSwitcher({ activeName, activeAvatarUrl }: Profile
 }
 
 const styles = StyleSheet.create({
-  trigger: { width: 36, height: 36, borderRadius: 18 },
+  trigger: {
+    minHeight: 40,
+    maxWidth: 260,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.78)',
+    borderWidth: 1,
+    borderColor: '#c4d7e4',
+  },
+  triggerText: { maxWidth: 210, fontFamily: 'Nunito-ExtraBold', fontSize: 15, color: COLORS.text },
+  notificationDot: { position: 'absolute', top: 3, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   modalRoot: { flex: 1 },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15, 23, 42, 0.12)' },
   pointer: {
