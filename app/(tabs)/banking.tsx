@@ -2,7 +2,6 @@ import {
   View,
   StyleSheet,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { AccountsPanel } from '@/components/banking/AccountsPanel';
@@ -25,7 +24,7 @@ export default function BankingScreen() {
   const activeTab: TabKey = requestedTab ?? 'spending';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.safe}>
       <HouseholdHeader displayName={displayName} />
       <View style={styles.body}>
         {activeTab === 'spending' && <SpendingPanel />}
@@ -33,7 +32,7 @@ export default function BankingScreen() {
         {activeTab === 'rules' && <RulesPanel />}
         {activeTab === 'accounts' && <AccountsPanel />}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

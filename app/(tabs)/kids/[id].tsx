@@ -16,7 +16,6 @@ import {
   TextInput,
   PanResponder,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ArrowLeft,
@@ -138,6 +137,7 @@ import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import { useAppNavigation } from '@/context/AppNavigationContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { ProfileSideMenu, type ProfileSection } from '@/components/profiles/ProfileSideMenu';
 import { Menu } from 'lucide-react-native';
@@ -1930,6 +1930,7 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
 
 export default function DetailScreen() {
   const { id, kind, section } = useLocalSearchParams<{ id: string; kind: string; section?: string }>();
+  const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const { activeProfile, enterChildView } = useProfile();
   // Co-owners have no profiles row of their own; fall back to the active workspace profile
@@ -1962,8 +1963,8 @@ export default function DetailScreen() {
 
   if (isContact && !contact) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <View style={styles.header}>
+      <View style={styles.safe}>
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <ArrowLeft size={20} color="#f1f5f9" />
           </TouchableOpacity>
@@ -1975,7 +1976,7 @@ export default function DetailScreen() {
             <Text style={styles.backBtnAltText}>Go Back</Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -1983,9 +1984,9 @@ export default function DetailScreen() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.safe}>
       {isContact ? (
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <ArrowLeft size={20} color="#f1f5f9" />
           </TouchableOpacity>
@@ -1993,7 +1994,7 @@ export default function DetailScreen() {
           <View style={{ width: 36 }} />
         </View>
       ) : (
-        <View style={styles.accountHeader}>
+        <View style={[styles.accountHeader, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
           <View style={styles.headerLeft}>
             <TouchableOpacity
               style={styles.headerIconButton}
@@ -2044,7 +2045,7 @@ export default function DetailScreen() {
           </View>
         )
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -2077,7 +2078,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text },
   scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 48 },
+  content: { padding: 16, paddingTop: 12, paddingBottom: 48 },
 
   profileCard: {
     borderRadius: 20, padding: 16,

@@ -7,7 +7,6 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { PieChart } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -138,17 +137,17 @@ export default function BudgetScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.safe}>
         <HouseholdHeader displayName={displayName} />
         <View style={styles.loadingCenter}>
           <ActivityIndicator color={COLORS.blue} size="large" />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.safe}>
       <HouseholdHeader displayName={displayName} />
       <ScrollView
         style={styles.scroll}
@@ -257,14 +256,14 @@ export default function BudgetScreen() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { padding: 20, paddingTop: 56, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: 12, paddingBottom: 40 },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text },
   monthLabel: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, marginTop: 2, marginBottom: 20 },

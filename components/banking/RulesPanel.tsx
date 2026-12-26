@@ -136,7 +136,7 @@ export function RulesPanel() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
   ruleCard: {
     flexDirection: 'row', alignItems: 'center',

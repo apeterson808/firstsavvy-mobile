@@ -2,6 +2,8 @@ import { Tabs, router, useGlobalSearchParams, usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { COLORS } from '@/lib/theme';
 import {
@@ -195,6 +197,7 @@ function ShortcutTabBar({
 
 export default function TabsLayout() {
   const { childViewOf, exitChildView } = useProfile();
+  const insets = useSafeAreaInsets();
   return (
     <View style={styles.root}>
       <Tabs
@@ -261,6 +264,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="password-vault" options={{ href: null }} />
       <Tabs.Screen name="affiliate" options={{ href: null }} />
       </Tabs>
+      <BlurView intensity={55} tint="light" style={styles.statusScrim} pointerEvents="none">
+        <View style={{ height: Math.max(insets.top, 10) }} />
+      </BlurView>
       {childViewOf && (
         <ChildViewOverlay
           childId={childViewOf.childId ?? childViewOf.id}
@@ -273,6 +279,15 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  statusScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 40,
+    elevation: 40,
+    backgroundColor: 'rgba(247,249,252,0.72)',
+  },
   tabBar: {
     position: 'absolute',
     left: 14,

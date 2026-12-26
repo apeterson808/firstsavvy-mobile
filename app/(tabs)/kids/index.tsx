@@ -16,13 +16,13 @@ import {
   LayoutAnimation,
   UIManager,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, Plus, Star, Users, X, ChevronDown, Menu } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { router } from 'expo-router';
 import { COLORS } from '@/lib/theme';
 import { useAppNavigation } from '@/context/AppNavigationContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SideMenu } from '@/components/shell/SideMenu';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -130,6 +130,7 @@ const sectionStyles = StyleSheet.create({
 export default function ContactsScreen() {
   const { profile } = useAuth();
   const { refreshVersion, reportScroll } = useAppNavigation();
+  const insets = useSafeAreaInsets();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [levelNames, setLevelNames] = useState<Record<number, string>>({});
@@ -237,8 +238,8 @@ export default function ContactsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.header}>
+    <View style={styles.safe}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TouchableOpacity
             style={styles.menuButton}
@@ -436,7 +437,7 @@ export default function ContactsScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -465,7 +466,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular', fontSize: 15, color: COLORS.text,
   },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
   card: {
     backgroundColor: COLORS.white, borderRadius: 16,
     borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden',

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
 import { COLORS } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -390,28 +389,28 @@ export default function NetWorthScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.safe}>
         <HouseholdHeader displayName={displayName} />
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.blue} size="large" />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (error) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.safe}>
         <HouseholdHeader displayName={displayName} />
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.safe}>
       <HouseholdHeader displayName={displayName} />
       <ScrollView
           style={styles.page}
@@ -456,7 +455,7 @@ export default function NetWorthScreen() {
         {!dateOfBirth && <View style={styles.noticeCard}><Text style={styles.noticeText}>Add your birth date in settings to see the projection to age 100.</Text></View>}
         <Text style={styles.hint}>Drag to move through time. Pinch to zoom.</Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -471,7 +470,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingTop: 56,
+    paddingTop: 12,
     paddingBottom: 40,
   },
   center: {

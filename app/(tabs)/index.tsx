@@ -15,7 +15,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -1253,7 +1252,7 @@ export default function DashboardScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.safe}>
       <HouseholdHeader
         displayName={displayName}
         notificationDot={Object.values(pendingByChild).some((count) => count > 0)}
@@ -1785,7 +1784,7 @@ export default function DashboardScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -1867,7 +1866,7 @@ function SectionHeader({ title, action, onPress, light = false }: SectionHeaderP
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 56, paddingBottom: 36 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36 },
   contentWide: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   emptyCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background, padding: 32 },

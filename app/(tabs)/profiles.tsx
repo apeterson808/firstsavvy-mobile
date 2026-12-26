@@ -9,6 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
   Network,
@@ -53,6 +54,7 @@ interface HouseholdInvitation {
 
 export default function ProfilesScreen() {
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
   const { profiles, activeProfile, refreshProfiles, switchProfile, openProfile } = useProfile();
   const { refreshVersion, reportScroll, setBottomNavSuppress } = useAppNavigation();
 
@@ -317,9 +319,9 @@ export default function ProfilesScreen() {
   const activeProfileId = activeProfile?.id ?? null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['left', 'right']}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
         <View style={styles.headerBrand}>
           <TouchableOpacity
             onPress={() => router.replace('/(tabs)/profiles')}
