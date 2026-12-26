@@ -21,6 +21,7 @@ import {
   Nunito_800ExtraBold,
 } from '@expo-google-fonts/nunito';
 import * as SplashScreen from 'expo-splash-screen';
+import { COLORS } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -70,7 +71,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: COLORS.background }}>
       <SafeAreaProvider>
         <AuthProvider>
           <AppNavigationProvider>
