@@ -137,6 +137,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
+import { useAppNavigation } from '@/context/AppNavigationContext';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { ProfileSideMenu, type ProfileSection } from '@/components/profiles/ProfileSideMenu';
 import { Menu } from 'lucide-react-native';
@@ -827,6 +828,7 @@ type SectionParam = 'tasks' | 'rewards' | 'activity';
 
 function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: { childId: string; profile: { id: string }; section?: SectionParam | null; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void }) {
   const { openProfile } = useProfile();
+  const { reportScroll } = useAppNavigation();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -1690,6 +1692,8 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#60a5fa" />}
       >
         <LinearGradient colors={[COLORS.white, COLORS.blueSoft]} style={styles.profileCard}>

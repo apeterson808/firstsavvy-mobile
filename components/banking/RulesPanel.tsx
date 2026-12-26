@@ -32,7 +32,7 @@ interface Rule {
 
 export function RulesPanel() {
   const { activeProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -90,6 +90,8 @@ export function RulesPanel() {
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.content}
+      onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.blue} />}
     >
       {rules.map((rule, idx) => (

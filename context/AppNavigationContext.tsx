@@ -105,12 +105,12 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
   const reportScroll = useCallback((offsetY: number): void => {
     const previousOffset = lastScrollOffsetRef.current;
     lastScrollOffsetRef.current = Math.max(offsetY, 0);
-    if (offsetY <= 4) {
+    if (offsetY <= 2) {
       setBottomNavVisible(true);
       return;
     }
-    if (offsetY - previousOffset > 4) setBottomNavVisible(false);
-    if (previousOffset - offsetY > 4) setBottomNavVisible(true);
+    if (offsetY - previousOffset > 1) setBottomNavVisible(false);
+    if (previousOffset - offsetY > 1) setBottomNavVisible(true);
   }, []);
 
   const value = useMemo(

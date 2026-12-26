@@ -224,7 +224,7 @@ function buildChart(
 
 export function SpendingPanel() {
   const { activeProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const { width: viewportWidth } = useWindowDimensions();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -388,6 +388,8 @@ export function SpendingPanel() {
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.content}
+      onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={COLORS.blue} />}
     >
       <View style={styles.titleRow}>

@@ -140,7 +140,7 @@ function groupAccounts(accounts: Account[]): AccountGroup[] {
 
 export function AccountsPanel() {
   const { activeProfile } = useProfile();
-  const { refreshVersion } = useAppNavigation();
+  const { refreshVersion, reportScroll } = useAppNavigation();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -184,6 +184,8 @@ export function AccountsPanel() {
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.content}
+      onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
