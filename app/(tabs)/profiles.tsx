@@ -13,7 +13,6 @@ import { router } from 'expo-router';
 import {
   Network,
   LayoutGrid,
-  Settings,
   Plus,
   Star,
   CheckSquare,
@@ -22,7 +21,6 @@ import {
   X,
   ChevronRight,
   Home,
-  Menu,
 } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -35,7 +33,7 @@ import FamilyCanvas, {
   type CanvasBusiness,
 } from '@/components/profiles/FamilyCanvas';
 import { Avatar } from '@/components/profiles/CanvasNodes';
-import { SideMenu } from '@/components/shell/SideMenu';
+import { SettingsMenu } from '@/components/shell/SettingsMenu';
 import { COLORS } from '@/lib/theme';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -61,7 +59,6 @@ export default function ProfilesScreen() {
   const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const [selfName, setSelfName] = useState('');
   const [selfAvatarUrl, setSelfAvatarUrl] = useState<string | null>(null);
@@ -319,15 +316,6 @@ export default function ProfilesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerBrand}>
-          <TouchableOpacity
-            style={styles.menuButton}
-            onPress={() => setMenuOpen(true)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Open menu"
-          >
-            <Menu size={19} color={COLORS.text} strokeWidth={2} />
-          </TouchableOpacity>
           <View>
             <Text style={styles.brandTop}>FIRST</Text>
             <Text style={styles.brandBottom}>SAVVY</Text>
@@ -350,21 +338,9 @@ export default function ProfilesScreen() {
               <LayoutGrid size={15} color={viewMode === 'grid' ? COLORS.text : COLORS.muted} />
             </TouchableOpacity>
           </View>
-          {hasProfile && (members.length > 0 || children.length > 0) && (
-            <TouchableOpacity
-              style={styles.settingsBtn}
-              onPress={() => router.push('/(tabs)/user-settings')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="User settings"
-            >
-              <Settings size={16} color={COLORS.muted} />
-            </TouchableOpacity>
-          )}
+          {hasProfile && (members.length > 0 || children.length > 0) && <SettingsMenu />}
         </View>
       </View>
-      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
-
       {pendingCount > 0 && (
         <View style={styles.pendingBanner}>
           <CheckSquare size={14} color={COLORS.blueDark} />
@@ -552,7 +528,6 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  menuButton: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' },
   brandTop: { fontFamily: 'Inter-Light', fontSize: 8, color: COLORS.lightMuted, letterSpacing: 1 },
   brandBottom: { fontFamily: 'Inter-Bold', fontSize: 16, color: COLORS.text, letterSpacing: -0.3, lineHeight: 18 },
   headerDivider: { width: 1, height: 20, backgroundColor: COLORS.border },
@@ -567,16 +542,6 @@ const styles = StyleSheet.create({
   },
   toggleBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7 },
   toggleBtnActive: { backgroundColor: COLORS.white, shadowColor: COLORS.text, shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
-  settingsBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.white,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   pendingBanner: {
     flexDirection: 'row',
     alignItems: 'center',
