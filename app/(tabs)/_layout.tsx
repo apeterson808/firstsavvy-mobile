@@ -264,7 +264,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="password-vault" options={{ href: null }} />
       <Tabs.Screen name="affiliate" options={{ href: null }} />
       </Tabs>
-      <BlurView intensity={55} tint="light" style={styles.statusScrim} pointerEvents="none">
+      <BlurView intensity={35} tint="light" style={styles.statusScrim} pointerEvents="none">
         <View style={{ height: Math.max(insets.top, 10) }} />
       </BlurView>
       {childViewOf && (
@@ -286,7 +286,9 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 40,
     elevation: 40,
-    backgroundColor: 'rgba(247,249,252,0.72)',
+    backgroundColor: 'rgba(247,249,252,0.28)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.22)',
   },
   tabBar: {
     position: 'absolute',

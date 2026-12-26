@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { Bell, Menu } from 'lucide-react-native';
 import { useState } from 'react';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { SideMenu } from '@/components/shell/SideMenu';
@@ -27,7 +27,7 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
   return (
     <>
       <Animated.View pointerEvents={chromeShown ? 'auto' : 'none'} style={[styles.headerWrap, chromeStyle]}>
-        <BlurView intensity={55} tint="light" style={styles.headerBlur}>
+        <BlurView intensity={35} tint="light" style={styles.headerBlur}>
           <View style={[styles.headerInner, { paddingTop: Math.max(insets.top, 10) + 2 }]}>
             <View style={styles.headerLeft}>
               <TouchableOpacity
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     zIndex: 20,
     elevation: 20,
   },
-  headerBlur: { width: '100%' },
+  headerBlur: { width: '100%', overflow: 'hidden' },
   headerInner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -86,7 +86,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 10,
-    backgroundColor: 'rgba(247,249,252,0.72)',
+    backgroundColor: 'rgba(247,249,252,0.38)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.28)',
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   menuButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
