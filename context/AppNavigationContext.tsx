@@ -8,6 +8,8 @@ interface AppNavigationContextValue {
   canGoForward: boolean;
   refreshVersion: number;
   bottomNavVisible: boolean;
+  bottomNavSuppress: boolean;
+  setBottomNavSuppress: (value: boolean) => void;
   reportScroll: (offsetY: number) => void;
   goBack: () => void;
   goForward: () => void;
@@ -19,6 +21,8 @@ const AppNavigationContext = createContext<AppNavigationContextValue>({
   canGoForward: false,
   refreshVersion: 0,
   bottomNavVisible: true,
+  bottomNavSuppress: false,
+  setBottomNavSuppress: () => {},
   reportScroll: () => {},
   goBack: () => {},
   goForward: () => {},
@@ -39,6 +43,7 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
   const [historyVersion, setHistoryVersion] = useState(0);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [bottomNavVisible, setBottomNavVisible] = useState(true);
+  const [bottomNavSuppress, setBottomNavSuppress] = useState(false);
   const lastScrollOffsetRef = useRef(0);
 
   useEffect(() => {
@@ -54,6 +59,7 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     lastScrollOffsetRef.current = 0;
     setBottomNavVisible(true);
+    setBottomNavSuppress(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -113,12 +119,14 @@ export function AppNavigationProvider({ children }: { children: ReactNode }) {
       canGoForward: indexRef.current >= 0 && indexRef.current < historyRef.current.length - 1,
       refreshVersion,
       bottomNavVisible,
+      bottomNavSuppress,
+      setBottomNavSuppress,
       reportScroll,
       goBack,
       goForward,
       refresh,
     }),
-    [bottomNavVisible, goBack, goForward, historyVersion, refresh, refreshVersion, reportScroll]
+    [bottomNavSuppress, bottomNavVisible, goBack, goForward, historyVersion, refresh, refreshVersion, reportScroll]
   );
 
   return <AppNavigationContext.Provider value={value}>{children}</AppNavigationContext.Provider>;

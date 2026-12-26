@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { AppNavigationProvider } from '@/context/AppNavigationContext';
@@ -70,14 +71,16 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <AppNavigationProvider>
-          <ProfileProvider>
-            <RootNavigator />
-            <StatusBar style="auto" />
-          </ProfileProvider>
-        </AppNavigationProvider>
-      </AuthProvider>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <AppNavigationProvider>
+            <ProfileProvider>
+              <RootNavigator />
+              <StatusBar style="auto" />
+            </ProfileProvider>
+          </AppNavigationProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

@@ -563,9 +563,6 @@ export default function FamilyCanvas({
         </Animated.View>
       </GestureDetector>
 
-      <View style={styles.canvasHint} pointerEvents="none">
-        <Text style={styles.canvasHintText}>Drag the map to explore</Text>
-      </View>
       <View style={styles.zoomControls}>
         <TouchableOpacity style={styles.zoomButton} onPress={() => zoomBy(0.85)} accessibilityLabel="Zoom out">
           <Text style={styles.zoomButtonText}>−</Text>
@@ -591,8 +588,6 @@ const styles = StyleSheet.create({
   emptyBtnText: { fontFamily: 'Inter-SemiBold', fontSize: 15, color: COLORS.white },
   edgeLabel: { position: 'absolute', backgroundColor: '#ffffff', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: '#fed7aa' },
   edgeLabelText: { fontFamily: 'Inter-SemiBold', fontSize: 10, color: '#ea580c' },
-  canvasHint: { position: 'absolute', top: 14, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.86)' },
-  canvasHintText: { fontFamily: 'Inter-Medium', fontSize: 11, color: COLORS.muted },
   zoomControls: { position: 'absolute', right: 16, bottom: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: COLORS.border, shadowColor: COLORS.text, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   zoomButton: { minWidth: 34, height: 32, paddingHorizontal: 6, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   zoomButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 22, color: COLORS.blueDark, lineHeight: 24 },

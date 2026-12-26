@@ -54,7 +54,7 @@ interface HouseholdInvitation {
 export default function ProfilesScreen() {
   const { user } = useAuth();
   const { profiles, activeProfile, refreshProfiles, switchProfile, openProfile } = useProfile();
-  const { refreshVersion, reportScroll } = useAppNavigation();
+  const { refreshVersion, reportScroll, setBottomNavSuppress } = useAppNavigation();
 
   const [viewMode, setViewMode] = useState<'web' | 'grid'>('web');
   const [loading, setLoading] = useState(true);
@@ -70,6 +70,11 @@ export default function ProfilesScreen() {
   const [pendingCount, setPendingCount] = useState(0);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [hasProfile, setHasProfile] = useState(false);
+
+  useEffect(() => {
+    setBottomNavSuppress(true);
+    return () => setBottomNavSuppress(false);
+  }, [setBottomNavSuppress]);
 
   const loadData = useCallback(async () => {
     if (!user) {
@@ -316,10 +321,17 @@ export default function ProfilesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerBrand}>
-          <View>
-            <Text style={styles.brandTop}>FIRST</Text>
-            <Text style={styles.brandBottom}>SAVVY</Text>
-          </View>
+          <TouchableOpacity
+            onPress={() => router.replace('/(tabs)/profiles')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Profiles canvas"
+          >
+            <View>
+              <Text style={styles.brandTop}>FIRST</Text>
+              <Text style={styles.brandBottom}>SAVVY</Text>
+            </View>
+          </TouchableOpacity>
           <View style={styles.headerDivider} />
           <Text style={styles.headerTitle}>Profiles</Text>
         </View>
@@ -522,7 +534,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingTop: 12,
+    paddingBottom: 10,
     backgroundColor: COLORS.white,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,

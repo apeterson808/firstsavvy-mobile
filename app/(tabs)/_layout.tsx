@@ -20,7 +20,7 @@ import { ChildViewOverlay } from '@/components/profiles/ChildViewOverlay';
 
 import type { ReactNode } from 'react';
 
-type FavoriteRouteName = 'index' | 'networth' | 'kids' | 'profiles';
+type FavoriteRouteName = 'index' | 'networth' | 'kids' | 'budgeting';
 
 function ShortcutTabBar({
   state,
@@ -32,7 +32,7 @@ function ShortcutTabBar({
   const { tab, kind, id, section } = useGlobalSearchParams<{ tab?: string; kind?: string; id?: string; section?: string }>();
   const pathname = usePathname();
   const { activeProfile } = useProfile();
-  const { bottomNavVisible } = useAppNavigation();
+  const { bottomNavVisible, bottomNavSuppress } = useAppNavigation();
   const currentRoute = state.routes[state.index];
   // The child detail screen is nested inside the kids stack, so the tab route is still named "kids".
   const childDetailFocused = pathname.includes('/kids/') && kind === 'child' && Boolean(id);
@@ -49,22 +49,20 @@ function ShortcutTabBar({
           ? 3
           : currentRoute?.name === 'kids'
             ? 4
-            : currentRoute?.name === 'profiles'
+            : currentRoute?.name === 'budgeting'
               ? 5
               : 0;
   const [tabContentWidth, setTabContentWidth] = useState(0);
   const selectionX = useSharedValue(0);
-  const profileName = activeProfile?.display_name ?? 'Your Profile';
-  const initials = profileName.trim().split(' ').map((part) => part.charAt(0)).join('').slice(0, 2).toUpperCase();
   useEffect(() => {
     if (tabContentWidth <= 0) return;
     selectionX.value = withTiming(activeIndex * (tabContentWidth / 6), { duration: 240 });
   }, [activeIndex, selectionX, tabContentWidth]);
 
   const barStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(bottomNavVisible ? 1 : 0, { duration: 180 }),
-    transform: [{ translateY: withTiming(bottomNavVisible ? 0 : 90, { duration: 220 }) }],
-  }), [bottomNavVisible]);
+    opacity: withTiming(bottomNavVisible && !bottomNavSuppress ? 1 : 0, { duration: 180 }),
+    transform: [{ translateY: withTiming(bottomNavVisible && !bottomNavSuppress ? 0 : 90, { duration: 220 }) }],
+  }), [bottomNavVisible, bottomNavSuppress]);
   const selectionStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: selectionX.value }],
   }));
@@ -104,13 +102,7 @@ function ShortcutTabBar({
         activeOpacity={0.75}
       >
         <View style={styles.tabIconStack}>
-          {routeName === 'profiles' ? (
-            <View style={[styles.profileIcon, isFocused && styles.profileIconActive]}>
-              <Text style={styles.profileIconText}>{initials}</Text>
-            </View>
-          ) : (
-            <View style={styles.iconWrap}>{icon}</View>
-          )}
+          <View style={styles.iconWrap}>{icon}</View>
           <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>{label}</Text>
         </View>
       </TouchableOpacity>
@@ -160,7 +152,7 @@ function ShortcutTabBar({
 
   return (
     <Animated.View
-      pointerEvents={bottomNavVisible ? 'auto' : 'none'}
+      pointerEvents={bottomNavVisible && !bottomNavSuppress ? 'auto' : 'none'}
       style={[styles.tabBar, { bottom: Math.max(insets.bottom, 10) }, barStyle]}
     >
       <View style={styles.tabContent} onLayout={(event) => setTabContentWidth(event.nativeEvent.layout.width)}>
@@ -193,7 +185,7 @@ function ShortcutTabBar({
             )}
             {renderRouteShortcut('networth')}
             {renderRouteShortcut('kids')}
-            {renderRouteShortcut('profiles')}
+            {renderRouteShortcut('budgeting')}
           </>
         )}
       </View>
@@ -250,7 +242,13 @@ export default function TabsLayout() {
           href: '/profiles',
         }}
       />
-      <Tabs.Screen name="budgeting" options={{ href: null }} />
+      <Tabs.Screen
+        name="budgeting"
+        options={{
+          href: null,
+          tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size - 2} />,
+        }}
+      />
 
       <Tabs.Screen name="user-settings" options={{ href: null }} />
 
