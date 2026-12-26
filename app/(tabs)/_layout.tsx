@@ -286,9 +286,8 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 40,
     elevation: 40,
-    backgroundColor: 'rgba(247,249,252,0.28)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: 'transparent',
+    overflow: 'hidden',
   },
   tabBar: {
     position: 'absolute',
