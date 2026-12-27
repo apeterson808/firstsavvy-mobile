@@ -8,7 +8,7 @@ import { SideMenu } from '@/components/shell/SideMenu';
 import { useAppNavigation } from '@/context/AppNavigationContext';
 import { COLORS } from '@/lib/theme';
 
-export function HouseholdHeader({ displayName, notificationDot = false }: { displayName: string; notificationDot?: boolean }) {
+export function HouseholdHeader({ displayName, notificationDot = false, onMenuPress }: { displayName: string; notificationDot?: boolean; onMenuPress?: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const { headerVisible, bottomNavSuppress } = useAppNavigation();
@@ -25,7 +25,7 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
           <View style={styles.headerSide}>
             <TouchableOpacity
               style={styles.menuButton}
-              onPress={() => setMenuOpen(true)}
+              onPress={() => { if (onMenuPress) onMenuPress(); else setMenuOpen(true); }}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Open menu"
@@ -39,7 +39,7 @@ export function HouseholdHeader({ displayName, notificationDot = false }: { disp
           <View style={styles.headerSide} />
         </View>
       </Animated.View>
-      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
+      <SideMenu visible={!onMenuPress && menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }

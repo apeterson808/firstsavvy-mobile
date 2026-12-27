@@ -19,7 +19,6 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ArrowLeft,
-  Bell,
   Star,
   CircleCheck,
   CircleX,
@@ -138,9 +137,8 @@ import { COLORS } from '@/lib/theme';
 import { useProfile } from '@/context/ProfileContext';
 import { useAppNavigation } from '@/context/AppNavigationContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ProfileSwitcher from '@/components/profiles/ProfileSwitcher';
 import { ProfileSideMenu, type ProfileSection } from '@/components/profiles/ProfileSideMenu';
-import { Menu } from 'lucide-react-native';
+import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -545,11 +543,6 @@ function childDisplayName(c: ChildProfile) {
   return c.display_name ?? c.first_name ?? c.child_name;
 }
 
-function calcAge(dob: string | null) {
-  if (!dob) return null;
-  return Math.floor((Date.now() - new Date(dob).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
-}
-
 function initials(name: string) {
   const parts = name.trim().split(' ');
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase().slice(0, 2);
@@ -827,7 +820,7 @@ interface MenuState { visible: boolean; itemId: string | null; type: 'task' | 'r
 type SectionParam = 'tasks' | 'rewards' | 'activity';
 
 function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: { childId: string; profile: { id: string }; section?: SectionParam | null; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void }) {
-  const { openProfile } = useProfile();
+  const { openProfile, enterChildView } = useProfile();
   const { reportScroll } = useAppNavigation();
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [levelName, setLevelName] = useState<string | null>(null);
@@ -1236,7 +1229,6 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
   }
 
   const name = childDisplayName(child);
-  const childAge = calcAge(child.date_of_birth);
   const menuSection: ProfileSection = bottomNavSection === 'Rewards' ? 'rewards' : bottomNavSection === 'Activity' ? 'activity' : 'tasks';
 
   return (
@@ -1717,18 +1709,24 @@ function ChildDetail({ childId, profile, section, menuOpen, onMenuOpenChange }: 
                   <Text style={styles.levelChipText}>{levelName}</Text>
                 </View>
               ) : null}
-              {child.date_of_birth && (
-                <Text style={styles.profileAge}>
-                  {calcAge(child.date_of_birth) != null ? `Age ${calcAge(child.date_of_birth)}` : ''}
-                </Text>
+            </View>
+            <View style={styles.profileActions}>
+              <TouchableOpacity
+                style={styles.viewAsChildButton}
+                onPress={() => enterChildView({ id: child.id, kind: 'child', label: name, avatarUrl: child.avatar_url, childId: child.id })}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${name} as child`}
+              >
+                <Text style={styles.viewAsChildButtonText}>View as Child</Text>
+              </TouchableOpacity>
+              {child.family_role !== 'spouse_partner' && (
+                <View style={styles.starsBadge}>
+                  <Star size={13} color="#fbbf24" fill="#fbbf24" />
+                  <Text style={styles.starsBadgeText}>{child.stars_balance ?? 0}</Text>
+                </View>
               )}
             </View>
-            {child.family_role !== 'spouse_partner' && (
-              <View style={styles.starsBadge}>
-                <Star size={13} color="#fbbf24" fill="#fbbf24" />
-                <Text style={styles.starsBadgeText}>{child.stars_balance ?? 0}</Text>
-              </View>
-            )}
           </View>
         </LinearGradient>
 
@@ -1932,9 +1930,10 @@ export default function DetailScreen() {
   const { id, kind, section } = useLocalSearchParams<{ id: string; kind: string; section?: string }>();
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
-  const { activeProfile, enterChildView } = useProfile();
+  const { activeProfile } = useProfile();
   // Co-owners have no profiles row of their own; fall back to the active workspace profile
   const workingProfile = activeProfile ?? profile;
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [contact, setContact] = useState<Contact | null>(null);
   const [contactLoading, setContactLoading] = useState(kind === 'contact');
 
@@ -1981,7 +1980,6 @@ export default function DetailScreen() {
   }
 
   const accountName = profile?.display_name ?? 'Your Profile';
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   return (
     <View style={styles.safe}>
@@ -1994,38 +1992,7 @@ export default function DetailScreen() {
           <View style={{ width: 36 }} />
         </View>
       ) : (
-        <View style={[styles.accountHeader, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
-          <View style={styles.headerLeft}>
-            <TouchableOpacity
-              style={styles.headerIconButton}
-              onPress={() => setProfileMenuOpen(true)}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Open profile menu"
-            >
-              <Menu size={18} color={COLORS.text} strokeWidth={2} />
-            </TouchableOpacity>
-            <View>
-              <Text style={styles.brandTop}>FIRST</Text>
-              <Text style={styles.brandBottom}>SAVVY</Text>
-            </View>
-          </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              style={styles.viewAsChildHeaderBtn}
-              onPress={() => enterChildView({ id, kind: 'child', label: 'Child view', avatarUrl: null, childId: id })}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel="View as child"
-            >
-              <Text style={styles.viewAsChildHeaderText}>View as Child</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.headerIconButton} onPress={() => router.push('/(tabs)/kids')} activeOpacity={0.8}>
-              <Bell size={18} color={COLORS.text} strokeWidth={1.8} />
-            </TouchableOpacity>
-            <ProfileSwitcher activeName={accountName} />
-          </View>
-        </View>
+        <HouseholdHeader displayName={accountName} onMenuPress={() => setProfileMenuOpen(true)} />
       )}
 
       {isContact && contact ? (
@@ -2061,24 +2028,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
   },
-  accountHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: COLORS.background,
-  },
-  brandTop: { fontFamily: 'Inter-Light', fontSize: 9, letterSpacing: 2, color: COLORS.lightMuted },
-  brandBottom: { fontFamily: 'Nunito-ExtraBold', fontSize: 16, lineHeight: 19, letterSpacing: 1, color: COLORS.text },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  viewAsChildHeaderBtn: { paddingHorizontal: 2, paddingVertical: 8 },
-  viewAsChildHeaderText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.accent },
-  headerIconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   backBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center',
   },
   headerTitle: { fontFamily: 'Nunito-Bold', fontSize: 20, color: COLORS.text },
   scroll: { flex: 1 },
-  content: { padding: 16, paddingTop: 12, paddingBottom: 48 },
+  content: { padding: 16, paddingTop: 88, paddingBottom: 48 },
 
   profileCard: {
     borderRadius: 20, padding: 16,
@@ -2088,6 +2044,9 @@ const styles = StyleSheet.create({
   },
   profileIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   profileInfo: { flex: 1, minWidth: 0, gap: 5 },
+  profileActions: { alignItems: 'flex-end', gap: 8 },
+  viewAsChildButton: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: COLORS.blueSoft, borderWidth: 1, borderColor: COLORS.accent },
+  viewAsChildButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
   starsBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     backgroundColor: '#fff7da', paddingHorizontal: 11, paddingVertical: 7,
@@ -2347,7 +2306,6 @@ const styles = StyleSheet.create({
   redemptionRejectText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: COLORS.red },
   redemptionApproveBtn: { backgroundColor: '#052e16', borderColor: '#22c55e50' },
   redemptionApproveText: { fontFamily: 'Inter-SemiBold', fontSize: 13, color: '#4ade80' },
-  profileAge: { fontFamily: 'Inter-Regular', fontSize: 12, color: COLORS.lightMuted },
 });
 
 const epStyles = StyleSheet.create({
