@@ -1261,7 +1261,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   gradient: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 0, paddingTop: 12, paddingBottom: 44, gap: 0 },
+  content: { paddingHorizontal: 0, paddingTop: 108, paddingBottom: 44, gap: 0 },
   errorCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.errorSoft,
     borderWidth: 1, borderColor: '#f3c6c8', borderRadius: 14, padding: 12, marginHorizontal: 12, marginTop: 10,

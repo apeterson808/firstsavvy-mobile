@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingTop: 12,
+    paddingTop: 108,
     paddingBottom: 40,
   },
   center: {
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   chartCard: {
-    marginTop: -56,
+    marginTop: 0,
     marginHorizontal: -16,
     backgroundColor: COLORS.white,
     borderRadius: 0,
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 16,
-    paddingTop: 68,
+    paddingTop: 16,
     paddingBottom: 12,
     alignItems: 'center',
     shadowOpacity: 0,

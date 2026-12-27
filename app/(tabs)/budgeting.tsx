@@ -263,7 +263,7 @@ export default function BudgetScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1 },
-  content: { padding: 20, paddingTop: 12, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: 108, paddingBottom: 40 },
   loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   pageTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 28, color: COLORS.text },
   monthLabel: { fontFamily: 'Inter-Regular', fontSize: 14, color: COLORS.muted, marginTop: 2, marginBottom: 20 },
