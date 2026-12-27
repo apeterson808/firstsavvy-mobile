@@ -57,7 +57,10 @@ export default function ProfileSwitcher({ activeName, notificationDot }: Profile
   const householdProfile = availableProfiles.find(
     (profile) => profile.kind === 'workspace' && profile.workspaceProfile?.profile_type === 'household'
   );
-  const householdName = activeProfile?.household_name ?? householdProfile?.label ?? activeName ?? 'Household';
+  const activeOpen = availableProfiles.find((profile) => profile.id === activeOpenProfileId);
+  const householdName = activeOpen?.kind === 'child'
+    ? activeOpen.label
+    : activeProfile?.household_name ?? householdProfile?.label ?? activeName ?? 'Household';
 
   function openMenu(): void {
     triggerRef.current?.measureInWindow((x: number, y: number, width: number, height: number) => {
