@@ -424,7 +424,7 @@ export default function NetWorthScreen() {
               data={timeline}
               width={chartWidth}
               height={330}
-              initialSpanMs={365.25 * 86400000}
+              initialSpanMs={20 * 30.44 * 86400000}
               onInspect={setInspected}
             />
           </View>

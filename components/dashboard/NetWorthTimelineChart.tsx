@@ -16,14 +16,38 @@ const TODAY_LINE = '#334158';
 const PLOT_TOP = 20;
 const PLOT_BOTTOM_GAP = 36;
 const PLOT_LEFT = 44; // room for dollar labels on the left edge
-const MIN_SPAN_MS = 30 * 86400000;
+const MIN_SPAN_MS = 20 * 86400000;
 const MAX_SPAN_MS = 100 * 365.25 * 86400000;
 const PAD_DAYS = 100;
 const MS_PER_DAY = 86400000;
 const DAYS_PER_MONTH = 30.44;
 // Pinch damping: finger movement raised to this power sets the zoom, so a
 // normal pinch moves a comfortable amount instead of jumping decades.
-const ZOOM_DAMPING = 0.55;
+const ZOOM_DAMPING = 1.0;
+
+// ~20 bars on screen at every zoom level. Zooming out regroups to coarser
+// buckets (months -> 2mo -> ... -> 5yr max); zooming in refines to weeks then
+// days. A new bucket level is picked once the current one would exceed
+// MAX_BARS bars, so bars stay within a narrow width band.
+const TARGET_BARS = 20;
+const MAX_BARS = 30;
+const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 60];
+
+type StepUnit = 'day' | 'week' | 'month';
+interface Step { unit: StepUnit; count: number; ms: number }
+
+function chooseStep(spanMs: number): Step {
+  const candidates: Step[] = [
+    { unit: 'day', count: 1, ms: MS_PER_DAY },
+    { unit: 'week', count: 1, ms: 7 * MS_PER_DAY },
+    { unit: 'week', count: 2, ms: 14 * MS_PER_DAY },
+    ...MONTH_STEPS.map((count) => ({ unit: 'month' as const, count, ms: count * DAYS_PER_MONTH * MS_PER_DAY })),
+  ];
+  for (const step of candidates) {
+    if (spanMs / step.ms <= MAX_BARS) return step;
+  }
+  return candidates[candidates.length - 1];
+}
 
 export interface MonthPoint {
   key: string;
@@ -113,19 +137,32 @@ function yScaleStep(raw: number): number {
   return 10 * power;
 }
 
-// X-axis steps so a zoomed-out view shows fewer, larger periods instead of a
-// cluttered wall of labels. Both the tick labels and the bars follow this step.
-const TICK_STEPS = [1, 2, 3, 6, 12, 24, 60, 120, 240];
-
-function chooseStepMonths(spanDays: number, maxLabels = 8): number {
-  const totalMonths = spanDays / DAYS_PER_MONTH;
-  const raw = totalMonths / maxLabels;
-  return TICK_STEPS.find((step) => step >= raw) ?? TICK_STEPS[TICK_STEPS.length - 1] * 2;
+function dayStartOf(ms: number): number {
+  const date = new Date(ms);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-function tickLabel(date: Date, stepMonths: number): string {
-  if (stepMonths < 12) {
-    if (stepMonths === 1) return date.toLocaleDateString('en-US', { month: 'short' });
+const EPOCH_LOCAL = new Date(1970, 0, 1).getTime();
+
+function bucketStartOf(ms: number, step: Step): number {
+  if (step.unit === 'month') {
+    return msFromMonthIndex(Math.floor(monthIndex(ms) / step.count) * step.count);
+  }
+  const days = step.unit === 'week' ? step.count * 7 : step.count;
+  const epochDays = Math.round((dayStartOf(ms) - EPOCH_LOCAL) / MS_PER_DAY);
+  return EPOCH_LOCAL + (epochDays - (((epochDays % days) + days) % days)) * MS_PER_DAY;
+}
+
+function bucketEndOf(bucketMs: number, step: Step): number {
+  if (step.unit === 'month') return msFromMonthIndex(monthIndex(bucketMs) + step.count);
+  return bucketMs + step.ms;
+}
+
+function tickLabel(ms: number, step: Step): string {
+  const date = new Date(ms);
+  if (step.unit !== 'month') return date.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
+  if (step.count < 12) {
+    if (step.count === 1) return date.toLocaleDateString('en-US', { month: 'short' });
     return `${date.toLocaleDateString('en-US', { month: 'short' })} ’${String(date.getFullYear()).slice(2)}`;
   }
   return String(date.getFullYear());
@@ -147,7 +184,7 @@ export function NetWorthTimelineChart({
   data,
   width,
   height = 330,
-  initialSpanMs = 365.25 * MS_PER_DAY,
+  initialSpanMs = TARGET_BARS * DAYS_PER_MONTH * MS_PER_DAY,
   onInspect,
 }: NetWorthTimelineChartProps) {
   const plotWidth = Math.max(width - PLOT_LEFT, 1);
@@ -198,8 +235,7 @@ export function NetWorthTimelineChart({
   const visibleStart = effectiveCenter - spanMs / 2;
   const visibleEnd = effectiveCenter + spanMs / 2;
 
-  const stepMonths = chooseStepMonths(spanMs / MS_PER_DAY);
-  const stepMs = stepMonths * DAYS_PER_MONTH * MS_PER_DAY;
+  const step = useMemo(() => chooseStep(spanMs), [spanMs]);
 
   // The scale follows the visible time window (not today's position), so the
   // projected graph stays on the chart while scrolling into retirement.
@@ -231,45 +267,40 @@ export function NetWorthTimelineChart({
     return values;
   }, [scale]);
 
-  // One snapshot per x-axis period: the period's ending values, drawn at the
-  // period's start so bars sit under their tick labels. Periods with no data
-  // carry the last known values (or zero before the financial beginning), so
-  // every month in view is represented.
+  // One snapshot per x-axis bucket: the bucket's ENDING values (never summed),
+  // drawn at the bucket's start so bars sit under their tick labels. Buckets
+  // with no data carry the last known values (or zero before the financial
+  // beginning), so the whole visible range is represented.
   const bars = useMemo(() => {
-    const byIndex = new Map<number, MonthPoint>();
-    for (const month of data.months) byIndex.set(monthIndex(toMs(month.key)), month);
-    const firstIndex = monthIndex(toMs(data.startKey));
-    const lastIndex = monthIndex(toMs(data.endKey));
-    const startBucket = Math.floor(firstIndex / stepMonths);
-    const endBucket = Math.floor(lastIndex / stepMonths);
+    const months = data.months;
     const result: { ms: number; assets: number; liabilities: number; net: number; isActual: boolean }[] = [];
+    let ptr = 0;
     let carry: MonthPoint | null = null;
-    for (let bucket = startBucket; bucket <= endBucket; bucket += 1) {
-      const bucketStartIndex = bucket * stepMonths;
-      const ms = msFromMonthIndex(bucketStartIndex);
-      let point: MonthPoint | null = null;
-      for (let offset = 0; offset < stepMonths; offset += 1) {
-        const candidate = byIndex.get(bucketStartIndex + offset);
-        if (candidate) point = candidate;
-      }
-      if (point) carry = point;
-      const source = point ?? carry;
-      if (ms > visibleEnd + stepMs || ms + stepMs < visibleStart - stepMs) {
-        if (!source) continue;
+    let bucketMs = bucketStartOf(visibleStart - step.ms, step);
+    const limit = visibleEnd + step.ms;
+    while (bucketMs <= limit) {
+      const bucketEnd = bucketEndOf(bucketMs, step);
+      while (ptr < months.length && toMs(months[ptr].key) < bucketEnd) {
+        carry = months[ptr];
+        ptr += 1;
       }
       result.push({
-        ms,
-        assets: source?.assets ?? 0,
-        liabilities: source?.liabilities ?? 0,
-        net: source?.net ?? 0,
-        isActual: (source?.isActual ?? true) && ms <= todayMs,
+        ms: bucketMs,
+        assets: carry?.assets ?? 0,
+        liabilities: carry?.liabilities ?? 0,
+        net: carry?.net ?? 0,
+        isActual: (carry?.isActual ?? true) && bucketMs <= todayMs,
       });
+      bucketMs = bucketStartOf(bucketMs + step.ms, step);
     }
-    return result.filter(({ ms }) => ms <= visibleEnd + stepMs && ms + stepMs >= visibleStart - stepMs);
-  }, [data.months, data.startKey, data.endKey, stepMonths, stepMs, visibleEnd, visibleStart, todayMs]);
+    return result;
+  }, [data.months, step, visibleEnd, visibleStart, todayMs]);
 
-  const bucketsVisible = spanMs / stepMs;
-  const barWidth = Math.max(3, Math.min(26, (plotWidth / Math.max(bucketsVisible, 1)) * 0.8));
+  const barWidth = Math.max(3, Math.min(26, (plotWidth / Math.max(bars.length, 1)) * 0.8));
+  const labelEvery = Math.max(1, Math.ceil(bars.length / 8));
+  const ticks = bars
+    .filter((_, index) => index % labelEvery === 0)
+    .map(({ ms }) => ({ ms, label: tickLabel(ms, step) }));
   const linePoints = bars.map(({ ms, net }) => `${xFor(ms).toFixed(1)},${yFor(net).toFixed(1)}`).join(' ');
   const inspected = useMemo(() => interpolateMonth(data.months, effectiveCenter, todayMs), [data.months, effectiveCenter, todayMs]);
   const onInspectRef = useMemo(() => ({ current: onInspect }), []);
@@ -278,18 +309,6 @@ export function NetWorthTimelineChart({
   useEffect(() => {
     onInspectRef.current(inspected);
   }, [inspected, onInspectRef]);
-
-  const ticks = useMemo(() => {
-    const result: { ms: number; label: string }[] = [];
-    let index = Math.ceil(monthIndex(visibleStart) / stepMonths) * stepMonths;
-    while (true) {
-      const ms = msFromMonthIndex(index);
-      if (ms > visibleEnd) break;
-      if (ms >= visibleStart) result.push({ ms, label: tickLabel(new Date(ms), stepMonths) });
-      index += stepMonths;
-    }
-    return result;
-  }, [stepMonths, visibleEnd, visibleStart]);
 
   // Rounded column paths: the asset and debt parts of one bar join at the zero
   // line, with the column capped round at its top and bottom like Mint's.
@@ -333,10 +352,10 @@ export function NetWorthTimelineChart({
               </Fragment>;
             })}
             <Polyline points={linePoints} fill="none" stroke={NET_LINE} strokeWidth={1.4} strokeLinejoin="round" strokeLinecap="round" />
-            {bars.map(({ ms, net }) => <Circle key={`dot-${ms}`} cx={xFor(ms)} cy={yFor(net)} r={4} fill={NET_LINE} />)}
+            {bars.map(({ ms, net }) => <Circle key={`dot-${ms}`} cx={xFor(ms)} cy={yFor(net)} r={bars.length > 24 ? 2.5 : 4} fill={NET_LINE} />)}
             <Line x1={PLOT_LEFT} y1={zeroY} x2={width} y2={zeroY} stroke={ZERO_LINE} strokeWidth={1} />
             <Line x1={inspectionX} y1={PLOT_TOP} x2={inspectionX} y2={PLOT_TOP + plotHeight} stroke={TODAY_LINE} strokeWidth={1.5} strokeDasharray="5 4" />
-            <SvgText x={inspectionX} y={PLOT_TOP - 6} fontSize={10} fill={COLORS.blueDark} textAnchor="middle">{effectiveCenter === todayMs ? 'Today' : toKey(effectiveCenter).slice(0, 7)}</SvgText>
+            <SvgText x={inspectionX} y={PLOT_TOP - 6} fontSize={10} fill={COLORS.blueDark} textAnchor="middle">{effectiveCenter === todayMs ? 'Today' : step.unit === 'month' ? toKey(effectiveCenter).slice(0, 7) : toKey(effectiveCenter)}</SvgText>
             {ticks.map((tick) => <SvgText key={tick.ms} x={xFor(tick.ms)} y={height - 10} fontSize={9} fill={COLORS.muted} textAnchor="middle">{tick.label}</SvgText>)}
           </Svg>
         </View>
