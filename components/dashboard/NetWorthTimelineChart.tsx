@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle, Line, Path, Polyline, Text as SvgText } from 'react-native-svg';
@@ -198,34 +198,49 @@ export function NetWorthTimelineChart({
   const [spanMs, setSpanMs] = useState(() => Math.min(Math.max(initialSpanMs, MIN_SPAN_MS), MAX_SPAN_MS));
   const [centerMs, setCenterMs] = useState(todayMs);
   const [panDelta, setPanDelta] = useState(0);
-  const gestureRefs = useMemo(() => ({ panDelta: 0, spanMs, pinchStart: spanMs }), [spanMs]);
-  gestureRefs.panDelta = panDelta;
-  gestureRefs.spanMs = spanMs;
+  // Mutable values the (stable) gesture callbacks read at event time. The
+  // gesture objects must never be rebuilt mid-pinch: recreating them restarts
+  // the recognizer, which resets its scale and makes zoom speed erratic.
+  const gestureState = useRef({
+    panDelta: 0,
+    spanMs: Math.min(Math.max(initialSpanMs, MIN_SPAN_MS), MAX_SPAN_MS),
+    pinchStart: 0,
+    plotWidth: 1,
+    timelineStartMs: 0,
+    timelineEndMs: 0,
+  });
+  gestureState.current.panDelta = panDelta;
+  gestureState.current.spanMs = spanMs;
+  gestureState.current.plotWidth = plotWidth;
+  gestureState.current.timelineStartMs = timelineStartMs;
+  gestureState.current.timelineEndMs = timelineEndMs;
 
   const pan = useMemo(
     () => Gesture.Pan()
       .runOnJS(true)
       .onUpdate((event) => setPanDelta(event.translationX))
       .onEnd(() => {
-        setCenterMs((current) => Math.min(Math.max(current - gestureRefs.panDelta * (gestureRefs.spanMs / plotWidth), timelineStartMs), timelineEndMs));
+        const state = gestureState.current;
+        setCenterMs((current) => Math.min(Math.max(current - state.panDelta * (state.spanMs / state.plotWidth), state.timelineStartMs), state.timelineEndMs));
         setPanDelta(0);
       }),
-    [gestureRefs, plotWidth, timelineStartMs, timelineEndMs]
+    []
   );
 
   const pinch = useMemo(
     () => Gesture.Pinch()
       .runOnJS(true)
       .onBegin(() => {
-        gestureRefs.pinchStart = gestureRefs.spanMs;
+        gestureState.current.pinchStart = gestureState.current.spanMs;
       })
       .onUpdate((event) => {
         if (event.scale > 0) {
-          const next = gestureRefs.pinchStart / Math.pow(event.scale, ZOOM_DAMPING);
+          const state = gestureState.current;
+          const next = state.pinchStart / Math.pow(event.scale, ZOOM_DAMPING);
           setSpanMs(Math.min(Math.max(next, MIN_SPAN_MS), MAX_SPAN_MS));
         }
       }),
-    [gestureRefs]
+    []
   );
 
   const gesture = useMemo(() => Gesture.Simultaneous(pan, pinch), [pan, pinch]);
