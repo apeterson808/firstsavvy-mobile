@@ -1131,7 +1131,6 @@ export default function DashboardScreen() {
     .filter((transaction) => transaction.type !== 'income' && transaction.date >= rangeStartKey)
     .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
   const displayName = profileName || 'Your Profile';
-  const householdName = activeProfile?.household_name || 'Household';
 
   function accountNameFor(transaction: Transaction): string {
     return accounts.find((account) => account.id === transaction.bank_account_id)?.display_name ?? 'Account';
@@ -1269,11 +1268,6 @@ export default function DashboardScreen() {
         {error && <Text style={styles.errorBanner}>{error}</Text>}
 
         <View style={styles.quickHousehold}>
-          <View style={styles.quickHouseholdHeader}>
-            <View>
-              <Text style={styles.quickHouseholdTitle}>{householdName}</Text>
-            </View>
-          </View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -1297,7 +1291,6 @@ export default function DashboardScreen() {
                     {child.avatar_url ? <Image source={{ uri: child.avatar_url }} style={styles.quickHouseholdAvatar} /> : <View style={[styles.quickHouseholdAvatar, styles.quickHouseholdAvatarFallback]}><Text style={styles.quickHouseholdAvatarText}>{initials(childName)}</Text></View>}
                     {pendingCount > 0 && <View style={styles.quickPendingBadge}><Text style={styles.quickPendingBadgeText}>{pendingCount}</Text></View>}
                   </View>
-                  <Text style={styles.quickHouseholdChildName} numberOfLines={1}>{childName}</Text>
                 </TouchableOpacity>
               );
             }) : (
@@ -1890,15 +1883,12 @@ const styles = StyleSheet.create({
   modeTabTextActive: { fontFamily: 'Nunito-SemiBold', color: COLORS.blue },
   errorBanner: { marginBottom: 16, padding: 12, borderRadius: 12, backgroundColor: '#fff0f0', color: COLORS.red, fontFamily: 'Inter-Medium', fontSize: 12 },
   quickHousehold: { marginTop: -12, marginHorizontal: -16, marginBottom: 16, paddingTop: 108, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, backgroundColor: COLORS.paleBlue, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#b8d0df' },
-  quickHouseholdHeader: { paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
-  quickHouseholdTitle: { fontFamily: 'Nunito-ExtraBold', fontSize: 17, color: COLORS.text },
   quickHouseholdMembers: { minWidth: '100%', paddingHorizontal: 14, paddingTop: 14, alignItems: 'flex-start', gap: 16 },
   quickHouseholdChild: { width: 74, alignItems: 'center' },
-  quickHouseholdAvatarWrap: { position: 'relative', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  quickHouseholdAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.blue },
+  quickHouseholdAvatarWrap: { position: 'relative', width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
+  quickHouseholdAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.blue },
   quickHouseholdAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  quickHouseholdAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 13, color: COLORS.white },
-  quickHouseholdChildName: { maxWidth: 74, marginTop: 5, fontFamily: 'Nunito-SemiBold', fontSize: 11.5, color: COLORS.text, textAlign: 'center' },
+  quickHouseholdAvatarText: { fontFamily: 'Nunito-SemiBold', fontSize: 14, color: COLORS.white },
   quickHouseholdEmpty: { paddingVertical: 8, fontFamily: 'Nunito-Regular', fontSize: 13, color: COLORS.muted },
   quickPendingBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: COLORS.red, borderWidth: 2, borderColor: COLORS.paleBlue },
   quickPendingBadgeText: { fontFamily: 'Inter-Bold', fontSize: 8, color: COLORS.white },
