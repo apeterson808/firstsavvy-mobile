@@ -291,7 +291,9 @@ export function NetWorthTimelineChart({
         net: carry?.net ?? 0,
         isActual: (carry?.isActual ?? true) && bucketMs <= todayMs,
       });
-      bucketMs = bucketStartOf(bucketMs + step.ms, step);
+      // Month steps advance by exact calendar months; adding step.ms (an
+      // average length) can land back inside the same bucket and stall.
+      bucketMs = step.unit === 'month' ? bucketEndOf(bucketMs, step) : bucketMs + step.ms;
     }
     return result;
   }, [data.months, step, visibleEnd, visibleStart, todayMs]);
