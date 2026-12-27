@@ -23,7 +23,7 @@ const MS_PER_DAY = 86400000;
 const DAYS_PER_MONTH = 30.44;
 // Pinch damping: finger movement raised to this power sets the zoom, so a
 // normal pinch moves a comfortable amount instead of jumping decades.
-const ZOOM_DAMPING = 1.0;
+const ZOOM_DAMPING = 1.35;
 
 // ~20 bars on screen at every zoom level. Zooming out regroups to coarser
 // buckets (months -> 2mo -> ... -> 5yr max); zooming in refines to weeks then
