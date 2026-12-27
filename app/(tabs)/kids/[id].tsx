@@ -2045,8 +2045,8 @@ const styles = StyleSheet.create({
   profileIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   profileInfo: { flex: 1, minWidth: 0, gap: 5 },
   profileActions: { alignItems: 'flex-end', gap: 8 },
-  viewAsChildButton: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: COLORS.blueSoft, borderWidth: 1, borderColor: COLORS.accent },
-  viewAsChildButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 11, color: COLORS.blueDark },
+  viewAsChildButton: { paddingVertical: 4, paddingHorizontal: 0 },
+  viewAsChildButtonText: { fontFamily: 'Inter-SemiBold', fontSize: 12, color: COLORS.accent },
   starsBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     backgroundColor: '#fff7da', paddingHorizontal: 11, paddingVertical: 7,
