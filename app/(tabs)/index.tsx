@@ -62,6 +62,7 @@ import { useProfile } from '@/context/ProfileContext';
 import { HouseholdHeader } from '@/components/shell/HouseholdHeader';
 import { useAppNavigation } from '@/context/AppNavigationContext';
 import { supabase } from '@/lib/supabase';
+import { cachedQuery } from '@/lib/dataCache';
 import { COLORS } from '@/lib/theme';
 import {
   buildHistory,
@@ -682,8 +683,12 @@ export default function DashboardScreen() {
   const profileId = activeProfile?.id ?? profile?.id ?? null;
   const profileName = activeProfile?.display_name ?? profile?.display_name ?? '';
 
+  const lastRefreshRef = useRef(refreshVersion);
+
   useEffect(() => {
-    void load();
+    const force = refreshVersion !== lastRefreshRef.current;
+    lastRefreshRef.current = refreshVersion;
+    void load(force);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, user?.id, refreshVersion]);
 
@@ -692,7 +697,7 @@ export default function DashboardScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, refreshVersion]);
 
-  async function load(): Promise<void> {
+  async function load(force = false): Promise<void> {
     if (!user || !profileId) {
       setLoading(false);
       return;
@@ -705,52 +710,60 @@ export default function DashboardScreen() {
 
     try {
       const [accountResult, txResult, queueResult, childResult, budgetResult, settingsResult, retirementResult, categoryResult] = await Promise.all([
-        supabase
-          .from('user_chart_of_accounts')
-          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color, icon, start_date, purchase_date')
-          .eq('profile_id', profileId)
-          .eq('is_active', true)
-          .order('current_balance', { ascending: false, nullsFirst: false })
-          .limit(200),
-        supabase
-          .from('transactions')
-          .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair, is_split, notes')
-          .eq('profile_id', profileId)
-          .eq('status', 'posted')
-          .neq('type', 'transfer')
-          .gte('date', historyStartKey)
-          .order('date', { ascending: false })
-          .limit(10000),
-        supabase
-          .from('transactions')
-          .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair, is_split, notes')
-          .eq('profile_id', profileId)
-          .eq('status', 'pending')
-          .neq('type', 'transfer')
-          .order('date', { ascending: false })
-          .limit(100),
-        supabase
-          .from('child_profiles')
-          .select('id, display_name, child_name, stars_balance, avatar_url, family_role')
-          .eq('parent_profile_id', profileId)
-          .eq('is_active', true),
-        supabase
-          .from('budgets')
-          .select('id, custom_name, allocated_amount, chart_account_id, user_chart_of_accounts(display_name, account_type)')
-          .eq('profile_id', profileId)
-          .eq('is_active', true)
-          .order('order', { ascending: true }),
-        supabase.from('user_settings').select('date_of_birth, avatar_url').eq('id', user.id).maybeSingle(),
-        supabase.from('retirement_settings').select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate, spending_style').eq('user_id', user.id).maybeSingle(),
+        cachedQuery(`dash-accounts:${profileId}`, () =>
+          supabase
+            .from('user_chart_of_accounts')
+            .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, color, icon, start_date, purchase_date')
+            .eq('profile_id', profileId)
+            .eq('is_active', true)
+            .order('current_balance', { ascending: false, nullsFirst: false })
+            .limit(200), force),
+        cachedQuery(`dash-tx:${profileId}:${historyStartKey}`, () =>
+          supabase
+            .from('transactions')
+            .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair, is_split, notes')
+            .eq('profile_id', profileId)
+            .eq('status', 'posted')
+            .neq('type', 'transfer')
+            .gte('date', historyStartKey)
+            .order('date', { ascending: false })
+            .limit(3000), force),
+        cachedQuery(`dash-queue:${profileId}`, () =>
+          supabase
+            .from('transactions')
+            .select('id, description, amount, type, date, status, bank_account_id, category_account_id, is_transfer_pair, is_split, notes')
+            .eq('profile_id', profileId)
+            .eq('status', 'pending')
+            .neq('type', 'transfer')
+            .order('date', { ascending: false })
+            .limit(100), force),
+        cachedQuery(`dash-children:${profileId}`, () =>
+          supabase
+            .from('child_profiles')
+            .select('id, display_name, child_name, stars_balance, avatar_url, family_role')
+            .eq('parent_profile_id', profileId)
+            .eq('is_active', true), force),
+        cachedQuery(`dash-budgets:${profileId}`, () =>
+          supabase
+            .from('budgets')
+            .select('id, custom_name, allocated_amount, chart_account_id, user_chart_of_accounts(display_name, account_type)')
+            .eq('profile_id', profileId)
+            .eq('is_active', true)
+            .order('order', { ascending: true }), force),
+        cachedQuery(`dash-settings:${user.id}`, () =>
+          supabase.from('user_settings').select('date_of_birth, avatar_url').eq('id', user.id).maybeSingle(), force),
+        cachedQuery(`dash-retirement:${user.id}`, () =>
+          supabase.from('retirement_settings').select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate, spending_style').eq('user_id', user.id).maybeSingle(), force),
         // Categories have no balance, so they sort last under the balance-ordered
         // accounts query and get truncated by its limit — fetch them separately.
-        supabase
-          .from('user_chart_of_accounts')
-          .select('id, display_name, class, account_type, color, icon')
-          .eq('profile_id', profileId)
-          .eq('is_active', true)
-          .in('class', ['expense', 'income'])
-          .order('display_name'),
+        cachedQuery(`dash-categories:${profileId}`, () =>
+          supabase
+            .from('user_chart_of_accounts')
+            .select('id, display_name, class, account_type, color, icon')
+            .eq('profile_id', profileId)
+            .eq('is_active', true)
+            .in('class', ['expense', 'income'])
+            .order('display_name'), force),
       ]);
 
       const firstError =
@@ -801,12 +814,14 @@ export default function DashboardScreen() {
       );
 
       if (loadedChildren.length > 0) {
-        const { data: pendingData, error: pendingError } = await supabase
-          .from('task_completions')
-          .select('child_profile_id')
-          .in('child_profile_id', loadedChildren.map((child) => child.id))
-          .eq('status', 'pending');
-        if (pendingError) throw pendingError;
+        const pending = await cachedQuery(`dash-pending:${profileId}:${loadedChildren.map((child) => child.id).join(',')}`, () =>
+          supabase
+            .from('task_completions')
+            .select('child_profile_id')
+            .in('child_profile_id', loadedChildren.map((child) => child.id))
+            .eq('status', 'pending'));
+        if (pending.error) throw pending.error;
+        const pendingData = pending.data as { child_profile_id: string }[] | null;
         const counts: Record<string, number> = {};
         for (const row of pendingData ?? []) {
           counts[row.child_profile_id] = (counts[row.child_profile_id] ?? 0) + 1;
@@ -1261,7 +1276,7 @@ export default function DashboardScreen() {
         contentContainerStyle={[styles.content, width >= 900 && styles.contentWide]}
         onScroll={(event) => reportScroll(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={16}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={COLORS.blue} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={COLORS.blue} />}
         showsVerticalScrollIndicator={false}
       >
 

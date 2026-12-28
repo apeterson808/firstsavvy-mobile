@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import { cachedQuery } from '@/lib/dataCache';
 import { COLORS } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/context/ProfileContext';
@@ -122,9 +123,12 @@ export default function NetWorthScreen() {
   const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
   const [retirement, setRetirement] = useState<RetirementSettings | null>(null);
   const [inspected, setInspected] = useState<InspectedValue | null>(null);
+  const lastRefreshRef = useRef(refreshVersion);
 
   useEffect(() => {
     let cancelled = false;
+    const force = refreshVersion !== lastRefreshRef.current;
+    lastRefreshRef.current = refreshVersion;
     async function load(): Promise<void> {
       if (!user || !profileId) {
         if (!cancelled) {
@@ -138,27 +142,31 @@ export default function NetWorthScreen() {
       historyStart.setFullYear(historyStart.getFullYear() - 3);
       const historyStartKey = historyStart.toISOString().slice(0, 10);
       const [accountResult, txResult, settingsResult, retirementResult] = await Promise.all([
-        supabase
-          .from('user_chart_of_accounts')
-          .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, start_date, purchase_date')
-          .eq('profile_id', profileId)
-          .eq('is_active', true)
-          .limit(200),
-        supabase
-          .from('transactions')
-          .select('date, amount, type, status, bank_account_id, category_account_id, is_transfer_pair')
-          .eq('profile_id', profileId)
-          .eq('status', 'posted')
-          .neq('type', 'transfer')
-          .gte('date', historyStartKey)
-          .order('date', { ascending: false })
-          .limit(10000),
-        supabase.from('user_settings').select('date_of_birth').eq('id', user.id).maybeSingle(),
-        supabase
-          .from('retirement_settings')
-          .select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate')
-          .eq('user_id', user.id)
-          .maybeSingle(),
+        cachedQuery(`accounts:${profileId}`, () =>
+          supabase
+            .from('user_chart_of_accounts')
+            .select('id, display_name, class, account_type, current_balance, include_in_cash_balance, start_date, purchase_date')
+            .eq('profile_id', profileId)
+            .eq('is_active', true)
+            .limit(200), force),
+        cachedQuery(`networth-tx:${profileId}:${historyStartKey}`, () =>
+          supabase
+            .from('transactions')
+            .select('date, amount, type, status, bank_account_id, category_account_id, is_transfer_pair')
+            .eq('profile_id', profileId)
+            .eq('status', 'posted')
+            .neq('type', 'transfer')
+            .gte('date', historyStartKey)
+            .order('date', { ascending: false })
+            .limit(3000), force),
+        cachedQuery(`settings:${user.id}`, () =>
+          supabase.from('user_settings').select('date_of_birth').eq('id', user.id).maybeSingle(), force),
+        cachedQuery(`retirement:${user.id}`, () =>
+          supabase
+            .from('retirement_settings')
+            .select('retirement_age, monthly_savings, monthly_retirement_spending, assumed_growth_rate')
+            .eq('user_id', user.id)
+            .maybeSingle(), force),
       ]);
       if (cancelled) return;
       const firstError = accountResult.error ?? txResult.error ?? settingsResult.error ?? retirementResult.error;
